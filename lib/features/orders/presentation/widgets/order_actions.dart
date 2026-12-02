@@ -8,12 +8,14 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
-import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../payments/application/payment_provider.dart';
 import '../../../payments/application/refund_provider.dart';
 import '../../../reviews/presentation/rate_order_sheet.dart';
 import '../../application/order_provider.dart';
+import '../../application/order_operations_providers.dart';
+import '../../domain/repositories/order_operations_repository.dart';
+import 'cancel_reason_sheet.dart';
 import '../../domain/models/order_model.dart';
 import 'order_labels.dart';
 import 'refund_request_sheet.dart';
@@ -50,42 +52,23 @@ class _OrderActionBarState extends ConsumerState<OrderActionBar> {
   bool _cancelling = false;
 
   Future<void> _cancel() async {
-    final o = context.s.orders;
-    final confirmed = await AppDialog.confirm(
-      context,
-      title: o.cancelConfirmTitle,
-      message: o.cancelConfirmBody,
-      confirmLabel: o.cancelOrder,
-      cancelLabel: o.keepOrder,
-      destructive: true,
-      icon: Icons.cancel_outlined,
-    );
-    if (!confirmed || !mounted) return;
+    final reason =
+        await CancelReasonSheet.show(context, actor: CancelActor.customer);
+    if (reason == null || !mounted) return;
     setState(() => _cancelling = true);
-    final ok = await ref
-        .read(orderStatusNotifierProvider.notifier)
-        .updateStatus(widget.order.id, OrderStatus.cancelled);
-    if (!mounted) return;
-    if (ok) {
-      setState(() => _cancelling = false);
-      ref.invalidate(customerPaymentsProvider(widget.order.customerId));
-      AppSnackbar.success(context, o.cancelledSuccess);
-      return;
-    }
-    final error = ref.read(orderStatusNotifierProvider).error;
-    // The usual reason: the restaurant accepted it a moment ago.
-    var tooLate = false;
     try {
-      final fresh =
-          await ref.read(orderRepositoryProvider).getOrderById(widget.order.id);
-      tooLate = fresh.status != OrderStatus.pending;
-    } catch (_) {}
-    if (!mounted) return;
-    setState(() => _cancelling = false);
-    if (tooLate) {
-      AppSnackbar.error(context, o.cancelTooLate);
-    } else {
-      AppSnackbar.error(context, error);
+      await ref
+          .read(orderOperationsRepositoryProvider)
+          .cancelWithReason(widget.order.id, reason);
+      if (!mounted) return;
+      ref.invalidate(customerPaymentsProvider(widget.order.customerId));
+      AppSnackbar.success(context, context.s.orders.cancelledSuccess);
+    } on OrderAlreadyMovedOn {
+      if (mounted) AppSnackbar.error(context, context.s.orders.cancelTooLate);
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, e);
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
     }
   }
 
@@ -160,7 +143,6 @@ class _OrderActionBarState extends ConsumerState<OrderActionBar> {
   }
 }
 
-/// "Need help?" — rating confirmation, refund request/status and support.
 class OrderHelpSection extends ConsumerWidget {
   const OrderHelpSection({super.key, required this.order});
   final OrderModel order;
@@ -174,8 +156,9 @@ class OrderHelpSection extends ConsumerWidget {
     final rated = order.status == OrderStatus.delivered &&
         ref.watch(orderRatingProvider(order.id)).valueOrNull == true;
 
-    // Refunds only make sense once money was captured and the order is over.
-    final refundable = order.isPaid && !order.status.isActive;
+    final refundable = order.isPaid &&
+        !order.status.isActive &&
+        order.paymentMethod != OrderPaymentMethod.cash;
     String? refundStatus;
     if (refundable || order.paymentStatus == OrderPaymentStatus.refunded) {
       final refunds =

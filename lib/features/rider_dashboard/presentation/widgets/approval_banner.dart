@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/s.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -8,7 +10,6 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../rider/domain/models/rider_model.dart';
 import 'rider_chip.dart';
 
-/// Where the rider stands with the team: not registered, waiting, changes needed, or approved.
 enum RiderApprovalState { notRegistered, pending, rejected, approved }
 
 RiderApprovalState approvalStateOf(RiderModel? rider) {
@@ -124,15 +125,40 @@ class ApprovalBanner extends StatelessWidget {
               ),
             ),
           ],
-          if (onAction != null && actionLabel != null) ...[
+          if (state == RiderApprovalState.rejected) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(context.s.ops.resubmitHint,
+                style:
+                    AppTypography.bodySmall.copyWith(color: p.textSecondary)),
+          ],
+          if ((onAction != null && actionLabel != null) ||
+              state == RiderApprovalState.pending ||
+              state == RiderApprovalState.rejected) ...[
             const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: actionLabel!,
-              onPressed: onAction,
-              variant: AppButtonVariant.outline,
-              size: AppButtonSize.medium,
-              expand: false,
-              trailingIcon: Icons.arrow_forward_rounded,
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                if (onAction != null && actionLabel != null)
+                  AppButton(
+                    label: actionLabel!,
+                    onPressed: onAction,
+                    variant: AppButtonVariant.outline,
+                    size: AppButtonSize.medium,
+                    expand: false,
+                    trailingIcon: Icons.arrow_forward_rounded,
+                  ),
+                if (state == RiderApprovalState.pending ||
+                    state == RiderApprovalState.rejected)
+                  AppButton(
+                    label: context.s.ops.contactSupport,
+                    onPressed: () => context.push(RouteNames.support),
+                    variant: AppButtonVariant.text,
+                    size: AppButtonSize.medium,
+                    expand: false,
+                    leadingIcon: Icons.support_agent_rounded,
+                  ),
+              ],
             ),
           ],
         ],

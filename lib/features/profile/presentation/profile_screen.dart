@@ -184,6 +184,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   subtitle: a.helpSupportSub,
                   onTap: () => context.pushOnce(RouteNames.support),
                 ),
+                AccountMenuTile(
+                  icon: Icons.gavel_rounded,
+                  title: context.s.ops.termsTitle,
+                  subtitle: context.s.ops.legalSub,
+                  onTap: () => context.pushOnce('${RouteNames.legal}/terms'),
+                ),
+                AccountMenuTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: context.s.ops.privacyTitle,
+                  onTap: () => context.pushOnce('${RouteNames.legal}/privacy'),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.xl),

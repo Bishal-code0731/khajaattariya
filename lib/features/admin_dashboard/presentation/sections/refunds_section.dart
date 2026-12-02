@@ -10,6 +10,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_dialog.dart';
+import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/empty_state_view.dart';
 import '../../application/admin_actions.dart';
 import '../../application/admin_queries.dart';
@@ -32,7 +33,6 @@ import '../widgets/admin_tag.dart';
       _ => (s.pending, Icons.schedule_rounded, AdminTone.warning),
     };
 
-/// Refund requests: review pending ones, see what was handled.
 class RefundsSection extends ConsumerStatefulWidget {
   const RefundsSection({super.key});
 
@@ -48,12 +48,12 @@ class _RefundsSectionState extends ConsumerState<RefundsSection> {
     final s = context.s.admin;
     final async = ref.watch(adminRefundsProvider);
     final all = async.valueOrNull ?? const <AdminRefund>[];
-    final pendingCount = all.where((r) => r.status == 'pending').length;
+    bool open(AdminRefund r) => r.status == 'pending' || r.status == 'approved';
+    final pendingCount = all.where(open).length;
 
     return AdminAsyncList<AdminRefund>(
       value: async.whenData((list) {
-        final items =
-            list.where((r) => (r.status == 'pending') == _pending).toList();
+        final items = list.where((r) => open(r) == _pending).toList();
         if (_pending) items.sort((a, b) => a.createdAt.compareTo(b.createdAt));
         return items;
       }),
@@ -90,7 +90,63 @@ class _RefundRow extends ConsumerStatefulWidget {
 }
 
 class _RefundRowState extends ConsumerState<_RefundRow> with AdminBusy {
+  Future<void> _approve() async {
+    final s = context.s.admin;
+    final ops = context.s.ops;
+    final max = widget.refund.orderTotal ?? widget.refund.amount;
+    final controller =
+        TextEditingController(text: widget.refund.amount.toStringAsFixed(0));
+    final formKey = GlobalKey<FormState>();
+    final picked = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.approveRefundTitle(
+            AppFormat.money(context, widget.refund.amount))),
+        content: Form(
+          key: formKey,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(s.approveRefundMessage),
+            const SizedBox(height: AppSpacing.md),
+            AppTextField(
+              label: ops.refundAmountLabel,
+              controller: controller,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              validator: (v) {
+                final n = double.tryParse((v ?? '').trim());
+                return n == null || n < 1 || n > max
+                    ? ops.refundAmountRange(AppFormat.money(context, max))
+                    : null;
+              },
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(ctx.s.common.cancel)),
+          FilledButton(
+            onPressed: () {
+              if (!(formKey.currentState?.validate() ?? false)) return;
+              Navigator.of(ctx).pop(double.parse(controller.text.trim()));
+            },
+            child: Text(s.approve),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (picked == null || !mounted) return;
+    await runAction(
+        'approve',
+        () => ref.read(adminActionsProvider).decideRefund(widget.refund.id,
+            approve: true,
+            amount: picked == widget.refund.amount ? null : picked),
+        success: s.refundApproved);
+  }
+
   Future<void> _decide(bool approve) async {
+    if (approve) return _approve();
     final s = context.s.admin;
     final amount = AppFormat.money(context, widget.refund.amount);
     final ok = await AppDialog.confirm(
@@ -109,6 +165,23 @@ class _RefundRowState extends ConsumerState<_RefundRow> with AdminBusy {
             .read(adminActionsProvider)
             .decideRefund(widget.refund.id, approve: approve),
         success: approve ? s.refundApproved : s.refundRejected);
+  }
+
+  Future<void> _markSent() async {
+    final s = context.s.ops;
+    final amount = AppFormat.money(context, widget.refund.amount);
+    final ok = await AppDialog.confirm(context,
+        title: s.markRefundedTitle(amount),
+        message: s.markRefundedBody,
+        confirmLabel: s.markRefunded,
+        icon: Icons.task_alt_rounded);
+    if (!ok || !mounted) return;
+    await runAction(
+        'sent',
+        () => ref
+            .read(adminActionsProvider)
+            .markRefundProcessed(widget.refund.id),
+        success: s.refundMarkedDone);
   }
 
   @override
@@ -144,27 +217,38 @@ class _RefundRowState extends ConsumerState<_RefundRow> with AdminBusy {
                     context.pushOnce('${RouteNames.orderDetail}/${r.orderId}'),
               ),
             ),
-      actions: r.status != 'pending'
-          ? const []
-          : [
+      actions: r.status == 'approved'
+          ? [
               AppButton(
-                label: s.reject,
-                variant: AppButtonVariant.outline,
-                color: p.error,
+                label: context.s.ops.markRefunded,
+                leadingIcon: Icons.task_alt_rounded,
                 size: AppButtonSize.small,
                 expand: false,
-                isLoading: busy == 'reject',
-                onPressed: isBusy ? null : () => _decide(false),
+                isLoading: busy == 'sent',
+                onPressed: isBusy ? null : _markSent,
               ),
-              AppButton(
-                label: s.approve,
-                leadingIcon: Icons.check_rounded,
-                size: AppButtonSize.small,
-                expand: false,
-                isLoading: busy == 'approve',
-                onPressed: isBusy ? null : () => _decide(true),
-              ),
-            ],
+            ]
+          : r.status != 'pending'
+              ? const []
+              : [
+                  AppButton(
+                    label: s.reject,
+                    variant: AppButtonVariant.outline,
+                    color: p.error,
+                    size: AppButtonSize.small,
+                    expand: false,
+                    isLoading: busy == 'reject',
+                    onPressed: isBusy ? null : () => _decide(false),
+                  ),
+                  AppButton(
+                    label: s.approve,
+                    leadingIcon: Icons.check_rounded,
+                    size: AppButtonSize.small,
+                    expand: false,
+                    isLoading: busy == 'approve',
+                    onPressed: isBusy ? null : () => _decide(true),
+                  ),
+                ],
     );
   }
 }

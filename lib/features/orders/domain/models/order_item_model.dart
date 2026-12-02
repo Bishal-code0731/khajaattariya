@@ -6,6 +6,9 @@ class OrderItemModel {
   final double price;
   final int quantity;
   final double subtotal;
+  final List<String> optionNames;
+
+  String get optionsLabel => optionNames.join(', ');
 
   const OrderItemModel({
     required this.id,
@@ -15,6 +18,7 @@ class OrderItemModel {
     required this.price,
     required this.quantity,
     required this.subtotal,
+    this.optionNames = const [],
   });
 
   factory OrderItemModel.fromMap(Map<String, dynamic> map) {
@@ -26,6 +30,10 @@ class OrderItemModel {
       price: (map['price'] as num).toDouble(),
       quantity: map['quantity'] as int,
       subtotal: (map['subtotal'] as num).toDouble(),
+      optionNames: [
+        for (final o in (map['options'] as List?) ?? const [])
+          if (o is Map && o['name'] is String) o['name'] as String,
+      ],
     );
   }
 }

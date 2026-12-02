@@ -94,17 +94,11 @@ class AuthStrings extends LocalizedStrings {
   // Forgot password
   String get forgotTitle => t('Reset your password', 'पासवर्ड रिसेट गर्नुहोस्');
   String get forgotSubtitle => t(
-      "Enter the email you signed up with. We'll send you a link to set a new password.",
-      'खाता बनाउँदा प्रयोग गरेको इमेल लेख्नुहोस्। नयाँ पासवर्ड राख्ने लिङ्क पठाउनेछौं।');
-  String get sendResetLink => t('Send reset link', 'रिसेट लिङ्क पठाउनुहोस्');
-  String get resetSentTitle => t('Check your email', 'आफ्नो इमेल हेर्नुहोस्');
-  String resetSentBody(String email) => t("We've sent a reset link to $email.",
-      'हामीले $email मा रिसेट लिङ्क पठाएका छौं।');
-  String get resetSentHint => t(
-      "Open the link on this device to choose a new password. Didn't get it? Check spam, or send it again.",
-      'नयाँ पासवर्ड राख्न यही डिभाइसमा लिङ्क खोल्नुहोस्। आएन? स्प्याम हेर्नुहोस् वा फेरि पठाउनुहोस्।');
-  String get resendLink => t('Send again', 'फेरि पठाउनुहोस्');
-  String get resendDone => t('We sent the link again', 'लिङ्क फेरि पठाइयो');
+      "Enter the email you signed up with. We'll send you a 6-digit code to set a new password.",
+      'खाता बनाउँदा प्रयोग गरेको इमेल लेख्नुहोस्। नयाँ पासवर्ड राख्न ६ अंकको कोड पठाउनेछौं।');
+  String get sendResetCode => t('Send code', 'कोड पठाउनुहोस्');
+  String get recoveryTitle =>
+      t('Enter your reset code', 'रिसेट कोड लेख्नुहोस्');
 
   // Set new password
   String get resetTitle => t('Set a new password', 'नयाँ पासवर्ड राख्नुहोस्');

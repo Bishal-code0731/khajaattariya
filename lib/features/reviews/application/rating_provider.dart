@@ -5,15 +5,15 @@ import '../domain/models/rating_model.dart';
 
 part 'rating_provider.g.dart';
 
-/// All reviews for a restaurant, most recent first.
 @Riverpod(keepAlive: true)
 Future<List<RatingModel>> restaurantRatings(
-    Ref ref, String restaurantId) async {
+    Ref ref, String restaurantId, int limit) async {
   final data = await supabase
       .from('ratings')
-      .select('*, profiles!customer_id(full_name)')
+      .select()
       .eq('restaurant_id', restaurantId)
-      .order('created_at', ascending: false);
+      .order('created_at', ascending: false)
+      .limit(limit);
   return (data as List)
       .map((m) => RatingModel.fromMap(m as Map<String, dynamic>))
       .toList();

@@ -1,3 +1,5 @@
+import 'menu_option.dart';
+
 class FoodItemModel {
   final String id;
   final String name;
@@ -12,11 +14,13 @@ class FoodItemModel {
   final String? offer;
   final String? description;
 
-  /// False when the restaurant marked the dish as sold out.
   final bool isAvailable;
 
-  /// The restaurant's open/closed switch (the server rejects orders for closed restaurants).
   final bool restaurantOpen;
+
+  final List<MenuOptionGroup> optionGroups;
+
+  bool get hasOptions => optionGroups.isNotEmpty;
 
   const FoodItemModel({
     required this.id,
@@ -33,10 +37,10 @@ class FoodItemModel {
     this.description,
     this.isAvailable = true,
     this.restaurantOpen = true,
+    this.optionGroups = const [],
   });
 
   factory FoodItemModel.fromMap(Map<String, dynamic> map) {
-    // restaurant data is joined as a nested map
     final restaurant = map['restaurants'] as Map<String, dynamic>? ?? {};
     return FoodItemModel(
       id: map['id'] as String,
@@ -53,6 +57,7 @@ class FoodItemModel {
       description: map['description'] as String?,
       isAvailable: map['is_available'] as bool? ?? true,
       restaurantOpen: restaurant['is_open'] as bool? ?? true,
+      optionGroups: MenuOptionGroup.listFrom(map['menu_option_groups']),
     );
   }
 }

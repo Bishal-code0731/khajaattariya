@@ -15,7 +15,6 @@ import '../../../shared/widgets/glass_bottom_nav.dart';
 import '../../../shared/widgets/offline_banner.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../auth/application/auth_provider.dart';
-import '../../cart/application/cart_notifier.dart';
 import '../../cart/presentation/widgets/view_cart_bar.dart';
 import '../application/restaurant_filter.dart';
 import '../application/restaurant_provider.dart';
@@ -29,6 +28,7 @@ import 'widgets/offers_carousel.dart';
 import 'widgets/popular_dishes_rail.dart';
 import 'widgets/restaurant_card.dart';
 import 'widgets/restaurant_filter_bar.dart';
+import '../../cart/presentation/widgets/item_options_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -74,9 +74,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ref.read(popularItemsProvider.notifier).refresh(),
         ref.read(categoriesProvider.notifier).refresh(),
       ]);
-    } catch (_) {
-      // Each list keeps showing what it had; the offline banner explains.
-    }
+    } catch (_) {}
   }
 
   void _openRestaurant(String id) =>
@@ -96,7 +94,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       AppSnackbar.warning(context, context.s.customer.restaurantClosedCantAdd);
       return;
     }
-    ref.read(cartNotifierProvider.notifier).addItem(item);
+    addFoodToCart(context, ref, item);
   }
 
   void _onNavTap(int index) {
@@ -170,7 +168,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  // Categories
   List<Widget> _categorySlivers() {
     final async = ref.watch(categoriesProvider);
     final s = context.s.customer;
@@ -200,7 +197,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
   }
 
-  // Offers
   List<Widget> _offerSlivers() {
     final async = ref.watch(bannersProvider);
     final s = context.s.customer;
@@ -219,7 +215,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
   }
 
-  // Popular / category dishes
   AsyncValue<List<FoodItemModel>> _watchDishes() => _category == null
       ? ref.watch(popularItemsProvider)
       : ref.watch(foodsByCategoryProvider(_category!.id));
@@ -266,7 +261,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
   }
 
-  // Restaurants
   List<Widget> _restaurantSlivers(double width, String? userId) {
     final p = context.palette;
     final s = context.s.customer;
@@ -274,7 +268,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final notifier = ref.read(restaurantsProvider.notifier);
     final all = async.valueOrNull;
 
-    // With a category picked, only restaurants that serve it.
     Set<String>? onlyIds;
     var categoryPending = false;
     if (_category != null) {
@@ -378,7 +371,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return slivers;
   }
 
-  /// Lays cards out in rows of [columns] (cards keep their natural height).
   Widget _rows(int columns, List<Widget> cards) {
     final rowCount = (cards.length / columns).ceil();
     return SliverPadding(

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/l10n/s.dart';
+import '../../../../core/router/route_names.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -54,6 +57,20 @@ class ApprovalBanner extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     Text(s.rejectedNote(note), style: context.text.body),
                   ],
+                  if (rejected) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(context.s.ops.resubmitHint,
+                        style: context.text.caption),
+                  ],
+                  const SizedBox(height: AppSpacing.xs),
+                  AppButton(
+                    label: context.s.ops.contactSupport,
+                    leadingIcon: Icons.support_agent_rounded,
+                    variant: AppButtonVariant.text,
+                    size: AppButtonSize.small,
+                    expand: false,
+                    onPressed: () => context.push(RouteNames.support),
+                  ),
                 ],
               ),
             ),

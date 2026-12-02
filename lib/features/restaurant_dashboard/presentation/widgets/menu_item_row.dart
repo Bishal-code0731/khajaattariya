@@ -18,16 +18,17 @@ class MenuItemRow extends StatelessWidget {
     required this.onToggle,
     required this.onEdit,
     required this.onDelete,
+    required this.onOptions,
   });
 
   final OwnerMenuItem item;
 
-  /// Shown value (may be optimistic while saving).
   final bool isAvailable;
   final bool busy;
   final ValueChanged<bool> onToggle;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onOptions;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +96,6 @@ class MenuItemRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            // One accessible node: "<dish> is available…" + the toggle.
             MergeSemantics(
               child: Semantics(
                 label: s.availabilitySemantics(item.name, isAvailable),
@@ -126,6 +126,11 @@ class MenuItemRow extends StatelessWidget {
             ),
             if (wide) ...[
               IconButton(
+                tooltip: context.s.ops.dishOptions,
+                icon: const Icon(Icons.tune_rounded),
+                onPressed: busy ? null : onOptions,
+              ),
+              IconButton(
                 tooltip: s.editDish,
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: busy ? null : onEdit,
@@ -141,7 +146,11 @@ class MenuItemRow extends StatelessWidget {
                 tooltip: '${c.edit} / ${c.delete}',
                 enabled: !busy,
                 icon: const Icon(Icons.more_vert_rounded),
-                onSelected: (v) => v == 0 ? onEdit() : onDelete(),
+                onSelected: (v) => switch (v) {
+                  0 => onEdit(),
+                  2 => onOptions(),
+                  _ => onDelete(),
+                },
                 itemBuilder: (_) => [
                   PopupMenuItem(
                     value: 0,
@@ -149,6 +158,14 @@ class MenuItemRow extends StatelessWidget {
                       const Icon(Icons.edit_outlined, size: 20),
                       const SizedBox(width: AppSpacing.md),
                       Text(s.editDish),
+                    ]),
+                  ),
+                  PopupMenuItem(
+                    value: 2,
+                    child: Row(children: [
+                      const Icon(Icons.tune_rounded, size: 20),
+                      const SizedBox(width: AppSpacing.md),
+                      Text(context.s.ops.dishOptions),
                     ]),
                   ),
                   PopupMenuItem(

@@ -14,11 +14,12 @@ import '../../../shared/widgets/offline_banner.dart';
 import '../../../shared/widgets/shimmer_loader.dart';
 import '../application/order_provider.dart';
 import '../domain/models/order_model.dart';
+import 'widgets/admin_order_tools.dart';
 import 'widgets/order_actions.dart';
+import 'widgets/order_people_card.dart';
 import 'widgets/order_info_sections.dart';
 import 'widgets/order_status_card.dart';
 
-/// One order, live.
 class OrderDetailScreen extends ConsumerWidget {
   final String orderId;
   const OrderDetailScreen({super.key, required this.orderId});
@@ -27,7 +28,9 @@ class OrderDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final o = context.s.orders;
     final orderAsync = ref.watch(orderStreamProvider(orderId));
-    final userId = ref.watch(authStateProvider).valueOrNull?.id;
+    final user = ref.watch(authStateProvider).valueOrNull;
+    final userId = user?.id;
+    final isAdmin = user?.isAdmin ?? false;
     final order = orderAsync.valueOrNull;
     final isCustomer =
         order != null && userId != null && order.customerId == userId;
@@ -65,7 +68,11 @@ class OrderDetailScreen extends ConsumerWidget {
                     ),
                   );
                 }
-                return _DetailBody(order: order, isCustomer: isCustomer);
+                return _DetailBody(
+                    order: order,
+                    isCustomer: isCustomer,
+                    isAdmin: isAdmin,
+                    viewerId: userId);
               },
             ),
           ),
@@ -76,9 +83,15 @@ class OrderDetailScreen extends ConsumerWidget {
 }
 
 class _DetailBody extends StatelessWidget {
-  const _DetailBody({required this.order, required this.isCustomer});
+  const _DetailBody(
+      {required this.order,
+      required this.isCustomer,
+      required this.isAdmin,
+      required this.viewerId});
   final OrderModel order;
   final bool isCustomer;
+  final bool isAdmin;
+  final String? viewerId;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +101,9 @@ class _DetailBody extends StatelessWidget {
     final bill = OrderBillCard(order: order);
     final delivery = OrderDeliveryPaymentCard(order: order);
     final help = isCustomer ? OrderHelpSection(order: order) : null;
+    final people = OrderPeopleCard(
+        order: order, viewerId: viewerId, showRestaurant: isAdmin);
+    final admin = isAdmin ? AdminOrderTools(order: order) : null;
 
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 900;
@@ -105,9 +121,12 @@ class _DetailBody extends StatelessWidget {
             gap,
             restaurant,
             gap,
+            people,
+            gap,
             bill,
             gap,
             delivery,
+            if (admin != null) ...[gap, admin],
             if (help != null) ...[gap, help],
           ],
         );
@@ -133,7 +152,10 @@ class _DetailBody extends StatelessWidget {
                 children: [
                   restaurant,
                   gap,
+                  people,
+                  gap,
                   delivery,
+                  if (admin != null) ...[gap, admin],
                   if (help != null) ...[gap, help],
                 ],
               ),

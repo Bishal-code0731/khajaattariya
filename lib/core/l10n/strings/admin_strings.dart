@@ -1,10 +1,8 @@
 import '../localized_strings.dart';
 
-/// Admin console: navigation, every section, dialogs, audit labels.
 class AdminStrings extends LocalizedStrings {
   const AdminStrings(super.isNe);
 
-  // Shell
   String get consoleTitle => t('Admin console', 'एडमिन कन्सोल');
   String get consoleSubtitle =>
       t('Khaja Attariya operations', 'खाजा अत्तरिया सञ्चालन');
@@ -14,7 +12,6 @@ class AdminStrings extends LocalizedStrings {
       t('Log out of the admin console?', 'एडमिन कन्सोलबाट लग आउट गर्ने?');
   String get sections => t('Sections', 'खण्डहरू');
 
-  // Section names
   String get navOverview => t('Overview', 'सारांश');
   String get navUsers => t('Users', 'प्रयोगकर्ता');
   String get navRestaurants => t('Restaurants', 'रेस्टुरेन्ट');
@@ -24,10 +21,10 @@ class AdminStrings extends LocalizedStrings {
   String get navSupport => t('Support', 'सहायता');
   String get navRefunds => t('Refunds', 'फिर्ता');
   String get navCash => t('Cash', 'नगद');
+  String get navPayouts => t('Payouts', 'भुक्तानी');
   String get navAudit => t('Audit log', 'अडिट लग');
   String get navSettings => t('Settings', 'सेटिङ');
 
-  // Section subtitles
   String get subOverview => t('Today across the platform', 'आज प्लेटफर्मभरि');
   String get subUsers => t('Accounts and access', 'खाता र पहुँच');
   String get subRestaurants =>
@@ -39,10 +36,11 @@ class AdminStrings extends LocalizedStrings {
   String get subSupport => t('Customer tickets', 'ग्राहकका टिकट');
   String get subRefunds => t('Refund requests', 'फिर्ता अनुरोधहरू');
   String get subCash => t('Rider cash settlements', 'राइडर नगद मिलान');
+  String get subPayouts =>
+      t('Settle restaurants and pay riders', 'रेस्टुरेन्ट र राइडरको हिसाब');
   String get subAudit => t('Who changed what', 'कसले के परिवर्तन गर्‍यो');
   String get subSettings => t('Platform configuration', 'प्लेटफर्म कन्फिगरेसन');
 
-  // Generic bits
   String get all => t('All', 'सबै');
   String get unknown => t('Unknown', 'थाहा छैन');
   String get noPhone => t('No phone', 'फोन छैन');
@@ -64,7 +62,6 @@ class AdminStrings extends LocalizedStrings {
   String rejectedNote(String note) => t('Rejected: $note', 'अस्वीकृत: $note');
   String get actionDone => t('Done', 'भयो');
 
-  // Overview
   String get kpiOrdersToday => t('Orders today', 'आजका अर्डर');
   String get kpiDeliveredToday => t('Delivered today', 'आज डेलिभर');
   String get kpiRevenueToday =>
@@ -89,7 +86,6 @@ class AdminStrings extends LocalizedStrings {
   String restaurantsAndRiders(int r, int d) =>
       t('$r restaurants · $d riders', '$r रेस्टुरेन्ट · $d राइडर');
 
-  // Users
   String get searchUsers =>
       t('Search by name or phone', 'नाम वा फोनबाट खोज्नुहोस्');
   String get roleCustomer => t('Customer', 'ग्राहक');
@@ -118,7 +114,6 @@ class AdminStrings extends LocalizedStrings {
   String get usersEmpty => t('No users yet', 'अहिलेसम्म प्रयोगकर्ता छैनन्');
   String joined(String date) => t('Joined $date', '$date मा जोडिएको');
 
-  // Restaurants
   String get restaurantsPendingEmpty =>
       t('No restaurants waiting', 'कुनै रेस्टुरेन्ट कुरिरहेको छैन');
   String get restaurantsPendingEmptyHint => t(
@@ -155,7 +150,6 @@ class AdminStrings extends LocalizedStrings {
       t('Now featured on home', 'अब गृहपृष्ठमा फिचर गरिएको');
   String get featuredOff => t('Removed from featured', 'फिचरबाट हटाइयो');
 
-  // Riders
   String get ridersPendingEmpty =>
       t('No riders waiting', 'कुनै राइडर कुरिरहेको छैन');
   String get ridersPendingEmptyHint => t(
@@ -185,7 +179,6 @@ class AdminStrings extends LocalizedStrings {
   String get riderApproved => t('Rider approved', 'राइडर स्वीकृत भयो');
   String get riderRejected => t('Rider rejected', 'राइडर अस्वीकृत भयो');
 
-  // Orders
   String get searchOrders => t('Search order code, e.g. A1B2C3D4',
       'अर्डर कोड खोज्नुहोस्, जस्तै A1B2C3D4');
   String get ordersEmpty => t('No orders yet', 'अहिलेसम्म अर्डर छैन');
@@ -198,7 +191,6 @@ class AdminStrings extends LocalizedStrings {
   String customerLine(String name) => t('for $name', '$name का लागि');
   String get openOrder => t('Open order', 'अर्डर खोल्नुहोस्');
 
-  // Coupons
   String get newCoupon => t('New coupon', 'नयाँ कुपन');
   String get editCoupon => t('Edit coupon', 'कुपन सम्पादन');
   String get couponsEmpty => t('No coupons yet', 'अहिलेसम्म कुपन छैन');
@@ -261,7 +253,6 @@ class AdminStrings extends LocalizedStrings {
   String get codeTaken => t('That code already exists — choose another.',
       'त्यो कोड पहिले नै छ — अर्को छान्नुहोस्।');
 
-  // Support
   String get ticketOpen => t('Open', 'खुला');
   String get ticketInProgress => t('In progress', 'काम हुँदै');
   String get ticketResolved => t('Resolved', 'समाधान भयो');
@@ -290,7 +281,6 @@ class AdminStrings extends LocalizedStrings {
   String get linkedOrder => t('Linked order', 'सम्बन्धित अर्डर');
   String get conversation => t('Conversation', 'कुराकानी');
 
-  // Refunds
   String get refundsEmpty => t('No refund requests', 'फिर्ता अनुरोध छैन');
   String get refundsEmptyHint => t(
       'Requests from customers will wait here for review.',
@@ -313,7 +303,6 @@ class AdminStrings extends LocalizedStrings {
   String get refundApproved => t('Refund approved', 'फिर्ता स्वीकृत भयो');
   String get refundRejected => t('Refund rejected', 'फिर्ता अस्वीकृत भयो');
 
-  // Cash settlements
   String get pendingTotal => t('Waiting to confirm', 'पुष्टि गर्न बाँकी');
   String requests(int n) => t('$n requests', '$n अनुरोध');
   String get history => t('History', 'इतिहास');
@@ -342,7 +331,6 @@ class AdminStrings extends LocalizedStrings {
       t('Settlement rejected', 'मिलान अस्वीकृत भयो');
   String get confirmedLabel => t('Confirmed', 'पुष्टि भयो');
 
-  // Audit
   String get auditEmpty => t('No activity yet', 'अहिलेसम्म गतिविधि छैन');
   String get auditEmptyHint => t('Every admin change is recorded here.',
       'एडमिनका सबै परिवर्तन यहाँ रेकर्ड हुन्छन्।');
@@ -393,7 +381,6 @@ class AdminStrings extends LocalizedStrings {
         _ => table ?? '',
       };
 
-  // Settings
   String get groupPayments => t('Payment methods', 'भुक्तानी माध्यम');
   String get groupPaymentsHint => t(
       'What customers can choose at checkout', 'चेकआउटमा ग्राहकले छान्न सक्ने');

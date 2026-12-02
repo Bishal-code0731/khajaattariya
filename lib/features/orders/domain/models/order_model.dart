@@ -22,13 +22,11 @@ enum OrderStatus {
         parts.skip(1).map((p) => p[0].toUpperCase() + p.substring(1)).join();
   }
 
-  /// The value stored in the database (`picked_up`, not `pickedUp`).
   String get dbValue => switch (this) {
         OrderStatus.pickedUp => 'picked_up',
         _ => name,
       };
 
-  /// Legacy English label.
   String get label {
     switch (this) {
       case OrderStatus.pending:
@@ -64,7 +62,6 @@ enum OrderPaymentMethod {
       );
 }
 
-/// `orders.payment_status` — only the server changes it.
 enum OrderPaymentStatus {
   pending,
   paid,
@@ -95,7 +92,6 @@ class OrderModel {
   final String? riderId;
   final OrderStatus status;
 
-  /// Food total before fees and discounts (server-computed).
   final double subtotal;
   final double totalAmount;
   final double deliveryFee;
@@ -105,6 +101,11 @@ class OrderModel {
   final String? deliveryAddress;
   final String? notes;
   final String? cancelReason;
+
+  final String? cancelledBy;
+
+  final bool paymentReady;
+  final DateTime? arrivedAt;
   final DateTime createdAt;
   final DateTime? updatedAt;
   final List<OrderItemModel> items;
@@ -129,12 +130,14 @@ class OrderModel {
     this.deliveryAddress,
     this.notes,
     this.cancelReason,
+    this.cancelledBy,
+    this.paymentReady = true,
+    this.arrivedAt,
     required this.createdAt,
     this.updatedAt,
     this.items = const [],
   });
 
-  /// Total quantity of all items (2× momo + 1× tea = 3).
   int get itemCount => items.fold(0, (sum, i) => sum + i.quantity);
 
   bool get isPaid => paymentStatus == OrderPaymentStatus.paid;
@@ -148,7 +151,6 @@ class OrderModel {
     final total = _num(map['total_amount']);
     final fee = _num(map['delivery_fee']);
     final discount = _num(map['discount_amount']);
-    // Older rows (before the `subtotal` column existed) fall back to the sum of their item subtotals.
     final subtotal = map['subtotal'] is num
         ? _num(map['subtotal'])
         : items.fold<double>(0, (s, i) => s + i.subtotal);
@@ -175,6 +177,11 @@ class OrderModel {
       deliveryAddress: map['delivery_address'] as String?,
       notes: map['notes'] as String?,
       cancelReason: map['cancel_reason'] as String?,
+      cancelledBy: map['cancelled_by'] as String?,
+      paymentReady: map['payment_ready'] as bool? ?? true,
+      arrivedAt: map['arrived_at'] is String
+          ? DateTime.tryParse(map['arrived_at'] as String)
+          : null,
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: map['updated_at'] == null
           ? null

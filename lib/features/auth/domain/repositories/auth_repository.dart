@@ -27,6 +27,8 @@ abstract class AuthRepository {
   /// Sends a new signup code (the backend allows one every 60 seconds).
   Future<void> resendEmailOtp(String email);
 
+  Future<void> verifyRecoveryOtp({required String email, required String code});
+
   Future<UserModel?> getCurrentUser();
 
   /// Emits null when signed out or when the account is disabled.

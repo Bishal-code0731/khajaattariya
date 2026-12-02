@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../payments/application/payment_provider.dart';
+import '../../payouts/application/payouts_providers.dart';
 import '../../rider/application/rider_provider.dart';
 import '../../support/application/support_provider.dart';
 import '../../../shared/widgets/app_dialog.dart';
@@ -18,6 +19,7 @@ import 'sections/cash_section.dart';
 import 'sections/coupons_section.dart';
 import 'sections/orders_section.dart';
 import 'sections/overview_section.dart';
+import 'sections/payouts_section.dart';
 import 'sections/refunds_section.dart';
 import 'sections/restaurants_section.dart';
 import 'sections/riders_section.dart';
@@ -26,7 +28,6 @@ import 'sections/support_section.dart';
 import 'sections/users_section.dart';
 import 'widgets/admin_section.dart';
 
-/// Admin console shell.
 class AdminDashboardScreen extends ConsumerStatefulWidget {
   const AdminDashboardScreen({super.key});
 
@@ -63,6 +64,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       case AdminSection.cash:
         ref.invalidate(adminSettlementsProvider);
         ref.invalidate(adminRiderCashProvider);
+      case AdminSection.payouts:
+        ref.invalidate(unsettledRestaurantsProvider);
+        ref.invalidate(unpaidRidersProvider);
+        ref.invalidate(restaurantPayoutsProvider(null));
       case AdminSection.audit:
         ref.invalidate(adminAuditProvider);
       case AdminSection.settings:
@@ -89,6 +94,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         AdminSection.support => const SupportSection(),
         AdminSection.refunds => const RefundsSection(),
         AdminSection.cash => const CashSection(),
+        AdminSection.payouts => const PayoutsSection(),
         AdminSection.audit => const AuditSection(),
         AdminSection.settings => const SettingsSection(),
       };
@@ -220,7 +226,6 @@ class _Rail extends StatelessWidget {
   }
 }
 
-/// Phone section picker: icon + label tabs that scroll sideways.
 class _SectionTabs extends StatefulWidget implements PreferredSizeWidget {
   const _SectionTabs(
       {required this.selected,

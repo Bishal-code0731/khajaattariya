@@ -5,7 +5,6 @@ import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatters.dart';
 import '../../features/orders/domain/models/order_item_model.dart';
 
-/// "2 × Chicken Momo .........
 class OrderItemsList extends StatelessWidget {
   const OrderItemsList(
       {super.key, required this.items, this.showSubtotals = false});
@@ -40,9 +39,18 @@ class OrderItemsList extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Text(item.name,
-                      style: AppTypography.bodyMedium
-                          .copyWith(color: p.textPrimary)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name,
+                          style: AppTypography.bodyMedium
+                              .copyWith(color: p.textPrimary)),
+                      if (item.optionNames.isNotEmpty)
+                        Text(item.optionsLabel,
+                            style: AppTypography.bodySmall
+                                .copyWith(color: p.textSecondary)),
+                    ],
+                  ),
                 ),
                 if (showSubtotals)
                   Text(AppFormat.money(context, item.subtotal),

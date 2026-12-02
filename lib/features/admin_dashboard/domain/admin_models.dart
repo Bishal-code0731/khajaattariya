@@ -1,4 +1,3 @@
-/// Read models for the admin console.
 library;
 
 DateTime _date(Object? v) => v is String ? DateTime.parse(v) : DateTime.now();
@@ -14,8 +13,10 @@ class AdminUser {
     required this.role,
     required this.isActive,
     required this.createdAt,
+    this.failedDeliveries = 0,
   });
 
+  final int failedDeliveries;
   final String id;
   final String fullName;
   final String? phone;
@@ -30,6 +31,7 @@ class AdminUser {
         role: m['role'] as String? ?? 'customer',
         isActive: m['is_active'] as bool? ?? true,
         createdAt: _date(m['created_at']),
+        failedDeliveries: (m['failed_deliveries'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -67,7 +69,6 @@ class AdminRestaurant {
   bool get isRejected =>
       !isApproved && (approvalNote?.trim().isNotEmpty ?? false);
 
-  /// Pending = never reviewed.
   RestaurantQueue get queue {
     if (!isApproved && !isRejected) return RestaurantQueue.pending;
     if (isApproved && isActive) return RestaurantQueue.active;
@@ -106,7 +107,6 @@ class AdminOrder {
 
   final String id;
 
-  /// Raw database status (`picked_up`, …) — map with OrderStatus.fromString.
   final String status;
   final String? restaurantName;
   final String? customerName;
@@ -147,7 +147,7 @@ class AdminCoupon {
   final String id;
   final String code;
   final String? description;
-  final String discountType; // percent | fixed
+  final String discountType;
   final double discountValue;
   final double minOrderAmount;
   final double? maxDiscount;
@@ -189,7 +189,6 @@ class AdminCoupon {
       );
 }
 
-/// What the coupon form submits.
 class CouponDraft {
   const CouponDraft({
     required this.code,
@@ -245,7 +244,7 @@ class AdminRefund {
   final String? orderId;
   final double amount;
   final String? reason;
-  final String status; // pending | approved | rejected | processed
+  final String status;
   final String? customerName;
   final double? orderTotal;
   final DateTime createdAt;
@@ -283,7 +282,7 @@ class AdminSettlement {
   final String? riderName;
   final String? riderPhone;
   final double amount;
-  final String status; // pending | confirmed | rejected
+  final String status;
   final String? note;
   final DateTime createdAt;
   final DateTime? confirmedAt;
@@ -333,7 +332,6 @@ class AdminAuditEntry {
       );
 }
 
-/// Counts for the overview tiles and navigation badges.
 class AdminOverview {
   const AdminOverview({
     required this.ordersToday,

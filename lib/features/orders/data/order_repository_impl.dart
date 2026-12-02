@@ -3,7 +3,6 @@ import '../../cart/domain/models/cart_state.dart';
 import '../domain/models/order_model.dart';
 import '../domain/repositories/order_repository.dart';
 
-/// Order columns plus the restaurant and item details the screens show.
 const _orderSelect =
     '*, restaurants(id, name, image_url, phone, latitude, longitude), order_items(*)';
 
@@ -15,7 +14,6 @@ class OrderRepositoryImpl implements OrderRepository {
     String? deliveryAddress,
     String? notes,
   }) async {
-    // Placed via the place_orders() Postgres function so a multi-restaurant checkout is atomic.
     final groupsPayload = cart.groups
         .map((group) => {
               'restaurant_id': group.restaurantId,
@@ -23,9 +21,9 @@ class OrderRepositoryImpl implements OrderRepository {
                   .map((cartItem) => {
                         'menu_item_id': cartItem.food.id,
                         'name': cartItem.food.name,
-                        'price': cartItem.food.price,
                         'quantity': cartItem.quantity,
-                        'subtotal': cartItem.totalPrice,
+                        'option_ids':
+                            cartItem.options.map((o) => o.id).toList(),
                       })
                   .toList(),
             })

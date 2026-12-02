@@ -1,6 +1,5 @@
 import 'cart_item_model.dart';
 
-/// One restaurant's items within the cart.
 class CartRestaurantGroup {
   final String restaurantId;
   final String restaurantName;
@@ -33,15 +32,15 @@ class CartState {
   int get totalItems => groups.fold(0, (sum, g) => sum + g.totalItems);
   double get totalAmount => groups.fold(0.0, (sum, g) => sum + g.subtotal);
 
-  /// How many of one dish are in the cart (0 when absent).
   int quantityOf(String restaurantId, String foodId) {
+    var total = 0;
     for (final g in groups) {
       if (g.restaurantId != restaurantId) continue;
       for (final i in g.items) {
-        if (i.food.id == foodId) return i.quantity;
+        if (i.food.id == foodId) total += i.quantity;
       }
     }
-    return 0;
+    return total;
   }
 
   CartState copyWith({List<CartRestaurantGroup>? groups}) {

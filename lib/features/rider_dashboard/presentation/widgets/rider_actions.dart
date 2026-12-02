@@ -6,6 +6,7 @@ import '../../../../core/errors/user_message.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
+import '../../../../shared/widgets/phone_call.dart';
 
 Future<void> openAddressInMaps(BuildContext context, String address) async {
   final query = address.toLowerCase().contains('attariya')
@@ -25,22 +26,9 @@ Future<void> openAddressInMaps(BuildContext context, String address) async {
   }
 }
 
-/// Starts a phone call to [phone].
-Future<void> callPhone(BuildContext context, String phone) async {
-  final uri = Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^\d+]'), ''));
-  final failMessage = context.s.rider.couldNotCall;
-  var ok = false;
-  try {
-    ok = await launchUrl(uri);
-  } catch (_) {
-    ok = false;
-  }
-  if (!ok && context.mounted) {
-    AppSnackbar.error(context, UserFacingException(failMessage));
-  }
-}
+Future<void> callPhone(BuildContext context, String phone) =>
+    callPhoneNumber(context, phone);
 
-/// Calls the support line when one is configured, otherwise opens the in-app help screen.
 Future<void> contactSupport(BuildContext context, String? supportPhone) async {
   if (supportPhone != null) {
     await callPhone(context, supportPhone);

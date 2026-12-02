@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../domain/models/cart_item_model.dart';
 import '../domain/models/cart_state.dart';
 import '../../home/domain/models/food_item_model.dart';
+import '../../home/domain/models/menu_option.dart';
 
 part 'cart_notifier.g.dart';
 
@@ -10,26 +11,30 @@ class CartNotifier extends _$CartNotifier {
   @override
   CartState build() => const CartState();
 
-  void addItem(FoodItemModel food) {
+  void addItem(FoodItemModel food,
+      {List<SelectedOption> options = const [], int quantity = 1}) {
+    if (quantity < 1) return;
     final groups = [...state.groups];
     final groupIndex =
         groups.indexWhere((g) => g.restaurantId == food.restaurantId);
+    final key = CartItem.keyFor(food.id, options);
 
     if (groupIndex == -1) {
       groups.add(CartRestaurantGroup(
         restaurantId: food.restaurantId,
         restaurantName: food.restaurantName,
-        items: [CartItem(food: food, quantity: 1)],
+        items: [CartItem(food: food, quantity: quantity, options: options)],
       ));
     } else {
       final group = groups[groupIndex];
-      final itemIndex = group.items.indexWhere((i) => i.food.id == food.id);
+      final itemIndex = group.items.indexWhere((i) => i.lineKey == key);
       final updatedItems = [...group.items];
       if (itemIndex >= 0) {
         updatedItems[itemIndex] = updatedItems[itemIndex]
-            .copyWith(quantity: updatedItems[itemIndex].quantity + 1);
+            .copyWith(quantity: updatedItems[itemIndex].quantity + quantity);
       } else {
-        updatedItems.add(CartItem(food: food, quantity: 1));
+        updatedItems
+            .add(CartItem(food: food, quantity: quantity, options: options));
       }
       groups[groupIndex] = group.copyWith(items: updatedItems);
     }
@@ -37,35 +42,40 @@ class CartNotifier extends _$CartNotifier {
     state = state.copyWith(groups: groups);
   }
 
-  void incrementQuantity(String restaurantId, String foodId) {
+  void incrementQuantity(String restaurantId, String lineKeyOrFoodId) {
     _updateGroup(restaurantId, (items) {
-      return items.map((i) {
-        if (i.food.id == foodId) return i.copyWith(quantity: i.quantity + 1);
-        return i;
-      }).toList();
+      final index = _indexOf(items, lineKeyOrFoodId);
+      if (index < 0) return items;
+      final updated = [...items];
+      updated[index] =
+          items[index].copyWith(quantity: items[index].quantity + 1);
+      return updated;
     });
   }
 
-  void decrementQuantity(String restaurantId, String foodId) {
+  void decrementQuantity(String restaurantId, String lineKeyOrFoodId) {
     _updateGroup(restaurantId, (items) {
-      return items
-          .map((i) {
-            if (i.food.id == foodId) {
-              return i.copyWith(quantity: i.quantity - 1);
-            }
-            return i;
-          })
-          .where((i) => i.quantity > 0)
-          .toList();
+      final index = _indexOf(items, lineKeyOrFoodId);
+      if (index < 0) return items;
+      final updated = [...items];
+      final next = items[index].quantity - 1;
+      if (next <= 0) {
+        updated.removeAt(index);
+      } else {
+        updated[index] = items[index].copyWith(quantity: next);
+      }
+      return updated;
     });
   }
 
-  void removeItem(String restaurantId, String foodId) {
-    _updateGroup(restaurantId,
-        (items) => items.where((i) => i.food.id != foodId).toList());
+  void removeItem(String restaurantId, String lineKeyOrFoodId) {
+    _updateGroup(restaurantId, (items) {
+      final index = _indexOf(items, lineKeyOrFoodId);
+      if (index < 0) return items;
+      return [...items]..removeAt(index);
+    });
   }
 
-  /// Removes just one restaurant's items, leaving the others untouched.
   void clearRestaurant(String restaurantId) {
     final groups =
         state.groups.where((g) => g.restaurantId != restaurantId).toList();
@@ -73,6 +83,12 @@ class CartNotifier extends _$CartNotifier {
   }
 
   void clearCart() => state = const CartState();
+
+  int _indexOf(List<CartItem> items, String lineKeyOrFoodId) {
+    final exact = items.indexWhere((i) => i.lineKey == lineKeyOrFoodId);
+    if (exact >= 0) return exact;
+    return items.lastIndexWhere((i) => i.food.id == lineKeyOrFoodId);
+  }
 
   void _updateGroup(
       String restaurantId, List<CartItem> Function(List<CartItem>) update) {

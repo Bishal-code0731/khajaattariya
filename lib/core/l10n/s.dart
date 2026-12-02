@@ -4,6 +4,7 @@ import 'strings/admin_strings.dart';
 import 'strings/auth_strings.dart';
 import 'strings/common_strings.dart';
 import 'strings/customer_strings.dart';
+import 'strings/ops_strings.dart';
 import 'strings/orders_strings.dart';
 import 'strings/restaurant_strings.dart';
 import 'strings/rider_strings.dart';
@@ -14,6 +15,7 @@ class S {
         auth = AuthStrings(isNe),
         customer = CustomerStrings(isNe),
         orders = OrderStrings(isNe),
+        ops = OpsStrings(isNe),
         account = AccountStrings(isNe),
         restaurant = RestaurantStrings(isNe),
         rider = RiderStrings(isNe),
@@ -24,6 +26,7 @@ class S {
   final AuthStrings auth;
   final CustomerStrings customer;
   final OrderStrings orders;
+  final OpsStrings ops;
   final AccountStrings account;
   final RestaurantStrings restaurant;
   final RiderStrings rider;

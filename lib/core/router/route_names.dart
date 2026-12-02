@@ -11,17 +11,18 @@ class RouteNames {
   static const String cart = '/cart';
   static const String orders = '/orders';
   static const String orderDetail = '/order-detail';
-  static const String payment = '/payment'; // NEW
+  static const String payment = '/payment';
   static const String profile = '/profile';
   static const String search = '/search';
   static const String notifications = '/notifications';
   static const String addressBook = '/address-book';
   static const String favorites = '/favorites';
-  static const String support = '/support'; // NEW
-  static const String tracking = '/tracking'; // NEW
+  static const String support = '/support';
+  static const String tracking = '/tracking';
   static const String restaurantDashboard = '/restaurant-dashboard';
   static const String menuManagement = '/menu-management';
   static const String restaurantHours = '/restaurant-hours';
   static const String riderDashboard = '/rider-dashboard';
   static const String adminDashboard = '/admin-dashboard';
+  static const String legal = '/legal';
 }

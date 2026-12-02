@@ -10,12 +10,10 @@ import '../domain/admin_models.dart';
 import 'admin_providers.dart';
 import 'admin_queries.dart';
 
-/// Thrown when an update matched no row (RLS refused it or the row is gone).
 class AdminUpdateRejected implements Exception {
   const AdminUpdateRejected();
 }
 
-/// Every write the admin console makes.
 class AdminActions {
   AdminActions(this._ref);
   final Ref _ref;
@@ -48,7 +46,6 @@ class AdminActions {
     if (!ok) throw _ref.read(state).error ?? const AdminUpdateRejected();
   }
 
-  // Users
   Future<void> setUserActive(String userId, bool active) async {
     if (userId == _adminId) throw const AdminUpdateRejected();
     final updated = await supabase
@@ -62,7 +59,6 @@ class AdminActions {
     _ref.invalidate(adminUsersProvider);
   }
 
-  // Restaurants
   Future<void> approveRestaurant(String id) async {
     final n = _ref.read(restaurantApprovalNotifierProvider.notifier);
     await _delegate(() => n.approve(id), restaurantApprovalNotifierProvider);
@@ -106,7 +102,6 @@ class AdminActions {
     _ref.invalidate(adminAuditProvider);
   }
 
-  // Riders
   Future<void> approveRider(String riderId) async {
     final n = _ref.read(riderApprovalNotifierProvider.notifier);
     await _delegate(
@@ -126,8 +121,6 @@ class AdminActions {
     _ref.invalidate(adminOverviewProvider);
   }
 
-  // Coupons
-  /// Creates a coupon, or updates [couponId] when given.
   Future<void> saveCoupon(CouponDraft draft, {String? couponId}) async {
     final row = draft.toRow();
     if (couponId == null) {
@@ -164,7 +157,6 @@ class AdminActions {
     _ref.invalidate(allCouponsProvider);
   }
 
-  // Support
   Future<void> replyToTicket(TicketModel ticket, String message,
       {bool internal = false}) async {
     await supabase.from('support_replies').insert({
@@ -175,7 +167,6 @@ class AdminActions {
     });
     await _audit(
         'reply_ticket', 'support_tickets', ticket.id, {'internal': internal});
-    // A public reply on a new ticket means someone is on it.
     if (!internal && ticket.status == TicketStatus.open) {
       await setTicketStatus(ticket.id, TicketStatus.inProgress);
     }
@@ -192,21 +183,39 @@ class AdminActions {
     _ref.invalidate(adminOverviewProvider);
   }
 
-  // Refunds
-  Future<void> decideRefund(String refundId, {required bool approve}) async {
+  Future<void> decideRefund(String refundId,
+      {required bool approve, double? amount}) async {
     final status = approve ? 'approved' : 'rejected';
+    if (approve && amount != null) {
+      final updated = await supabase
+          .from('refunds')
+          .update({'amount': amount})
+          .eq('id', refundId)
+          .eq('status', 'pending')
+          .select('id');
+      _ensure(updated);
+    }
     final n = _ref.read(refundNotifierProvider.notifier);
     await _delegate(
         () => n.updateStatus(refundId, status), refundNotifierProvider);
     await _audit(approve ? 'approve_refund' : 'reject_refund', 'refunds',
-        refundId, {'status': status});
+        refundId, {'status': status, if (amount != null) 'amount': amount});
     _ref.invalidate(adminRefundsProvider);
     _ref.invalidate(allRefundsProvider);
     _ref.invalidate(adminOverviewProvider);
   }
 
-  // Rider cash
-  /// Confirms (cash counted and received) or rejects a pending settlement.
+  Future<void> markRefundProcessed(String refundId) async {
+    final n = _ref.read(refundNotifierProvider.notifier);
+    await _delegate(
+        () => n.updateStatus(refundId, 'processed'), refundNotifierProvider);
+    await _audit(
+        'process_refund', 'refunds', refundId, {'status': 'processed'});
+    _ref.invalidate(adminRefundsProvider);
+    _ref.invalidate(allRefundsProvider);
+    _ref.invalidate(adminOverviewProvider);
+  }
+
   Future<void> decideSettlement(String entryId, {required bool confirm}) async {
     final status = confirm ? 'confirmed' : 'rejected';
     final updated = await supabase
@@ -227,8 +236,6 @@ class AdminActions {
     _ref.invalidate(adminOverviewProvider);
   }
 
-  // Settings
-  /// Saves only the changed keys; the settings notifier writes one audit row per key.
   Future<void> saveSettings(Map<String, String> changed) async {
     final n = _ref.read(platformSettingsNotifierProvider.notifier);
     for (final entry in changed.entries) {

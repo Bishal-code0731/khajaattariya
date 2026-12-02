@@ -17,11 +17,18 @@ import 'widgets/auth_scaffold.dart';
 import 'widgets/otp_code_field.dart';
 import '../../../shared/widgets/busy_overlay.dart';
 
+enum EmailCodePurpose { signup, recovery }
+
 /// "Enter the 6-digit code we emailed you" — after signup, or after a login with an unverified email.
 class VerifyEmailScreen extends ConsumerStatefulWidget {
-  const VerifyEmailScreen({super.key, required this.email});
+  const VerifyEmailScreen({
+    super.key,
+    required this.email,
+    this.purpose = EmailCodePurpose.signup,
+  });
 
   final String email;
+  final EmailCodePurpose purpose;
 
   @override
   ConsumerState<VerifyEmailScreen> createState() => _VerifyEmailScreenState();
@@ -30,6 +37,10 @@ class VerifyEmailScreen extends ConsumerStatefulWidget {
 class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   static const _codeLength = 6;
   static const _resendCooldown = 60;
+
+  bool get _isRecovery => widget.purpose == EmailCodePurpose.recovery;
+  String get _backRoute =>
+      _isRecovery ? RouteNames.forgotPassword : RouteNames.signup;
 
   final _code = TextEditingController();
   Timer? _timer;
@@ -75,9 +86,14 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       _hasError = false;
     });
     try {
-      final user = await ref
-          .read(authNotifierProvider.notifier)
-          .verifyEmailOtp(email: widget.email, code: code);
+      final auth = ref.read(authNotifierProvider.notifier);
+      if (_isRecovery) {
+        await auth.verifyRecoveryOtp(email: widget.email, code: code);
+        if (!mounted) return;
+        context.go(RouteNames.resetPassword);
+        return;
+      }
+      final user = await auth.verifyEmailOtp(email: widget.email, code: code);
       if (!mounted) return;
       AppSnackbar.success(context, context.s.auth.emailVerified);
       context.go(user.userRole.homeRoute);
@@ -96,9 +112,12 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     if (_resending || _secondsLeft > 0) return;
     setState(() => _resending = true);
     try {
-      await ref
-          .read(authNotifierProvider.notifier)
-          .resendEmailOtp(widget.email);
+      final auth = ref.read(authNotifierProvider.notifier);
+      if (_isRecovery) {
+        await auth.sendPasswordReset(widget.email);
+      } else {
+        await auth.resendEmailOtp(widget.email);
+      }
       if (!mounted) return;
       _code.clear();
       setState(() => _hasError = false);
@@ -122,13 +141,14 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     final p = context.palette;
 
     return AuthScaffold(
-      onBack: () => context.go(RouteNames.signup),
+      onBack: () => context.go(_backRoute),
       showBack: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AuthHeader(
-              title: s.verifyTitle, subtitle: s.verifySubtitle(widget.email)),
+              title: _isRecovery ? s.recoveryTitle : s.verifyTitle,
+              subtitle: s.verifySubtitle(widget.email)),
           const SizedBox(height: AppSpacing.xl),
           OtpCodeField(
             controller: _code,
@@ -167,8 +187,8 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
           ),
           Center(
             child: TextButton(
-              onPressed: () => context.go(RouteNames.signup),
-              child: Text(s.wrongEmail),
+              onPressed: () => context.go(_backRoute),
+              child: Text(_isRecovery ? s.useDifferentEmail : s.wrongEmail),
             ),
           ),
         ],

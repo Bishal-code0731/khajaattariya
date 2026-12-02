@@ -13,7 +13,6 @@ import '../../../payments/application/refund_provider.dart';
 import '../../domain/models/order_model.dart';
 import '../../../../shared/widgets/busy_overlay.dart';
 
-/// Bottom sheet where a customer explains what went wrong with a paid order.
 class RefundRequestSheet extends ConsumerStatefulWidget {
   const RefundRequestSheet({super.key, required this.order});
   final OrderModel order;
@@ -40,6 +39,15 @@ class _RefundRequestSheetState extends ConsumerState<RefundRequestSheet> {
   final _formKey = GlobalKey<FormState>();
   final _reason = TextEditingController();
   bool _submitting = false;
+  late final Set<String> _items = {for (final i in widget.order.items) i.id};
+
+  bool get _wholeOrder => _items.length == widget.order.items.length;
+
+  double get _amount => _wholeOrder
+      ? widget.order.totalAmount
+      : widget.order.items
+          .where((i) => _items.contains(i.id))
+          .fold<double>(0, (s, i) => s + i.subtotal);
 
   @override
   void dispose() {
@@ -49,11 +57,15 @@ class _RefundRequestSheetState extends ConsumerState<RefundRequestSheet> {
 
   Future<void> _submit() async {
     if (_submitting || !(_formKey.currentState?.validate() ?? false)) return;
+    if (_items.isEmpty) {
+      AppSnackbar.warning(context, context.s.ops.pickRefundItems);
+      return;
+    }
     setState(() => _submitting = true);
     final o = context.s.orders;
     final ok = await ref.read(refundNotifierProvider.notifier).requestRefund(
           orderId: widget.order.id,
-          amount: widget.order.totalAmount,
+          amount: _amount,
           reason: _reason.text.trim(),
         );
     if (!mounted) return;
@@ -115,6 +127,27 @@ class _RefundRequestSheetState extends ConsumerState<RefundRequestSheet> {
                     AppFormat.money(context, widget.order.totalAmount)),
                 style: text.secondary,
               ),
+              if (widget.order.items.length > 1) ...[
+                const SizedBox(height: AppSpacing.lg),
+                Text(context.s.ops.whichItems, style: text.label),
+                for (final item in widget.order.items)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: _items.contains(item.id),
+                    onChanged: (v) => setState(() => v == true
+                        ? _items.add(item.id)
+                        : _items.remove(item.id)),
+                    title: Text('${item.quantity}× ${item.name}',
+                        style: text.body),
+                    secondary: Text(AppFormat.money(context, item.subtotal),
+                        style: text.caption),
+                  ),
+                Text(
+                    context.s.ops
+                        .refundAmountLine(AppFormat.money(context, _amount)),
+                    style: text.label),
+              ],
               const SizedBox(height: AppSpacing.xl),
               AppTextField(
                 label: o.refundReasonField,

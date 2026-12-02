@@ -13,7 +13,6 @@ import '../../../home/domain/models/restaurant_model.dart';
 import '../../../reviews/application/rating_provider.dart';
 import '../../../reviews/domain/models/rating_model.dart';
 
-/// Rating summary and the latest reviews (first 3, expandable).
 class RestaurantReviewsSection extends ConsumerStatefulWidget {
   const RestaurantReviewsSection({super.key, required this.restaurant});
 
@@ -27,13 +26,14 @@ class RestaurantReviewsSection extends ConsumerStatefulWidget {
 class _RestaurantReviewsSectionState
     extends ConsumerState<RestaurantReviewsSection> {
   static const _collapsedCount = 3;
-  bool _expanded = false;
+  static const _pageSize = 20;
+  int _limit = _collapsedCount;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s.customer;
     final r = widget.restaurant;
-    final async = ref.watch(restaurantRatingsProvider(r.id));
+    final async = ref.watch(restaurantRatingsProvider(r.id, _limit));
     final ratings = async.valueOrNull;
 
     Widget body;
@@ -63,7 +63,8 @@ class _RestaurantReviewsSectionState
                 child:
                     Text(s.reviewsLoadFailed, style: context.text.secondary)),
             TextButton(
-              onPressed: () => ref.invalidate(restaurantRatingsProvider(r.id)),
+              onPressed: () =>
+                  ref.invalidate(restaurantRatingsProvider(r.id, _limit)),
               child: Text(context.s.common.retry),
             ),
           ],
@@ -77,8 +78,8 @@ class _RestaurantReviewsSectionState
         subtitle: s.noReviewsBody,
       );
     } else {
-      final shown =
-          _expanded ? ratings : ratings.take(_collapsedCount).toList();
+      final shown = ratings;
+      final more = r.reviewCount > ratings.length && ratings.length >= _limit;
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -92,22 +93,25 @@ class _RestaurantReviewsSectionState
               ),
             _ReviewRow(rating: shown[i]),
           ],
-          if (ratings.length > _collapsedCount)
+          if (more || _limit > _collapsedCount)
             Padding(
               padding:
                   const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.sm, 0, 0),
               child: TextButton(
-                onPressed: () => setState(() => _expanded = !_expanded),
-                child: Text(_expanded
-                    ? s.showFewerReviews
-                    : s.showAllReviews(ratings.length)),
+                onPressed: () => setState(() => _limit = more
+                    ? (_limit == _collapsedCount
+                        ? _pageSize
+                        : _limit + _pageSize)
+                    : _collapsedCount),
+                child: Text(
+                    more ? context.s.ops.showMoreReviews : s.showFewerReviews),
               ),
             ),
         ],
       );
     }
 
-    final count = ratings?.length ?? r.reviewCount;
+    final count = r.reviewCount;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

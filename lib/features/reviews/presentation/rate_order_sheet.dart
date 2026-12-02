@@ -103,13 +103,12 @@ class _RateOrderSheetState extends ConsumerState<RateOrderSheet> {
     if (!mounted) return;
     if (ok) {
       ref.invalidate(orderRatingProvider(widget.orderId));
-      ref.invalidate(restaurantRatingsProvider(widget.restaurantId));
+      ref.invalidate(restaurantRatingsProvider);
       Navigator.of(context).pop();
       AppSnackbar.success(context, o.ratingThanks);
       return;
     }
     final error = ref.read(ratingNotifierProvider).error;
-    // One rating per order: if it already exists, say so plainly.
     var alreadyRated = false;
     try {
       alreadyRated =

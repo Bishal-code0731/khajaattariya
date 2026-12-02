@@ -6,6 +6,11 @@ import '../domain/models/food_item_model.dart';
 import '../domain/models/restaurant_model.dart';
 import '../domain/repositories/restaurant_repository.dart';
 
+const menuItemSelect =
+    '*, restaurants(name, rating, delivery_time_min, is_open), '
+    'menu_option_groups(id, name, min_select, max_select, sort_order, '
+    'menu_options(id, name, price_delta, is_available, sort_order))';
+
 class RestaurantRepositoryImpl implements RestaurantRepository {
   final _cache = MemoryCache.instance;
   final _disk = LocalStore.instance;
@@ -58,7 +63,7 @@ class RestaurantRepositoryImpl implements RestaurantRepository {
     return _cache.fetch('menu_items:$restaurantId', () async {
       final data = await supabase
           .from('menu_items')
-          .select('*, restaurants(name, rating, delivery_time_min, is_open)')
+          .select(menuItemSelect)
           .eq('restaurant_id', restaurantId)
           .eq('is_available', true)
           .order('sort_order', ascending: true);
@@ -72,10 +77,9 @@ class RestaurantRepositoryImpl implements RestaurantRepository {
   @override
   Future<List<FoodItemModel>> getPopularItems() {
     return _cache.fetch('menu_items:popular', () async {
-      // Gets top-rated items across all restaurants
       final data = await supabase
           .from('menu_items')
-          .select('*, restaurants(name, rating, delivery_time_min, is_open)')
+          .select(menuItemSelect)
           .eq('is_available', true)
           .order('sort_order', ascending: true)
           .limit(10);
@@ -91,7 +95,7 @@ class RestaurantRepositoryImpl implements RestaurantRepository {
     return _cache.fetch('menu_items:category:$categoryId', () async {
       final data = await supabase
           .from('menu_items')
-          .select('*, restaurants(name, rating, delivery_time_min, is_open)')
+          .select(menuItemSelect)
           .eq('category_id', categoryId)
           .eq('is_available', true)
           .order('sort_order', ascending: true);
@@ -103,7 +107,6 @@ class RestaurantRepositoryImpl implements RestaurantRepository {
 
   @override
   Future<List<CategoryModel>> getCategories() {
-    // Categories are near-static reference data — safe to cache longer.
     return _cache.fetch('categories', () async {
       final data = await supabase
           .from('categories')

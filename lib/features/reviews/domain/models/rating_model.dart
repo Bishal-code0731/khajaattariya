@@ -28,7 +28,8 @@ class RatingModel {
       restaurantId: map['restaurant_id'] as String,
       rating: map['rating'] as int,
       review: map['review'] as String?,
-      customerName: customer?['full_name'] as String?,
+      customerName:
+          map['reviewer_name'] as String? ?? customer?['full_name'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),
     );
   }

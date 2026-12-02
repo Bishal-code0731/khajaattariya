@@ -1,0 +1,57 @@
+# Terms of Service
+! DRAFT for legal review. Not yet approved by the owner's lawyer. Version 1.
+
+These terms apply when you use the Khaja Attariya app or website ("the service") to order food, sell food as a restaurant partner, or deliver orders as a rider. The service is run by [Company legal name], [registered address], Kailali, Nepal ("we"). By creating an account you agree to these terms and to our Privacy Policy.
+
+## 1. Accounts
+- You must be at least 16 years old and give true details (name, phone, email).
+- Keep your password secret. You are responsible for what happens on your account.
+- Restaurant and rider accounts can only be used after our team approves them. We may ask for documents and may refuse an application.
+- We may suspend or close an account that breaks these terms, misuses cash on delivery, harms others, or tries to cheat the service.
+
+## 2. Orders and prices
+- Prices, delivery fees, discounts and the total are calculated by our system when you place an order. The amount shown at checkout is the amount you pay.
+- All prices are in Nepali rupees (NPR) and include the restaurant's taxes where they apply.
+- A restaurant may decline an order, for example if an item has run out. You will be told the reason.
+- Delivery times are estimates. Weather, traffic and kitchen load can delay an order.
+
+## 3. Payment
+- You can pay with Khalti, eSewa (when available) or cash on delivery.
+- Online payments are confirmed with the payment provider before the restaurant starts the order.
+- For cash on delivery, please have the exact amount ready. Riders may carry limited change.
+- Repeatedly refusing or not collecting cash orders may lead to cash on delivery being switched off for your account.
+
+## 4. Cancellations
+- You can cancel free of charge until the restaurant accepts your order.
+- After the restaurant accepts, please contact support. We decide case by case.
+- If a rider cannot reach you after arriving and waiting at least 10 minutes, the order may be closed as a failed delivery. Online payments for failed deliveries are reviewed by our team and are not automatically refunded.
+- Orders that are not paid within 30 minutes, or not accepted by the restaurant in time, are cancelled automatically.
+
+## 5. Refunds and problems with an order
+- Report a missing, wrong or damaged item from the order screen as soon as possible, ideally within 24 hours.
+- Approved refunds for online payments go back to the original payment method. Cash orders are refunded by our support team.
+- We may refund all or part of an order depending on what went wrong.
+
+## 6. Restaurant partners
+- Restaurants are responsible for the food they sell: hygiene, allergens, correct items and honest descriptions, and for keeping their menu, prices and opening hours up to date.
+- We charge a commission on each delivered order, as shown in the partner settings. We pay out sales minus commission on a regular schedule and show each statement in the app.
+
+## 7. Riders
+- Riders must hold a valid licence for their vehicle, follow traffic law and treat customers and restaurants with respect.
+- Cash collected on delivery belongs to the service and must be deposited as agreed. A rider may not hold more cash than the limit set by us.
+- Rider earnings are shown in the app and paid on a regular schedule.
+
+## 8. Acceptable use
+- Do not use the service for anything illegal, abusive or fraudulent, or to harass restaurants, riders or customers.
+- Do not try to break, overload or reverse-engineer the service.
+
+## 9. Liability
+- We connect customers, restaurants and riders. To the extent the law allows, we are not responsible for losses caused by events outside our reasonable control.
+- Nothing in these terms limits rights you have under the Consumer Protection Act, 2075 or other laws of Nepal.
+
+## 10. Changes and law
+- We may update these terms. When we make important changes, we will ask you to accept the new version in the app.
+- These terms are governed by the laws of Nepal. Disputes go to the courts of Kailali, unless the law says otherwise.
+
+## 11. Contact
+Use Help & support in the app, or contact [support phone] / [support email].

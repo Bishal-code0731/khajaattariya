@@ -3,8 +3,6 @@ import '../../../main.dart';
 import '../../../shared/order_timeline_provider.dart';
 import '../domain/admin_models.dart';
 
-// Read side of the admin console.
-
 List<Map<String, dynamic>> _rows(Object data) =>
     List<Map<String, dynamic>>.from(data as List);
 
@@ -13,16 +11,15 @@ String _startOfTodayUtc() {
   return DateTime(now.year, now.month, now.day).toUtc().toIso8601String();
 }
 
-/// Every account, newest first.
 final adminUsersProvider = FutureProvider<List<AdminUser>>((ref) async {
   final data = await supabase
       .from('profiles')
-      .select('id, full_name, phone, role, is_active, created_at')
+      .select(
+          'id, full_name, phone, role, is_active, created_at, failed_deliveries')
       .order('created_at', ascending: false);
   return _rows(data).map(AdminUser.fromMap).toList();
 });
 
-/// Every restaurant with its owner, newest first.
 final adminRestaurantsProvider =
     FutureProvider<List<AdminRestaurant>>((ref) async {
   final data = await supabase
@@ -32,7 +29,6 @@ final adminRestaurantsProvider =
   return _rows(data).map(AdminRestaurant.fromMap).toList();
 });
 
-/// Latest 100 orders across the platform.
 final adminOrdersProvider = FutureProvider<List<AdminOrder>>((ref) async {
   final data = await supabase
       .from('orders')
@@ -51,7 +47,6 @@ final adminCouponsProvider = FutureProvider<List<AdminCoupon>>((ref) async {
   return _rows(data).map(AdminCoupon.fromMap).toList();
 });
 
-/// Refund requests, newest first.
 final adminRefundsProvider = FutureProvider<List<AdminRefund>>((ref) async {
   final data = await supabase
       .from('refunds')
@@ -61,7 +56,6 @@ final adminRefundsProvider = FutureProvider<List<AdminRefund>>((ref) async {
   return _rows(data).map(AdminRefund.fromMap).toList();
 });
 
-/// Rider cash settlement requests (pending and handled), newest first.
 final adminSettlementsProvider =
     FutureProvider<List<AdminSettlement>>((ref) async {
   final data = await supabase
@@ -74,7 +68,6 @@ final adminSettlementsProvider =
   return _rows(data).map(AdminSettlement.fromMap).toList();
 });
 
-/// Cash each rider holds right now (confirmed ledger rows only), by rider id.
 final adminRiderCashProvider = FutureProvider<Map<String, double>>((ref) async {
   final data = await supabase
       .from('rider_cash_balances')
@@ -85,7 +78,6 @@ final adminRiderCashProvider = FutureProvider<Map<String, double>>((ref) async {
   };
 });
 
-/// Latest 100 audit entries with the actor's name.
 final adminAuditProvider = FutureProvider<List<AdminAuditEntry>>((ref) async {
   final data = await supabase
       .from('audit_logs')
@@ -96,7 +88,6 @@ final adminAuditProvider = FutureProvider<List<AdminAuditEntry>>((ref) async {
   return _rows(data).map(AdminAuditEntry.fromMap).toList();
 });
 
-/// Overview counts.
 final adminOverviewProvider = FutureProvider<AdminOverview>((ref) async {
   final today = _startOfTodayUtc();
   final results = await Future.wait<Object>([
@@ -156,7 +147,6 @@ class AdminTimeline {
   final Map<String, List<OrderTimelineEvent>> events;
 }
 
-/// The last 12 orders with their status history, for the overview chart.
 final adminTimelineProvider =
     FutureProvider.autoDispose<AdminTimeline>((ref) async {
   final orders =

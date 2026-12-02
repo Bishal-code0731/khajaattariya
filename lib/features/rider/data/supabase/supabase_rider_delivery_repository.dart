@@ -22,6 +22,18 @@ class SupabaseRiderDeliveryRepository implements RiderDeliveryRepository {
     };
   }
 
+  @override
+  Future<DateTime> markArrived(String orderId) async {
+    final data = await _client
+        .rpc('rider_mark_arrived', params: {'p_order_id': orderId});
+    return DateTime.tryParse('$data') ?? DateTime.now();
+  }
+
+  @override
+  Future<void> reportFailedDelivery(String orderId, String reason) =>
+      _client.rpc('rider_report_failed_delivery',
+          params: {'p_order_id': orderId, 'p_reason': reason});
+
   static DeliveryInfo _fromRow(Map<String, dynamic> row) {
     final restaurant = row['restaurants'] as Map<String, dynamic>? ?? const {};
     return DeliveryInfo(

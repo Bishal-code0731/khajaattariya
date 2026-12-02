@@ -59,7 +59,6 @@ class AuthRepositoryImpl implements AuthRepository {
       try {
         await resendEmailOtp(email);
       } on AuthException catch (resendError) {
-        // Usually the 60-second cooldown: a recent code is still valid.
         AppLogger.warning('auth',
             'resend after unverified login skipped: ${resendError.code}');
       }
@@ -72,7 +71,6 @@ class AuthRepositoryImpl implements AuthRepository {
 
     final user = await _fetchProfile(response.user!.id, email);
     if (!user.isActive) {
-      // A disabled account must not keep a usable session (B-02).
       await signOut();
       throw const AccountDisabledException();
     }
@@ -81,8 +79,12 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    final userId = supabase.auth.currentUser?.id;
     await supabase.auth.signOut();
     await RetryQueue.instance.clear();
+    if (userId != null) {
+      await LocalStore.instance.clear(_profileDiskKey(userId));
+    }
   }
 
   @override
@@ -112,6 +114,17 @@ class AuthRepositoryImpl implements AuthRepository {
       throw const AccountDisabledException();
     }
     return user;
+  }
+
+  @override
+  Future<void> verifyRecoveryOtp(
+      {required String email, required String code}) async {
+    final response = await supabase.auth.verifyOTP(
+      email: email,
+      token: code,
+      type: OtpType.recovery,
+    );
+    if (response.session == null) throw Exception('Verification failed');
   }
 
   @override
@@ -186,7 +199,6 @@ class AuthRepositoryImpl implements AuthRepository {
         await Future.delayed(Duration(milliseconds: 300 * (i + 1)));
       }
     }
-    // Unreachable: the loop above always returns or rethrows.
     throw Exception('Could not load your profile. Please try logging in.');
   }
 }

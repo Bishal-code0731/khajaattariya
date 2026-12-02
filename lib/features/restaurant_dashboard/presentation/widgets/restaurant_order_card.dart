@@ -9,17 +9,17 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
-import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/app_status_badge.dart';
 import '../../../../shared/widgets/order_items_list.dart';
 import '../../../orders/application/order_provider.dart';
 import '../../../orders/domain/models/order_model.dart';
+import '../../../orders/application/order_operations_providers.dart';
+import '../../../orders/domain/repositories/order_operations_repository.dart';
+import '../../../orders/presentation/widgets/cancel_reason_sheet.dart';
 
-/// New orders waiting longer than this get a "Waiting N min" warning.
 const _urgentAfter = Duration(minutes: 5);
 
-/// One order on the kitchen board, with a big button for the next step.
 class RestaurantOrderCard extends ConsumerStatefulWidget {
   const RestaurantOrderCard({super.key, required this.order});
 
@@ -31,22 +31,14 @@ class RestaurantOrderCard extends ConsumerStatefulWidget {
 }
 
 class _RestaurantOrderCardState extends ConsumerState<RestaurantOrderCard> {
-  /// The status this card is moving to (shows the spinner on that button).
   OrderStatus? _busyTarget;
 
   Future<void> _move(OrderStatus next) async {
     if (_busyTarget != null) return;
     final s = context.s.restaurant;
     if (next == OrderStatus.cancelled) {
-      final ok = await AppDialog.confirm(
-        context,
-        title: s.rejectTitle,
-        message: s.rejectMessage,
-        confirmLabel: s.rejectConfirm,
-        destructive: true,
-        icon: Icons.block_rounded,
-      );
-      if (!ok || !mounted) return;
+      await _cancel();
+      return;
     }
     setState(() => _busyTarget = next);
     final notifier = ref.read(orderStatusNotifierProvider.notifier);
@@ -67,14 +59,36 @@ class _RestaurantOrderCardState extends ConsumerState<RestaurantOrderCard> {
     }
   }
 
+  Future<void> _cancel() async {
+    final s = context.s.restaurant;
+    final reason = await CancelReasonSheet.show(context,
+        actor: CancelActor.restaurant,
+        decline: widget.order.status == OrderStatus.pending);
+    if (reason == null || !mounted) return;
+    setState(() => _busyTarget = OrderStatus.cancelled);
+    try {
+      await ref
+          .read(orderOperationsRepositoryProvider)
+          .cancelWithReason(widget.order.id, reason);
+      if (mounted) AppSnackbar.success(context, s.rejectedToast);
+    } on OrderAlreadyMovedOn {
+      if (mounted) AppSnackbar.error(context, context.s.ops.orderMovedOn);
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, e);
+    } finally {
+      if (mounted) setState(() => _busyTarget = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final order = widget.order;
     final p = context.palette;
     final s = context.s.restaurant;
     final waited = DateTime.now().difference(order.createdAt.toLocal());
-    final urgent =
-        order.status == OrderStatus.pending && waited >= _urgentAfter;
+    final urgent = order.status == OrderStatus.pending &&
+        order.paymentReady &&
+        waited >= _urgentAfter;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -129,6 +143,10 @@ class _RestaurantOrderCardState extends ConsumerState<RestaurantOrderCard> {
             _NoteBox(note: order.notes!.trim()),
           ],
           const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+              alignment: Alignment.centerLeft,
+              child: _PaymentChip(order: order)),
           Row(
             children: [
               Expanded(
@@ -158,6 +176,9 @@ class _RestaurantOrderCardState extends ConsumerState<RestaurantOrderCard> {
         );
 
     final Widget? action = switch (status) {
+      OrderStatus.pending when !widget.order.paymentReady => _InfoStrip(
+          icon: Icons.hourglass_top_rounded,
+          label: context.s.ops.awaitingPaymentHint),
       OrderStatus.pending => Row(
           children: [
             Expanded(
@@ -176,8 +197,22 @@ class _RestaurantOrderCardState extends ConsumerState<RestaurantOrderCard> {
                     s.accept, Icons.check_rounded, OrderStatus.confirmed)),
           ],
         ),
-      OrderStatus.confirmed => primary(
-          s.startPreparing, Icons.soup_kitchen_outlined, OrderStatus.preparing),
+      OrderStatus.confirmed => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            primary(s.startPreparing, Icons.soup_kitchen_outlined,
+                OrderStatus.preparing),
+            const SizedBox(height: AppSpacing.xs),
+            AppButton(
+              label: context.s.ops.cancelConfirmedOrder,
+              variant: AppButtonVariant.text,
+              size: AppButtonSize.small,
+              color: context.palette.error,
+              isLoading: _busyTarget == OrderStatus.cancelled,
+              onPressed: busy ? null : _cancel,
+            ),
+          ],
+        ),
       OrderStatus.preparing =>
         primary(s.markReady, Icons.inventory_2_outlined, OrderStatus.ready),
       OrderStatus.ready => _InfoStrip(
@@ -253,6 +288,50 @@ class _InfoStrip extends StatelessWidget {
                   style: context.text.label.copyWith(color: p.info))),
         ],
       ),
+    );
+  }
+}
+
+class _PaymentChip extends StatelessWidget {
+  const _PaymentChip({required this.order});
+  final OrderModel order;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final s = context.s.ops;
+    final (
+      IconData icon,
+      String label,
+      Color fg,
+      Color bg
+    ) = !order.paymentReady
+        ? (
+            Icons.hourglass_top_rounded,
+            s.awaitingPayment,
+            p.warning,
+            p.warningSoft
+          )
+        : order.paymentStatus == OrderPaymentStatus.refunded
+            ? (Icons.undo_rounded, s.refunded, p.textSecondary, p.surfaceAlt)
+            : order.paymentMethod == OrderPaymentMethod.cash
+                ? (Icons.payments_outlined, s.payCash, p.info, p.infoSoft)
+                : (
+                    Icons.verified_rounded,
+                    s.paidOnline,
+                    p.success,
+                    p.successSoft
+                  );
+    return Container(
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
+      decoration: BoxDecoration(
+          color: bg, borderRadius: BorderRadius.circular(AppSpacing.radiusXs)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 14, color: fg),
+        const SizedBox(width: AppSpacing.xs),
+        Text(label, style: context.text.caption.copyWith(color: fg)),
+      ]),
     );
   }
 }

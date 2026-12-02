@@ -9,6 +9,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../features/auth/application/auth_provider.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_snackbar.dart';
+import '../../cart/application/reorder.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/error_state_view.dart';
@@ -18,7 +20,6 @@ import '../application/order_provider.dart';
 import '../domain/models/order_model.dart';
 import 'widgets/order_card.dart';
 
-/// The customer's orders, split into Active and Past, live-updating.
 class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
@@ -149,7 +150,29 @@ class _CountTab extends StatelessWidget {
   }
 }
 
-class _OrderList extends StatelessWidget {
+Future<void> _orderAgain(
+    BuildContext context, WidgetRef ref, OrderModel order) async {
+  final ops = context.s.ops;
+  try {
+    final result = await reorderIntoCart(ref, order);
+    if (!context.mounted) return;
+    if (result.added == 0) {
+      AppSnackbar.info(context, ops.reorderNothing);
+      context.pushOnce('${RouteNames.restaurant}/${order.restaurantId}');
+      return;
+    }
+    AppSnackbar.success(
+        context,
+        result.missing == 0
+            ? ops.reorderAdded
+            : ops.reorderPartial(result.missing));
+    context.pushOnce(RouteNames.cart);
+  } catch (e) {
+    if (context.mounted) AppSnackbar.error(context, e);
+  }
+}
+
+class _OrderList extends ConsumerWidget {
   const _OrderList({
     required this.orders,
     required this.onRefresh,
@@ -165,7 +188,7 @@ class _OrderList extends StatelessWidget {
   final String emptyBody;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     if (orders.isEmpty) {
       return RefreshIndicator(
@@ -209,8 +232,7 @@ class _OrderList extends StatelessWidget {
               order: order,
               onTap: () =>
                   context.pushOnce('${RouteNames.orderDetail}/${order.id}'),
-              onOrderAgain: () => context
-                  .pushOnce('${RouteNames.restaurant}/${order.restaurantId}'),
+              onOrderAgain: () => _orderAgain(context, ref, order),
             );
 
         if (columns == 1) {
@@ -223,7 +245,6 @@ class _OrderList extends StatelessWidget {
           );
         }
 
-        // Rows of [columns] cards on tablets and wide screens.
         final rows = (orders.length / columns).ceil();
         return ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),

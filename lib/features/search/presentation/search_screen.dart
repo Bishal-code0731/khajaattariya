@@ -18,13 +18,14 @@ import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/shimmer_loader.dart';
 import '../../cart/application/cart_notifier.dart';
 import '../../cart/presentation/widgets/view_cart_bar.dart';
+import '../../home/data/restaurant_repository_impl.dart';
 import '../../home/domain/models/food_item_model.dart';
 import '../../home/domain/models/restaurant_model.dart';
 import 'widgets/search_result_tiles.dart';
+import '../../cart/presentation/widgets/item_options_sheet.dart';
 
 part 'search_screen.g.dart';
 
-// Search results state
 class SearchResults {
   final List<RestaurantModel> restaurants;
   final List<FoodItemModel> foodItems;
@@ -37,13 +38,11 @@ class SearchResults {
   bool get isEmpty => restaurants.isEmpty && foodItems.isEmpty;
 }
 
-// Search notifier with debounce
 @Riverpod(keepAlive: true)
 class Search extends _$Search {
   @override
   AsyncValue<SearchResults> build() => const AsyncValue.data(SearchResults());
 
-  // Dedupes identical repeated queries...
   String _lastQuery = '';
   int _requestId = 0;
 
@@ -63,7 +62,6 @@ class Search extends _$Search {
 
     state = const AsyncValue.loading();
     try {
-      // Run both queries in parallel
       final results = await Future.wait([
         supabase
             .from('restaurants')
@@ -74,13 +72,13 @@ class Search extends _$Search {
             .limit(10),
         supabase
             .from('menu_items')
-            .select('*, restaurants(name, rating, delivery_time_min, is_open)')
+            .select(menuItemSelect)
             .eq('is_available', true)
             .ilike('name', '%$trimmed%')
             .limit(15),
       ]);
 
-      if (requestId != _requestId) return; // superseded — drop this result
+      if (requestId != _requestId) return;
 
       final restaurants =
           (results[0] as List).map((m) => RestaurantModel.fromMap(m)).toList();
@@ -105,7 +103,6 @@ class Search extends _$Search {
   }
 }
 
-/// Recent searches for this app session (in memory only, newest first).
 class _RecentSearches {
   static final List<String> items = [];
 
@@ -145,8 +142,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   void _onChanged(String value) {
-    setState(() {}); // show / hide the clear button
-    // A single cancellable Timer instead of a new Future per keystroke.
+    setState(() {});
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
       if (mounted) ref.read(searchProvider.notifier).search(value);
@@ -180,7 +176,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       return;
     }
     _RecentSearches.add(_controller.text);
-    ref.read(cartNotifierProvider.notifier).addItem(item);
+    addFoodToCart(context, ref, item);
   }
 
   @override

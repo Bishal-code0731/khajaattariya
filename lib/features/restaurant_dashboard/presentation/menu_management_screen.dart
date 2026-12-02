@@ -17,6 +17,7 @@ import '../application/menu_management_provider.dart';
 import '../domain/models/owner_menu_item.dart';
 import 'widgets/menu_item_form_page.dart';
 import 'widgets/menu_item_row.dart';
+import 'widgets/menu_options_sheet.dart';
 
 class MenuManagementScreen extends ConsumerStatefulWidget {
   const MenuManagementScreen(
@@ -34,7 +35,6 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
   final _search = TextEditingController();
   String _query = '';
 
-  /// Rows with a save in flight → the value being saved (optimistic).
   final _pending = <String, bool?>{};
 
   @override
@@ -96,7 +96,6 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
       if (mounted) setState(() => _pending.remove(item.id));
     }
     if (!inUse || !mounted) return;
-    // Ordered before → can't delete; offer to hide it instead.
     final hide = await AppDialog.confirm(
       context,
       title: s.dishInUseTitle,
@@ -173,7 +172,6 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
                 (i.description ?? '').toLowerCase().contains(q))
             .toList();
 
-    // Group in admin category order; unknown / no category last.
     final groups = <String?, List<OwnerMenuItem>>{};
     for (final cat in categories) {
       final inCat = filtered.where((i) => i.categoryId == cat.id).toList();
@@ -251,6 +249,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
       onToggle: (v) => _setAvailable(item, v),
       onEdit: () => _openForm(item),
       onDelete: () => _delete(item),
+      onOptions: () => MenuOptionsSheet.show(context, item),
     );
   }
 }

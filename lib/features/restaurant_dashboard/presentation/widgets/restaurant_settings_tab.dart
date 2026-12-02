@@ -7,10 +7,10 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../application/owner_restaurant_provider.dart';
 import '../../domain/models/owner_restaurant.dart';
+import '../../../payouts/presentation/restaurant_payouts_card.dart';
 import 'logout_button.dart';
 import 'restaurant_details_form.dart';
 
-/// Settings tab: edit the restaurant's public details, and log out.
 class RestaurantSettingsTab extends ConsumerWidget {
   const RestaurantSettingsTab(
       {super.key, required this.restaurant, required this.ownerId});
@@ -48,6 +48,10 @@ class RestaurantSettingsTab extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (restaurant.approval == RestaurantApproval.approved) ...[
+                RestaurantPayoutsCard(restaurantId: restaurant.id),
+                const SizedBox(height: AppSpacing.xl),
+              ],
               Text(s.detailsTitle, style: context.text.h2),
               Text(s.detailsSubtitle, style: context.text.caption),
               const SizedBox(height: AppSpacing.xl),

@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/order_items_list.dart';
+import '../../../orders/application/order_operations_providers.dart';
 import '../../../orders/application/order_provider.dart';
 import '../../../orders/domain/models/order_model.dart';
 import '../../../payments/application/payment_provider.dart';
@@ -19,6 +20,7 @@ import '../../../rider/application/rider_delivery_providers.dart';
 import '../../../rider/application/rider_provider.dart';
 import '../../../rider/application/rider_settings.dart';
 import 'delivery_route.dart';
+import 'doorstep_panel.dart';
 import 'rider_actions.dart';
 import 'rider_chip.dart';
 
@@ -84,6 +86,14 @@ class _ActiveDeliveryCardState extends ConsumerState<ActiveDeliveryCard> {
     final pickupAddress = info?.restaurantAddress?.trim() ?? '';
     final restaurantPhone = info?.restaurantPhone?.trim() ?? '';
     final notes = order.notes?.trim() ?? '';
+    final ops = context.s.ops;
+    final customer = ref
+        .watch(orderContactsProvider(order.id, order.riderId))
+        .valueOrNull
+        ?.customer;
+    final customerName = (customer?.name.isNotEmpty ?? false)
+        ? customer!.name
+        : ops.roleCustomer;
 
     return AppCard(
       elevated: true,
@@ -152,7 +162,18 @@ class _ActiveDeliveryCardState extends ConsumerState<ActiveDeliveryCard> {
                   icon: Icons.location_on_rounded,
                   label: r.dropAt,
                   title: dropAddress.isEmpty ? r.noAddress : dropAddress,
+                  subtitle: customer == null
+                      ? null
+                      : '${ops.roleCustomer} · $customerName',
                   highlight: true,
+                  actions: [
+                    if (customer != null && customer.hasPhone)
+                      IconButton(
+                        tooltip: ops.callPerson(customerName),
+                        icon: const Icon(Icons.call_outlined),
+                        onPressed: () => callPhone(context, customer.phone!),
+                      ),
+                  ],
                 ),
                 if (notes.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.md),
@@ -202,6 +223,8 @@ class _ActiveDeliveryCardState extends ConsumerState<ActiveDeliveryCard> {
                 ),
                 if (order.status == OrderStatus.pickedUp) ...[
                   const SizedBox(height: AppSpacing.md),
+                  DoorstepPanel(order: order),
+                  const SizedBox(height: AppSpacing.sm),
                   AppButton(
                     label: r.markDelivered,
                     leadingIcon: Icons.check_circle_rounded,
@@ -256,7 +279,6 @@ class _NoteBox extends StatelessWidget {
   }
 }
 
-/// Order total plus what (if anything) the rider must collect.
 class _MoneyPanel extends StatelessWidget {
   const _MoneyPanel(
       {required this.order,

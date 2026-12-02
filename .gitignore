@@ -37,3 +37,5 @@ ios/Pods/
 .idea/
 .vscode/
 *.iml
+# Database test runner (supabase/tests)
+supabase/tests/node_modules/

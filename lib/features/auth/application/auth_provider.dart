@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/supabase/auth_repository_impl.dart';
 import '../domain/models/user_model.dart';
 import '../domain/repositories/auth_repository.dart';
+import '../../notifications/application/push_controller.dart';
 
 part 'auth_provider.g.dart';
 
@@ -60,10 +61,10 @@ class AuthNotifier extends _$AuthNotifier {
   Future<void> signOut() async {
     state = const AsyncValue.loading();
     try {
+      await ref.read(pushControllerProvider.notifier).unregister();
       await ref.read(authRepositoryProvider).signOut();
       state = const AsyncValue.data(null);
     } catch (e, st) {
-      // Without this, a transient failure here (e.g.
       state = AsyncValue.error(e, st);
     }
   }
@@ -84,7 +85,6 @@ class AuthNotifier extends _$AuthNotifier {
     }
   }
 
-  /// Verifies the emailed 6-digit code; on success the user is signed in.
   Future<UserModel> verifyEmailOtp(
       {required String email, required String code}) async {
     final user = await ref
@@ -96,4 +96,10 @@ class AuthNotifier extends _$AuthNotifier {
 
   Future<void> resendEmailOtp(String email) =>
       ref.read(authRepositoryProvider).resendEmailOtp(email);
+
+  Future<void> verifyRecoveryOtp(
+          {required String email, required String code}) =>
+      ref
+          .read(authRepositoryProvider)
+          .verifyRecoveryOtp(email: email, code: code);
 }

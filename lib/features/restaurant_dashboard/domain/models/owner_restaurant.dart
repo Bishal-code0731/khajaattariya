@@ -1,16 +1,11 @@
-/// Where an owner's restaurant stands with the admin team.
 enum RestaurantApproval {
-  /// Live: customers can see it.
   approved,
 
-  /// Submitted, waiting for an admin.
   pending,
 
-  /// An admin turned it down (see [OwnerRestaurant.approvalNote]).
   rejected,
 }
 
-/// The restaurant row as its owner sees it (includes unapproved data).
 class OwnerRestaurant {
   const OwnerRestaurant({
     required this.id,
@@ -25,7 +20,17 @@ class OwnerRestaurant {
     this.phone,
     this.offer,
     this.approvalNote,
+    this.busyExtraMinutes = 0,
+    this.busyUntil,
   });
+
+  final int busyExtraMinutes;
+  final DateTime? busyUntil;
+
+  int get activeBusyMinutes =>
+      busyUntil != null && busyUntil!.isAfter(DateTime.now())
+          ? busyExtraMinutes
+          : 0;
 
   final String id;
   final String name;
@@ -42,7 +47,7 @@ class OwnerRestaurant {
 
   static const columns =
       'id, name, image_url, cuisine_type, delivery_time_min, is_open, is_approved, '
-      'is_active, approval_note, offer, address, phone';
+      'is_active, approval_note, offer, address, phone, busy_extra_minutes, busy_until';
 
   RestaurantApproval get approval {
     if (isApproved && isActive) return RestaurantApproval.approved;
@@ -67,11 +72,14 @@ class OwnerRestaurant {
       phone: map['phone'] as String?,
       offer: map['offer'] as String?,
       approvalNote: map['approval_note'] as String?,
+      busyExtraMinutes: (map['busy_extra_minutes'] as num?)?.toInt() ?? 0,
+      busyUntil: map['busy_until'] is String
+          ? DateTime.tryParse(map['busy_until'] as String)
+          : null,
     );
   }
 }
 
-/// Owner-editable restaurant fields (registration and the details form).
 class RestaurantDetailsInput {
   const RestaurantDetailsInput({
     required this.name,

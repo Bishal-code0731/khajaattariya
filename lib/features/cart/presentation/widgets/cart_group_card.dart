@@ -62,9 +62,9 @@ class CartGroupCard extends ConsumerWidget {
             _CartItemRow(
               item: group.items[i],
               onAdd: () => notifier.incrementQuantity(
-                  group.restaurantId, group.items[i].food.id),
+                  group.restaurantId, group.items[i].lineKey),
               onRemove: () => notifier.decrementQuantity(
-                  group.restaurantId, group.items[i].food.id),
+                  group.restaurantId, group.items[i].lineKey),
             ),
           ],
           const SizedBox(height: AppSpacing.xs),
@@ -104,7 +104,12 @@ class _CartItemRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.label),
-                Text(s.eachPrice(AppFormat.money(context, item.food.price)),
+                if (item.options.isNotEmpty)
+                  Text(item.optionsLabel,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.caption),
+                Text(s.eachPrice(AppFormat.money(context, item.unitPrice)),
                     style: context.text.caption),
               ],
             ),

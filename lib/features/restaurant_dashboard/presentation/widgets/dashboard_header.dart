@@ -9,9 +9,9 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_network_image.dart';
 import '../../../../shared/widgets/language_toggle.dart';
 import '../../domain/models/owner_restaurant.dart';
+import 'busy_mode_button.dart';
 import 'open_status_switch.dart';
 
-/// Restaurant identity, the open/closed switch, quick links and the language switch.
 class DashboardHeader extends StatelessWidget {
   const DashboardHeader(
       {super.key,
@@ -30,6 +30,7 @@ class DashboardHeader extends StatelessWidget {
     final links = _QuickLinks(restaurant: restaurant);
     final openSwitch = OpenStatusSwitch(
         restaurant: restaurant, ownerId: ownerId, expand: !wide);
+    final busy = BusyModeButton(restaurant: restaurant, ownerId: ownerId);
 
     return Container(
       decoration: BoxDecoration(
@@ -53,6 +54,8 @@ class DashboardHeader extends StatelessWidget {
                     const SizedBox(width: AppSpacing.lg),
                     links,
                     const SizedBox(width: AppSpacing.lg),
+                    busy,
+                    const SizedBox(width: AppSpacing.md),
                     openSwitch,
                     const SizedBox(width: AppSpacing.md),
                     const LanguageToggle(),
@@ -70,6 +73,8 @@ class DashboardHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     openSwitch,
+                    const SizedBox(height: AppSpacing.sm),
+                    Align(alignment: Alignment.centerLeft, child: busy),
                     const SizedBox(height: AppSpacing.sm),
                     SingleChildScrollView(
                         scrollDirection: Axis.horizontal, child: links),

@@ -26,7 +26,6 @@ String roleLabel(AdminStrings s, String role) => switch (role) {
       _ => s.roleCustomer,
     };
 
-/// Every account: search, filter by role, ban / unban.
 class UsersSection extends ConsumerStatefulWidget {
   const UsersSection({super.key});
 
@@ -37,7 +36,7 @@ class UsersSection extends ConsumerStatefulWidget {
 class _UsersSectionState extends ConsumerState<UsersSection> {
   final _search = TextEditingController();
   String _query = '';
-  String? _role; // null = all
+  String? _role;
 
   @override
   void dispose() {
@@ -160,6 +159,11 @@ class _UserRowState extends ConsumerState<_UserRow> with AdminBusy {
               label: s.banned,
               icon: Icons.block_rounded,
               tone: AdminTone.error),
+        if (u.failedDeliveries > 0)
+          AdminTag(
+              label: context.s.ops.failedDeliveriesTag(u.failedDeliveries),
+              icon: Icons.report_outlined,
+              tone: AdminTone.warning),
         if (isSelf) AdminTag(label: s.you, icon: Icons.person_rounded),
       ],
       actions: isSelf

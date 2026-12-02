@@ -11,6 +11,7 @@ import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/home/presentation/offers_screen.dart';
+import '../../features/legal/presentation/legal_screen.dart';
 import '../../features/restaurant/presentation/restaurant_detail_screen.dart';
 import '../../features/cart/presentation/cart_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
@@ -53,7 +54,6 @@ const _protectedRoutes = [
   RouteNames.tracking,
 ];
 
-/// Routes that belong exclusively to one role.
 const _roleExclusiveRoutes = {
   RouteNames.restaurantDashboard: UserRole.restaurant,
   RouteNames.menuManagement: UserRole.restaurant,
@@ -62,7 +62,6 @@ const _roleExclusiveRoutes = {
   RouteNames.adminDashboard: UserRole.admin,
 };
 
-/// Pages that only make sense for customers (ordering, paying, tracking).
 const _customerOnlyRoutes = [
   RouteNames.offers,
   RouteNames.cart,
@@ -79,7 +78,6 @@ class _RouterNotifier extends ChangeNotifier {
   bool get initialized => _initialized;
   UserModel? get user => _user;
 
-  // Captures a deep link (e.g.
   String? pendingDeepLink;
 
   void update(UserModel? user, bool initialized) {
@@ -214,14 +212,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RouteNames.verifyEmail,
-        // The email travels in `extra` (never in the URL — privacy).
         pageBuilder: (_, state) {
-          final email = (state.extra as Map?)?['email'] as String?;
+          final extra = state.extra as Map?;
+          final email = extra?['email'] as String?;
+          final purpose =
+              extra?['purpose'] as EmailCodePurpose? ?? EmailCodePurpose.signup;
           return NoTransitionPage(
             child: AppBackGuard(
               child: email == null
                   ? const LoginScreen()
-                  : VerifyEmailScreen(email: email),
+                  : VerifyEmailScreen(email: email, purpose: purpose),
             ),
           );
         },
@@ -357,6 +357,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '${RouteNames.legal}/:doc',
+        pageBuilder: (_, state) => MaterialPage(
+          child: AppBackGuard(
+            child: LegalScreen(
+                document: LegalDocument.fromSlug(state.pathParameters['doc'])),
+          ),
+        ),
+      ),
+      GoRoute(
         path: '${RouteNames.tracking}/:id',
         pageBuilder: (_, state) => MaterialPage(
           child: AppBackGuard(
@@ -373,7 +382,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 
   ref.onDispose(router.dispose);
-  // A password-reset link opens a recovery session: show the set-new-password screen.
   final recoverySub = ref
       .read(authRepositoryProvider)
       .passwordRecoveryEvents

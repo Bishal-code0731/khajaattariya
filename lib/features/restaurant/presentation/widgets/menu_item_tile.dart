@@ -23,7 +23,6 @@ class MenuItemTile extends StatelessWidget {
   final FoodItemModel item;
   final int quantity;
 
-  /// False when the restaurant is closed.
   final bool canOrder;
   final VoidCallback onAdd;
   final VoidCallback onRemove;
@@ -51,6 +50,8 @@ class MenuItemTile extends StatelessWidget {
             style: context.text.h3),
         const SizedBox(height: AppSpacing.xxs),
         Text(AppFormat.money(context, item.price), style: context.text.price),
+        if (item.hasOptions)
+          Text(context.s.ops.optionsAvailable, style: context.text.caption),
         if (offer.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xs),
           Row(

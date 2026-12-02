@@ -15,6 +15,7 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_logger.dart';
 import 'features/auth/presentation/splash_screen.dart';
+import 'features/notifications/application/push_controller.dart';
 import 'firebase_options.dart';
 import 'shared/providers/theme_provider.dart';
 
@@ -25,38 +26,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-}
-
-Future<void> initFcm() async {
-  FirebaseMessaging messaging = FirebaseMessaging.instance;
-
-  // Permission (iOS + Android 13+)
-  await messaging.requestPermission(
-    alert: true,
-    badge: true,
-    sound: true,
-  );
-
-  // Get initial token
-  final token = await messaging.getToken();
-  final userId = supabase.auth.currentUser?.id;
-
-  if (token != null && userId != null) {
-    await supabase.from('profiles').update({
-      'fcm_token': token,
-    }).eq('id', userId);
-  }
-
-  // Handle token refresh
-  messaging.onTokenRefresh.listen((newToken) async {
-    final userId = supabase.auth.currentUser?.id;
-
-    if (userId != null) {
-      await supabase.from('profiles').update({
-        'fcm_token': newToken,
-      }).eq('id', userId);
-    }
-  });
 }
 
 Widget _errorScreenBuilder(FlutterErrorDetails details) {
@@ -101,7 +70,6 @@ void _installGlobalErrorHandlers() {
   };
   ErrorWidget.builder = _errorScreenBuilder;
 
-  // Catches uncaught errors from async code (e.g.
   PlatformDispatcher.instance.onError = (error, stack) {
     AppLogger.error('PlatformDispatcher', error, stack);
     return true;
@@ -129,14 +97,12 @@ Future<void> main() async {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     runApp(const ProviderScope(child: KhajaAttariyaApp()));
     appStarted = true;
-    initFcm(); // no await — runs in background after app starts
   }, (error, stack) {
     AppLogger.error('main', error, stack);
     if (!appStarted) runApp(_StartupErrorApp(error: error));
   });
 }
 
-/// Same look as the in-app splash, shown while the app sets itself up.
 class _BootSplashApp extends StatelessWidget {
   const _BootSplashApp();
 
@@ -201,6 +167,7 @@ class KhajaAttariyaApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeNotifierProvider);
     ref.watch(retryQueueFlusherProvider);
+    ref.watch(pushControllerProvider);
     final language = ref.watch(languageNotifierProvider);
 
     return MaterialApp.router(
@@ -217,6 +184,7 @@ class KhajaAttariyaApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
+      scaffoldMessengerKey: rootMessengerKey,
       builder: (context, child) {
         return MediaQuery(
           data: MediaQuery.of(context).withClampedTextScale(),

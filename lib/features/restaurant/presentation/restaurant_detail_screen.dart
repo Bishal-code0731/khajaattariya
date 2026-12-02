@@ -30,6 +30,7 @@ import 'widgets/restaurant_hero_app_bar.dart';
 import 'widgets/restaurant_info_header.dart';
 import 'widgets/restaurant_info_section.dart';
 import 'widgets/restaurant_reviews_section.dart';
+import '../../cart/presentation/widgets/item_options_sheet.dart';
 
 class RestaurantDetailScreen extends ConsumerStatefulWidget {
   const RestaurantDetailScreen({super.key, required this.restaurantId});
@@ -133,7 +134,7 @@ class _RestaurantDetailScreenState
       return;
     }
     if (!item.isAvailable) return;
-    ref.read(cartNotifierProvider.notifier).addItem(item);
+    addFoodToCart(context, ref, item);
   }
 
   Widget _boxed(Widget child) => Align(

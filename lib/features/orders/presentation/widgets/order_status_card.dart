@@ -79,6 +79,11 @@ class OrderStatusCard extends ConsumerWidget {
                           style: text.caption,
                         ),
                       ],
+                      if (cancelled && order.cancelledBy != null) ...[
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(context.s.ops.cancelledBy(order.cancelledBy!),
+                            style: text.caption),
+                      ],
                     ],
                   ),
                 ),
@@ -97,7 +102,6 @@ class OrderStatusCard extends ConsumerWidget {
                   ],
                 ],
               ),
-              // The timeline only adds times; the steps still show.
               error: (_, __) =>
                   OrderProgressStepper(status: order.status, events: const []),
               data: (list) =>

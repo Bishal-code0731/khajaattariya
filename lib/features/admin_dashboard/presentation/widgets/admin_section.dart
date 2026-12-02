@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/l10n/strings/admin_strings.dart';
 import '../../domain/admin_models.dart';
 
-/// The eleven areas of the admin console, in navigation order.
 enum AdminSection {
   overview(Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
   users(Icons.people_outline_rounded, Icons.people_rounded),
@@ -13,6 +12,7 @@ enum AdminSection {
   support(Icons.support_agent_outlined, Icons.support_agent_rounded),
   refunds(Icons.currency_exchange_outlined, Icons.currency_exchange_rounded),
   cash(Icons.payments_outlined, Icons.payments_rounded),
+  payouts(Icons.account_balance_outlined, Icons.account_balance_rounded),
   audit(Icons.history_outlined, Icons.history_rounded),
   settings(Icons.tune_outlined, Icons.tune_rounded);
 
@@ -30,6 +30,7 @@ enum AdminSection {
         support => s.navSupport,
         refunds => s.navRefunds,
         cash => s.navCash,
+        payouts => s.navPayouts,
         audit => s.navAudit,
         settings => s.navSettings,
       };
@@ -44,11 +45,11 @@ enum AdminSection {
         support => s.subSupport,
         refunds => s.subRefunds,
         cash => s.subCash,
+        payouts => s.subPayouts,
         audit => s.subAudit,
         settings => s.subSettings,
       };
 
-  /// Items waiting for an admin in this section (navigation badge).
   int badge(AdminOverview? o) {
     if (o == null) return 0;
     return switch (this) {

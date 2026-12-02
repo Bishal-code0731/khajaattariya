@@ -5,12 +5,10 @@ import '../domain/models/refund_model.dart';
 
 part 'refund_provider.g.dart';
 
-/// The order has no completed payment, so there is nothing to refund.
 class NoRefundablePaymentException implements Exception {
   const NoRefundablePaymentException();
 }
 
-/// A customer's own refund requests, most recent first.
 @Riverpod(keepAlive: true)
 Future<List<RefundModel>> customerRefunds(Ref ref, String customerId) async {
   final data = await supabase
@@ -23,7 +21,6 @@ Future<List<RefundModel>> customerRefunds(Ref ref, String customerId) async {
       .toList();
 }
 
-/// Admin: every refund request, most recent first.
 @Riverpod(keepAlive: true)
 Future<List<Map<String, dynamic>>> allRefunds(Ref ref) async {
   final data = await supabase
@@ -56,7 +53,6 @@ class RefundNotifier extends _$RefundNotifier {
       if (payment == null) {
         throw const NoRefundablePaymentException();
       }
-      // The database caps the amount at what was actually paid.
       await supabase.from('refunds').insert({
         'payment_id': payment['id'],
         'order_id': orderId,
@@ -79,7 +75,7 @@ class RefundNotifier extends _$RefundNotifier {
           .from('refunds')
           .update({
             'status': status,
-            if (status != 'pending')
+            if (status == 'processed' || status == 'rejected')
               'processed_at': DateTime.now().toIso8601String(),
           })
           .eq('id', refundId)
