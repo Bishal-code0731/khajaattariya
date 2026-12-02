@@ -147,6 +147,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             cart: cart,
             customerId: user.id,
             deliveryAddress: address,
+            deliveryLat: selected?.latitude,
+            deliveryLng: selected?.longitude,
             notes:
                 _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
           );

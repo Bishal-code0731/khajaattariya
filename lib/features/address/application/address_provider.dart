@@ -58,6 +58,8 @@ class AddressNotifier extends _$AddressNotifier {
     required String label,
     required String fullAddress,
     String? landmark,
+    double? latitude,
+    double? longitude,
     bool isDefault = false,
   }) =>
       _guard('updateAddress', () async {
@@ -67,6 +69,8 @@ class AddressNotifier extends _$AddressNotifier {
               'label': label,
               'full_address': fullAddress,
               'landmark': landmark,
+              'latitude': latitude,
+              'longitude': longitude,
               'is_default': isDefault,
             })
             .eq('id', addressId)

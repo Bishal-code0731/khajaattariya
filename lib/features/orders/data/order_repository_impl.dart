@@ -13,6 +13,8 @@ class OrderRepositoryImpl implements OrderRepository {
     required String customerId,
     String? deliveryAddress,
     String? notes,
+    double? deliveryLat,
+    double? deliveryLng,
   }) async {
     final groupsPayload = cart.groups
         .map((group) => {
@@ -34,6 +36,10 @@ class OrderRepositoryImpl implements OrderRepository {
       'p_delivery_address': deliveryAddress,
       'p_notes': notes,
       'p_groups': groupsPayload,
+      if (deliveryLat != null && deliveryLng != null) ...{
+        'p_delivery_lat': deliveryLat,
+        'p_delivery_lng': deliveryLng,
+      },
     }) as List;
 
     final orderIds =

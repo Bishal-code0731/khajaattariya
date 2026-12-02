@@ -8,12 +8,21 @@ import '../../../../core/router/route_names.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/phone_call.dart';
 
-Future<void> openAddressInMaps(BuildContext context, String address) async {
+Uri mapsUri(String address, {double? lat, double? lng}) {
+  if (lat != null && lng != null) {
+    return Uri.https('www.google.com', '/maps/dir/',
+        {'api': '1', 'destination': '$lat,$lng'});
+  }
   final query = address.toLowerCase().contains('attariya')
       ? address
       : '$address, Attariya, Kailali';
-  final uri = Uri.https(
+  return Uri.https(
       'www.google.com', '/maps/search/', {'api': '1', 'query': query});
+}
+
+Future<void> openAddressInMaps(BuildContext context, String address,
+    {double? lat, double? lng}) async {
+  final uri = mapsUri(address, lat: lat, lng: lng);
   final failMessage = context.s.rider.couldNotOpenMaps;
   var ok = false;
   try {

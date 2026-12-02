@@ -191,12 +191,13 @@ class _ActiveDeliveryCardState extends ConsumerState<ActiveDeliveryCard> {
                         icon: const Icon(Icons.call_outlined),
                         onPressed: () => callPhone(context, restaurantPhone),
                       ),
-                    if (pickupAddress.isNotEmpty)
+                    if (pickupAddress.isNotEmpty || order.restaurantLat != null)
                       IconButton(
                         tooltip: r.openInMaps,
                         icon: const Icon(Icons.map_outlined),
                         onPressed: () => openAddressInMaps(
-                            context, '${order.restaurantName}, $pickupAddress'),
+                            context, '${order.restaurantName}, $pickupAddress',
+                            lat: order.restaurantLat, lng: order.restaurantLng),
                       ),
                   ],
                 ),
@@ -250,9 +251,12 @@ class _ActiveDeliveryCardState extends ConsumerState<ActiveDeliveryCard> {
                         leadingIcon: Icons.navigation_outlined,
                         variant: AppButtonVariant.outline,
                         size: AppButtonSize.medium,
-                        onPressed: dropAddress.isEmpty
-                            ? null
-                            : () => openAddressInMaps(context, dropAddress),
+                        onPressed:
+                            dropAddress.isEmpty && order.deliveryLat == null
+                                ? null
+                                : () => openAddressInMaps(context, dropAddress,
+                                    lat: order.deliveryLat,
+                                    lng: order.deliveryLng),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),

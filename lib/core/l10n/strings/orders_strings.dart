@@ -267,6 +267,7 @@ class OrderStrings extends LocalizedStrings {
       'राइडरले स्थान पठाउनेबित्तिकै नक्सामा देखिनेछ।');
   String get riderMarker => t('Rider', 'राइडर');
   String get restaurantMarker => t('Restaurant', 'रेस्टुरेन्ट');
+  String get dropOffMarker => t('Delivery spot', 'डेलिभरी ठाउँ');
   String get contactSupport => t('Contact support', 'सहायता सम्पर्क');
   String get viewOrder => t('Order details', 'अर्डर विवरण');
   String get recenter => t('Show rider', 'राइडर देखाउनुहोस्');

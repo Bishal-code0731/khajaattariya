@@ -28,6 +28,8 @@ class RestaurantRegistrationView extends ConsumerWidget {
       phone: input.phone,
       imageUrl: input.imageUrl,
       deliveryTimeMin: input.deliveryTimeMin,
+      latitude: input.latitude,
+      longitude: input.longitude,
     );
     if (!context.mounted) return ok;
     if (ok) {

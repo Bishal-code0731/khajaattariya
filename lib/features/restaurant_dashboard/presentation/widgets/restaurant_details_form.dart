@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/l10n/strings/restaurant_strings.dart';
@@ -8,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/location_pin_picker.dart';
 import '../../application/restaurant_media_upload.dart';
 import '../../domain/models/owner_restaurant.dart';
 import 'photo_upload_field.dart';
@@ -45,6 +47,7 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
   late final TextEditingController _deliveryTime;
   late final TextEditingController _offer;
   String? _imageUrl;
+  LatLng? _pin;
   bool _submitting = false;
 
   @override
@@ -58,6 +61,9 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
     _deliveryTime = TextEditingController(text: '${r?.deliveryTimeMin ?? 30}');
     _offer = TextEditingController(text: r?.offer ?? '');
     _imageUrl = r?.imageUrl;
+    if (r?.latitude != null && r?.longitude != null) {
+      _pin = LatLng(r!.latitude!, r.longitude!);
+    }
   }
 
   @override
@@ -108,6 +114,8 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
       imageUrl: _imageUrl,
       offer:
           widget.showOffer ? _nullIfEmpty(_offer.text) : widget.initial?.offer,
+      latitude: _pin?.latitude,
+      longitude: _pin?.longitude,
     );
     await widget.onSubmit(input);
     if (mounted) setState(() => _submitting = false);
@@ -167,6 +175,11 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
             maxLines: 2,
             minLines: 1,
             validator: v.address,
+          ),
+          gap,
+          LocationPinField(
+            value: _pin,
+            onChanged: (pin) => setState(() => _pin = pin),
           ),
           gap,
           LayoutBuilder(builder: (context, constraints) {

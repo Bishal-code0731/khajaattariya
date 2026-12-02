@@ -17,6 +17,8 @@ class RestaurantRegistration extends _$RestaurantRegistration {
     String? imageUrl,
     int deliveryTimeMin = 30,
     double deliveryFee = 0,
+    double? latitude,
+    double? longitude,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -29,6 +31,8 @@ class RestaurantRegistration extends _$RestaurantRegistration {
         'image_url': imageUrl,
         'delivery_time_min': deliveryTimeMin,
         'delivery_fee': deliveryFee,
+        'latitude': latitude,
+        'longitude': longitude,
       });
       state = const AsyncValue.data(null);
       return true;

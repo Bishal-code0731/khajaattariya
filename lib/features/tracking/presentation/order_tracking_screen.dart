@@ -84,9 +84,13 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
         order?.restaurantLat != null && order?.restaurantLng != null
             ? LatLng(order!.restaurantLat!, order.restaurantLng!)
             : null;
+    final dropOff = order?.deliveryLat != null && order?.deliveryLng != null
+        ? LatLng(order!.deliveryLat!, order.deliveryLng!)
+        : null;
     final points = [
       if (rider != null) rider,
-      if (restaurant != null) restaurant
+      if (restaurant != null) restaurant,
+      if (dropOff != null) dropOff,
     ];
 
     final panel = Align(
@@ -155,6 +159,18 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
                     color: p.accent,
                     iconColor: p.onAccent,
                     label: o.restaurantMarker,
+                  ),
+                ),
+              if (dropOff != null)
+                Marker(
+                  point: dropOff,
+                  width: 44,
+                  height: 44,
+                  child: _Pin(
+                    icon: Icons.home_rounded,
+                    color: p.surface,
+                    iconColor: p.brand,
+                    label: o.dropOffMarker,
                   ),
                 ),
               if (rider != null)

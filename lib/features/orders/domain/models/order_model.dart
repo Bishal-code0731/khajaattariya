@@ -102,6 +102,8 @@ class OrderModel {
   final OrderPaymentMethod paymentMethod;
   final OrderPaymentStatus paymentStatus;
   final String? deliveryAddress;
+  final double? deliveryLat;
+  final double? deliveryLng;
   final String? notes;
   final String? cancelReason;
 
@@ -131,6 +133,8 @@ class OrderModel {
     this.paymentMethod = OrderPaymentMethod.cash,
     this.paymentStatus = OrderPaymentStatus.pending,
     this.deliveryAddress,
+    this.deliveryLat,
+    this.deliveryLng,
     this.notes,
     this.cancelReason,
     this.cancelledBy,
@@ -178,6 +182,8 @@ class OrderModel {
       paymentStatus:
           OrderPaymentStatus.fromString(map['payment_status'] as String?),
       deliveryAddress: map['delivery_address'] as String?,
+      deliveryLat: _numOrNull(map['delivery_lat']),
+      deliveryLng: _numOrNull(map['delivery_lng']),
       notes: map['notes'] as String?,
       cancelReason: map['cancel_reason'] as String?,
       cancelledBy: map['cancelled_by'] as String?,

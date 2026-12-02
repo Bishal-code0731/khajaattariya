@@ -7,6 +7,8 @@ abstract class OrderRepository {
     required String customerId,
     String? deliveryAddress,
     String? notes,
+    double? deliveryLat,
+    double? deliveryLng,
   });
 
   Future<List<OrderModel>> getCustomerOrders(String customerId);

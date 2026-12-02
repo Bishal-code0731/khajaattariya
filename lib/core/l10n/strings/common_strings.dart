@@ -160,4 +160,19 @@ class CommonStrings extends LocalizedStrings {
   String daysAgo(int n) => t('${n}d ago', '$n दिन अघि');
   String minutesShort(int n) => t('$n min', '$n मिनेट');
   String get currency => t('Rs', 'रु');
+
+  String get mapPin => t('Map pin', 'नक्सामा पिन');
+  String get mapPinHint => t('Optional — helps the rider find the exact spot.',
+      'ऐच्छिक — राइडरलाई ठ्याक्कै ठाउँ भेट्टाउन मद्दत गर्छ।');
+  String get addMapPin => t('Pin on map', 'नक्सामा पिन गर्नुहोस्');
+  String get changeMapPin => t('Change pin', 'पिन बदल्नुहोस्');
+  String get pickerTitle => t('Set the pin', 'पिन राख्नुहोस्');
+  String get pickerHint => t('Move the map until the pin sits on the spot.',
+      'पिन ठीक ठाउँमा नपरेसम्म नक्सा सार्नुहोस्।');
+  String get useMyLocation =>
+      t('Use my location', 'मेरो लोकेसन प्रयोग गर्नुहोस्');
+  String get confirmMapPin => t('Use this spot', 'यही ठाउँ राख्नुहोस्');
+  String get locationUnavailable => t(
+      'Turn on location and allow access, or move the map yourself.',
+      'लोकेसन खोलेर अनुमति दिनुहोस्, वा नक्सा आफैं सार्नुहोस्।');
 }

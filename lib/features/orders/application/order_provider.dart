@@ -167,6 +167,8 @@ class PlaceOrder extends _$PlaceOrder {
     required String customerId,
     String? deliveryAddress,
     String? notes,
+    double? deliveryLat,
+    double? deliveryLng,
   }) async {
     state = const AsyncValue.loading();
     final result = await AsyncValue.guard(
@@ -175,6 +177,8 @@ class PlaceOrder extends _$PlaceOrder {
               customerId: customerId,
               deliveryAddress: deliveryAddress,
               notes: notes,
+              deliveryLat: deliveryLat,
+              deliveryLng: deliveryLng,
             ));
     state = result;
     return result.valueOrNull;
