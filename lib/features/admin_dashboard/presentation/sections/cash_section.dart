@@ -148,6 +148,7 @@ class _SettlementRowState extends ConsumerState<_SettlementRow> with AdminBusy {
     final e = widget.entry;
     final name = e.riderName ?? s.unknown;
     final isPending = e.status == 'pending';
+    final exceedsCash = isPending && e.amount > widget.cashInHand;
     return AdminRow(
       leading: AdminAvatar(name: name, color: UserRole.rider.color),
       title: name,
@@ -178,6 +179,11 @@ class _SettlementRowState extends ConsumerState<_SettlementRow> with AdminBusy {
               icon: Icons.schedule_rounded,
               tone: AdminTone.warning),
         },
+        if (exceedsCash)
+          AdminTag(
+              label: s.settlementTooHigh,
+              icon: Icons.warning_amber_rounded,
+              tone: AdminTone.error),
       ],
       actions: !isPending
           ? const []
@@ -197,7 +203,7 @@ class _SettlementRowState extends ConsumerState<_SettlementRow> with AdminBusy {
                 size: AppButtonSize.small,
                 expand: false,
                 isLoading: busy == 'confirm',
-                onPressed: isBusy ? null : () => _decide(true),
+                onPressed: isBusy || exceedsCash ? null : () => _decide(true),
               ),
             ],
     );

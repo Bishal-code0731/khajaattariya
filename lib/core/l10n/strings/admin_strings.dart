@@ -327,6 +327,8 @@ class AdminStrings extends LocalizedStrings {
   String get rejectSettlementMessage => t('Their cash balance stays the same.',
       'उहाँको नगद बाँकी जस्ताको तस्तै रहन्छ।');
   String get settlementConfirmed => t('Cash confirmed', 'नगद पुष्टि भयो');
+  String get settlementTooHigh =>
+      t('More than the rider holds', 'राइडरसँग भएभन्दा बढी');
   String get settlementRejected =>
       t('Settlement rejected', 'मिलान अस्वीकृत भयो');
   String get confirmedLabel => t('Confirmed', 'पुष्टि भयो');
