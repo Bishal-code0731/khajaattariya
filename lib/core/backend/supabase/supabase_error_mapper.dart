@@ -10,6 +10,15 @@ String? mapSupabaseError(Object error, CommonStrings c) {
   return null;
 }
 
+String? edgeFunctionErrorCode(Object error) {
+  if (error is! FunctionException) return null;
+  final details = error.details;
+  if (details is Map && details['error'] is String) {
+    return details['error'] as String;
+  }
+  return null;
+}
+
 String _auth(AuthException e, CommonStrings c) {
   final m = e.message.toLowerCase();
   final code = (e.code ?? '').toLowerCase();
