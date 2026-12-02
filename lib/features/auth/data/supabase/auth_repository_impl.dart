@@ -13,6 +13,8 @@ import '../../domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   static String _profileDiskKey(String userId) => 'profile:$userId';
+  UserModel? _lastProfile;
+  DateTime? _lastProfileAt;
   @override
   Future<UserModel> signUp({
     required String email,
@@ -81,6 +83,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> signOut() async {
     final userId = supabase.auth.currentUser?.id;
+    _lastProfile = null;
     await supabase.auth.signOut();
     await RetryQueue.instance.clear();
     if (userId != null) {
@@ -160,7 +163,13 @@ class AuthRepositoryImpl implements AuthRepository {
   Stream<UserModel?> get authStateChanges {
     return supabase.auth.onAuthStateChange.asyncMap((event) async {
       final user = event.session?.user;
-      if (user == null) return null;
+      if (user == null) {
+        _lastProfile = null;
+        return null;
+      }
+      final reuse =
+          reusableProfile(_lastProfile, _lastProfileAt, user.id, event.event);
+      if (reuse != null) return reuse;
       final profile = await _fetchProfile(user.id, user.email ?? '');
       if (!profile.isActive) {
         AppLogger.warning('auth', 'disabled account ${user.id} — signing out');
@@ -185,6 +194,8 @@ class AuthRepositoryImpl implements AuthRepository {
           await supabase.from('profiles').select().eq('id', userId).single();
 
       final user = UserModel.fromMap(data, email);
+      _lastProfile = user;
+      _lastProfileAt = DateTime.now();
       await LocalStore.instance.saveMap(_profileDiskKey(userId), {
         ...data,
         'email': email,
@@ -222,3 +233,15 @@ AccountDeletionBlock? accountDeletionBlockFor(Object error) =>
       'admin_account' => AccountDeletionBlock.adminAccount,
       _ => null,
     };
+
+UserModel? reusableProfile(
+    UserModel? last, DateTime? fetchedAt, String userId, AuthChangeEvent event,
+    {DateTime? now}) {
+  if (last == null || fetchedAt == null || last.id != userId) return null;
+  if (event == AuthChangeEvent.tokenRefreshed) return last;
+  final age = (now ?? DateTime.now()).difference(fetchedAt);
+  if (event == AuthChangeEvent.signedIn && age < const Duration(seconds: 30)) {
+    return last;
+  }
+  return null;
+}

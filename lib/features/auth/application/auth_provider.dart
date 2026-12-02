@@ -4,6 +4,7 @@ import '../data/supabase/auth_repository_impl.dart';
 import '../domain/models/user_model.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../../notifications/application/push_controller.dart';
+import 'session_reset.dart';
 
 part 'auth_provider.g.dart';
 
@@ -66,6 +67,8 @@ class AuthNotifier extends _$AuthNotifier {
       state = const AsyncValue.data(null);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
+    } finally {
+      resetSessionState(ref.invalidate);
     }
   }
 
