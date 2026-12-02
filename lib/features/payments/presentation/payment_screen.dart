@@ -116,7 +116,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   Future<void> _payKhalti(String userId) async {
     final url = await ref
         .read(paymentNotifierProvider.notifier)
-        .initiateKhaltiPayment(orderIds: widget.orderIds, customerId: userId);
+        .initiateKhaltiPayment(orderIds: widget.orderIds);
     if (!mounted) return;
     if (url == null) return _showError();
     ref.invalidate(customerPaymentsProvider(userId));
@@ -138,7 +138,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final o = context.s.orders;
     final result = await ref
         .read(paymentNotifierProvider.notifier)
-        .checkKhaltiPayment(pidx: pidx, orderIds: widget.orderIds);
+        .checkKhaltiPayment(pidx: pidx);
     if (!mounted) return;
     switch (result) {
       case KhaltiCheckResult.received:

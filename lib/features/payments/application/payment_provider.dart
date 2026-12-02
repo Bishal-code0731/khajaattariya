@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../../core/backend/supabase/supabase_error_mapper.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../main.dart';
 import '../domain/models/payment_model.dart';
@@ -7,7 +8,6 @@ import '../domain/models/payment_model.dart';
 part 'payment_provider.g.dart';
 
 const _khaltiReturnUrl = 'khajaattariya://payment/khalti-callback';
-const _websiteUrl = 'https://khajaattariya.com';
 
 /// Why a payment step failed, so the screen can show the right translated message.
 enum PaymentFailure {
@@ -90,42 +90,20 @@ class PaymentNotifier extends _$PaymentNotifier {
     return totals;
   }
 
-  Future<void> _assertNoActivePayment(Iterable<String> orderIds) async {
-    final existing = await supabase
-        .from('payments')
-        .select('order_id')
-        .inFilter('order_id', orderIds.toList())
-        .inFilter('status', ['pending', 'completed']);
-    if (existing.isNotEmpty) {
-      throw const PaymentException(PaymentFailure.alreadyInProgress);
-    }
-  }
-
   // KHALTI
 
-  Future<String?> initiateKhaltiPayment({
-    required List<String> orderIds,
-    required String customerId,
-  }) async {
+  Future<String?> initiateKhaltiPayment(
+      {required List<String> orderIds}) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final totals = await _unpaidServerTotals(orderIds);
-      if (totals.isEmpty) {
-        throw const PaymentException(PaymentFailure.alreadyPaid);
-      }
-      await _assertNoActivePayment(totals.keys);
-      final totalAmount = totals.values.fold<double>(0, (s, a) => s + a);
-
       final response = await supabase.functions.invoke(
         'khalti-initiate',
         body: {
-          'order_id': totals.keys.first,
-          'amount': (totalAmount * 100).round(), // rupees → paisa
-          'purchase_order_name': totals.length > 1
-              ? 'KhajaAttariya Order (${totals.length} restaurants)'
+          'order_id': orderIds.first,
+          'purchase_order_name': orderIds.length > 1
+              ? 'KhajaAttariya Order (${orderIds.length} restaurants)'
               : 'KhajaAttariya Order',
           'return_url': _khaltiReturnUrl,
-          'website_url': _websiteUrl,
         },
       );
       final data = response.data;
@@ -135,39 +113,20 @@ class PaymentNotifier extends _$PaymentNotifier {
         AppLogger.warning('Payment', 'khalti-initiate returned no pidx');
         throw const PaymentException(PaymentFailure.gatewayUnavailable);
       }
-      final payload = Map<String, dynamic>.from(data);
-      final pidx = payload['pidx'] as String;
-      final paymentUrl = payload['payment_url'] as String;
-
-      for (final orderId in totals.keys) {
-        await supabase.from('payments').insert({
-          'order_id': orderId,
-          'customer_id': customerId,
-          'method': 'khalti',
-          'status': 'pending',
-          'currency': 'NPR',
-          'gateway_ref': pidx,
-          'gateway_payload': payload,
-        });
-        await _logEvent(
-            orderId: orderId, pidx: pidx, event: 'initiated', payload: payload);
-      }
-
+      final pidx = data['pidx'] as String;
+      final paymentUrl = data['payment_url'] as String;
       state = state.copyWith(
           isLoading: false, khaltiPaymentUrl: paymentUrl, khaltiPidx: pidx);
       return paymentUrl;
     } catch (e) {
       AppLogger.warning('Payment', 'khalti initiate failed: $e');
-      state = state.copyWith(isLoading: false, error: e);
+      state = state.copyWith(isLoading: false, error: khaltiInitiateError(e));
       return null;
     }
   }
 
   /// Asks Khalti (through the khalti-verify function) how the payment went.
-  Future<KhaltiCheckResult> checkKhaltiPayment({
-    required String pidx,
-    required List<String> orderIds,
-  }) async {
+  Future<KhaltiCheckResult> checkKhaltiPayment({required String pidx}) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final response = await supabase.functions.invoke(
@@ -176,8 +135,6 @@ class PaymentNotifier extends _$PaymentNotifier {
       );
       final data = response.data;
       final status = data is Map ? data['status'] as String? : null;
-      final payload =
-          data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
 
       final KhaltiCheckResult result;
       switch (status) {
@@ -188,14 +145,6 @@ class PaymentNotifier extends _$PaymentNotifier {
           result = KhaltiCheckResult.pending;
         default:
           result = KhaltiCheckResult.failed;
-      }
-      for (final orderId in orderIds) {
-        await _logEvent(
-          orderId: orderId,
-          pidx: pidx,
-          event: 'client_checked_${status ?? 'unknown'}',
-          payload: payload,
-        );
       }
       state = state.copyWith(
         isLoading: false,
@@ -247,37 +196,21 @@ class PaymentNotifier extends _$PaymentNotifier {
     }
   }
 
-  // HELPER
-
-  Future<void> _logEvent({
-    required String orderId,
-    required String pidx,
-    required String event,
-    required Map<String, dynamic> payload,
-  }) async {
-    try {
-      final payment = await supabase
-          .from('payments')
-          .select('id')
-          .eq('order_id', orderId)
-          .eq('gateway_ref', pidx)
-          .order('created_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
-      if (payment != null) {
-        await supabase.from('payment_logs').insert({
-          'payment_id': payment['id'],
-          'event': event,
-          'payload': payload,
-        });
-      }
-    } catch (e) {
-      AppLogger.warning(
-          'Payment', 'Failed to log event "$event" for order $orderId: $e');
-    }
-  }
-
   void reset() => state = const PaymentState();
+}
+
+Object khaltiInitiateError(Object error) {
+  if (error is PaymentException) return error;
+  return switch (edgeFunctionErrorCode(error)) {
+    'payment_in_progress' =>
+      const PaymentException(PaymentFailure.alreadyInProgress),
+    'nothing_to_pay' => const PaymentException(PaymentFailure.alreadyPaid),
+    'gateway_error' ||
+    'gateway_unreachable' ||
+    'amount_too_small' =>
+      const PaymentException(PaymentFailure.gatewayUnavailable),
+    _ => error,
+  };
 }
 
 // Providers
