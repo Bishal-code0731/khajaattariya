@@ -5,6 +5,7 @@ enum OrderStatus {
   confirmed,
   preparing,
   ready,
+  assigned,
   pickedUp,
   delivered,
   cancelled;
@@ -37,6 +38,8 @@ enum OrderStatus {
         return 'Preparing';
       case OrderStatus.ready:
         return 'Ready for Pickup';
+      case OrderStatus.assigned:
+        return 'Rider Assigned';
       case OrderStatus.pickedUp:
         return 'On the Way';
       case OrderStatus.delivered:

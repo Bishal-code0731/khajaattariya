@@ -217,6 +217,8 @@ class _RestaurantOrderCardState extends ConsumerState<RestaurantOrderCard> {
         primary(s.markReady, Icons.inventory_2_outlined, OrderStatus.ready),
       OrderStatus.ready => _InfoStrip(
           icon: Icons.delivery_dining_rounded, label: s.waitingForRider),
+      OrderStatus.assigned =>
+        _InfoStrip(icon: Icons.two_wheeler_rounded, label: s.riderComing),
       OrderStatus.pickedUp =>
         _InfoStrip(icon: Icons.two_wheeler_rounded, label: s.withRider),
       _ => null,

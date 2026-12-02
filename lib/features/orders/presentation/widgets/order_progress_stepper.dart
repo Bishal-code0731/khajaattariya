@@ -13,6 +13,7 @@ const orderSteps = [
   OrderStatus.confirmed,
   OrderStatus.preparing,
   OrderStatus.ready,
+  OrderStatus.assigned,
   OrderStatus.pickedUp,
   OrderStatus.delivered,
 ];
@@ -24,6 +25,7 @@ String orderStepLabel(BuildContext context, OrderStatus step) {
     OrderStatus.confirmed => o.stepAccepted,
     OrderStatus.preparing => o.stepPreparing,
     OrderStatus.ready => o.stepReady,
+    OrderStatus.assigned => o.stepRiderAssigned,
     OrderStatus.pickedUp => o.stepOnTheWay,
     OrderStatus.delivered => o.stepDelivered,
     OrderStatus.cancelled => context.s.common.statusCancelled,

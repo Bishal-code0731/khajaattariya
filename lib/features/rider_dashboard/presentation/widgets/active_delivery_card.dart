@@ -72,6 +72,54 @@ class _ActiveDeliveryCardState extends ConsumerState<ActiveDeliveryCard> {
     }
   }
 
+  Future<void> _confirmPickup() async {
+    final r = context.s.rider;
+    final ok = await AppDialog.confirm(
+      context,
+      title: r.confirmPickupTitle,
+      message: r.confirmPickupMessage,
+      confirmLabel: r.pickedUpFood,
+      icon: Icons.shopping_bag_rounded,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _submitting = true);
+    final success = await ref
+        .read(orderStatusNotifierProvider.notifier)
+        .updateStatus(widget.order.id, OrderStatus.pickedUp);
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (success) {
+      AppSnackbar.success(context, r.pickedUpSuccess);
+    } else {
+      AppSnackbar.error(context, ref.read(orderStatusNotifierProvider).error);
+    }
+  }
+
+  Future<void> _release() async {
+    final r = context.s.rider;
+    final ok = await AppDialog.confirm(
+      context,
+      title: r.releaseTitle,
+      message: r.releaseMessage,
+      confirmLabel: r.releaseDelivery,
+      destructive: true,
+      icon: Icons.undo_rounded,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _submitting = true);
+    final success = await ref
+        .read(orderStatusNotifierProvider.notifier)
+        .releaseDelivery(widget.order.id);
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (success) {
+      ref.invalidate(riderOrdersTodayProvider(widget.riderId));
+      AppSnackbar.success(context, r.releasedSuccess);
+    } else {
+      AppSnackbar.error(context, ref.read(orderStatusNotifierProvider).error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -128,6 +176,7 @@ class _ActiveDeliveryCardState extends ConsumerState<ActiveDeliveryCard> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DeliveryStepProgress(
+                    pickedUp: order.status != OrderStatus.assigned,
                     delivered: order.status == OrderStatus.delivered),
                 const SizedBox(height: AppSpacing.xl),
                 DeliveryStop(
@@ -221,6 +270,23 @@ class _ActiveDeliveryCardState extends ConsumerState<ActiveDeliveryCard> {
                     ),
                   ],
                 ),
+                if (order.status == OrderStatus.assigned) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  AppButton(
+                    label: r.pickedUpFood,
+                    leadingIcon: Icons.shopping_bag_rounded,
+                    isLoading: _submitting,
+                    onPressed: _submitting ? null : _confirmPickup,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  AppButton(
+                    label: r.releaseDelivery,
+                    leadingIcon: Icons.undo_rounded,
+                    variant: AppButtonVariant.text,
+                    color: p.error,
+                    onPressed: _submitting ? null : _release,
+                  ),
+                ],
                 if (order.status == OrderStatus.pickedUp) ...[
                   const SizedBox(height: AppSpacing.md),
                   DoorstepPanel(order: order),

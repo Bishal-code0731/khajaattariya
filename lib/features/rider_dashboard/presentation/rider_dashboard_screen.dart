@@ -114,7 +114,9 @@ class _RiderDashboardScreenState extends ConsumerState<RiderDashboardScreen> {
         (_, next) {
       final order = next.valueOrNull;
       final broadcaster = ref.read(riderLocationBroadcasterProvider.notifier);
-      if (order != null && order.status == OrderStatus.pickedUp) {
+      if (order != null &&
+          (order.status == OrderStatus.assigned ||
+              order.status == OrderStatus.pickedUp)) {
         broadcaster.start(orderId: order.id, riderId: user.id);
       } else if (!next.isLoading) {
         broadcaster.stop();

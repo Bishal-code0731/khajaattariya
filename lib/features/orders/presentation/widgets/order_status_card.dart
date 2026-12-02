@@ -131,6 +131,8 @@ class OrderStatusCard extends ConsumerWidget {
         return o.hintPreparing;
       case OrderStatus.ready:
         return o.hintReady;
+      case OrderStatus.assigned:
+        return isCustomer ? o.hintAssigned : o.hintAssignedOther;
       case OrderStatus.pickedUp:
         return isCustomer ? o.hintPickedUp : o.hintPickedUpOther;
       case OrderStatus.delivered:

@@ -70,6 +70,7 @@ class RestaurantStrings extends LocalizedStrings {
   String get markReady => t('Mark ready', 'तयार भयो');
   String get waitingForRider => t('Waiting for rider', 'राइडरको प्रतीक्षामा');
   String get withRider => t('With the rider', 'राइडरसँग');
+  String get riderComing => t('Rider coming to collect', 'राइडर लिन आउँदैछन्');
   String get rejectTitle => t('Reject this order?', 'यो अर्डर अस्वीकार गर्ने?');
   String get rejectMessage => t(
       "The customer will be told you can't take it. This can't be undone.",

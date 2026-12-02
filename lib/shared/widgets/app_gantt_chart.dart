@@ -31,6 +31,7 @@ Color _colorForStatus(String status) {
       return AppColors.statusPreparing;
     case 'ready':
       return AppColors.statusReady;
+    case 'assigned':
     case 'picked_up':
       return AppColors.statusDelivering;
     case 'delivered':

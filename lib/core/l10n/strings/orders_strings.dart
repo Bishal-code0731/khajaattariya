@@ -38,6 +38,7 @@ class OrderStrings extends LocalizedStrings {
   String get stepAccepted => t('Accepted', 'स्वीकृत');
   String get stepPreparing => t('Preparing', 'पाक्दैछ');
   String get stepReady => t('Ready', 'तयार');
+  String get stepRiderAssigned => t('Rider assigned', 'राइडर तोकियो');
   String get stepOnTheWay => t('On the way', 'बाटोमा');
   String get stepDelivered => t('Delivered', 'डेलिभर');
   String stepDone(String step, String time) =>
@@ -57,6 +58,11 @@ class OrderStrings extends LocalizedStrings {
       'अहिले पाक्दैछ। सामान्यतया १५–२५ मिनेट लाग्छ।');
   String get hintReady => t('Packed and waiting for a rider to pick it up.',
       'प्याक भयो, राइडरले लैजाने प्रतीक्षामा छ।');
+  String get hintAssigned => t(
+      'A rider is on the way to the restaurant to collect your food.',
+      'राइडर तपाईंको खाना लिन रेस्टुरेन्टतर्फ जाँदैछन्।');
+  String get hintAssignedOther => t('A rider is coming to collect this order.',
+      'राइडर यो अर्डर लिन आउँदैछन्।');
   String get hintPickedUp => t(
       'Your rider is on the way. Keep your phone nearby.',
       'राइडर बाटोमा हुनुहुन्छ। फोन नजिकै राख्नुहोस्।');

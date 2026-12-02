@@ -7,8 +7,10 @@ import '../../../../core/theme/app_typography.dart';
 
 /// Two-step progress for an active job: Picked up → Delivered.
 class DeliveryStepProgress extends StatelessWidget {
-  const DeliveryStepProgress({super.key, required this.delivered});
+  const DeliveryStepProgress(
+      {super.key, required this.pickedUp, required this.delivered});
 
+  final bool pickedUp;
   final bool delivered;
 
   @override
@@ -38,14 +40,17 @@ class DeliveryStepProgress extends StatelessWidget {
             .copyWith(color: strong ? p.textPrimary : p.textSecondary));
 
     return Semantics(
-      label:
-          delivered ? '${r.stepPickedUp}, ${r.stepDelivered}' : r.stepPickedUp,
+      label: delivered
+          ? '${r.stepPickedUp}, ${r.stepDelivered}'
+          : pickedUp
+              ? r.stepPickedUp
+              : context.s.common.statusAssigned,
       excludeSemantics: true,
       child: Column(
         children: [
           Row(
             children: [
-              dot(done: true, n: 1),
+              dot(done: pickedUp, n: 1),
               Expanded(
                 child: Container(
                   height: 3,
@@ -62,7 +67,7 @@ class DeliveryStepProgress extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Row(
             children: [
-              Expanded(child: label(r.stepPickedUp, strong: true)),
+              Expanded(child: label(r.stepPickedUp, strong: pickedUp)),
               Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,

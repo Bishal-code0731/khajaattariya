@@ -22,8 +22,9 @@ extension OrderBoardSegmentX on OrderBoardSegment {
         OrderBoardSegment.fresh => o.status == OrderStatus.pending,
         OrderBoardSegment.inKitchen => o.status == OrderStatus.confirmed ||
             o.status == OrderStatus.preparing,
-        OrderBoardSegment.ready =>
-          o.status == OrderStatus.ready || o.status == OrderStatus.pickedUp,
+        OrderBoardSegment.ready => o.status == OrderStatus.ready ||
+            o.status == OrderStatus.assigned ||
+            o.status == OrderStatus.pickedUp,
         OrderBoardSegment.done => (o.status == OrderStatus.delivered ||
                 o.status == OrderStatus.cancelled) &&
             !o.createdAt.toLocal().isBefore(startOfToday),

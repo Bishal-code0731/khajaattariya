@@ -101,6 +101,7 @@ Stream<OrderModel?> riderActiveOrder(Ref ref, String riderId) {
       .map((data) => data
           .where((map) =>
               map['status'] == 'picked_up' ||
+              map['status'] == 'assigned' ||
               map['status'] == 'confirmed' ||
               map['status'] == 'ready')
           .toList())
@@ -214,13 +215,33 @@ class OrderStatusNotifier extends _$OrderStatusNotifier {
           .from('orders')
           .update({
             'rider_id': riderId,
-            'status': 'picked_up',
+            'status': 'assigned',
           })
           .eq('id', orderId)
           .isFilter('rider_id', null)
           .select('id');
       if (updated.isEmpty) {
         throw Exception('This order was already taken by another rider.');
+      }
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e) {
+      state = AsyncValue.error(e, StackTrace.current);
+      return false;
+    }
+  }
+
+  Future<bool> releaseDelivery(String orderId) async {
+    state = const AsyncValue.loading();
+    try {
+      final updated = await supabase
+          .from('orders')
+          .update({'rider_id': null, 'status': 'ready'})
+          .eq('id', orderId)
+          .eq('status', 'assigned')
+          .select('id');
+      if (updated.isEmpty) {
+        throw Exception('This delivery can no longer be given back.');
       }
       state = const AsyncValue.data(null);
       return true;
@@ -240,6 +261,8 @@ class OrderStatusNotifier extends _$OrderStatusNotifier {
         return 'preparing';
       case OrderStatus.ready:
         return 'ready';
+      case OrderStatus.assigned:
+        return 'assigned';
       case OrderStatus.pickedUp:
         return 'picked_up';
       case OrderStatus.delivered:

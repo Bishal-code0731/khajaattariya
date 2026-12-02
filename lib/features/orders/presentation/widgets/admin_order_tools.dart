@@ -73,7 +73,8 @@ class _AdminOrderToolsState extends ConsumerState<AdminOrderTools> {
         children: [
           Text(s.adminToolsTitle, style: context.text.overline),
           const SizedBox(height: AppSpacing.md),
-          if (order.status == OrderStatus.pickedUp) ...[
+          if (order.status == OrderStatus.assigned ||
+              order.status == OrderStatus.pickedUp) ...[
             AppButton(
               label: s.releaseRider,
               leadingIcon: Icons.swap_horiz_rounded,

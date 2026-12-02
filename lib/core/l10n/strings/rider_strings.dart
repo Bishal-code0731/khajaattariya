@@ -86,6 +86,21 @@ class RiderStrings extends LocalizedStrings {
   String get getHelp => t('Get help', 'सहायता लिनुहोस्');
   String get callRestaurant => t('Call restaurant', 'रेस्टुरेन्टमा फोन');
   String get markDelivered => t('Mark delivered', 'डेलिभर भयो');
+  String get pickedUpFood => t('I have the food', 'खाना लिएँ');
+  String get confirmPickupTitle => t('Collected the food?', 'खाना लिनुभयो?');
+  String get confirmPickupMessage => t(
+      'Check every item is in the bag. The customer will see you are on the way.',
+      'सबै सामान झोलामा छ कि हेर्नुहोस्। ग्राहकले तपाईं बाटोमा हुनुहुन्छ भनेर देख्नेछन्।');
+  String get pickedUpSuccess =>
+      t('On the way — drive safe', 'बाटोमा — सुरक्षित चलाउनुहोस्');
+  String get releaseDelivery => t('Give back', 'फिर्ता दिनुहोस्');
+  String get releaseTitle =>
+      t('Give this delivery back?', 'यो डेलिभरी फिर्ता दिने?');
+  String get releaseMessage => t(
+      'Another rider will be able to take it. Only do this before you collect the food.',
+      'अर्को राइडरले लिन सक्नेछन्। खाना लिनुअघि मात्र यसो गर्नुहोस्।');
+  String get releasedSuccess =>
+      t('Delivery given back', 'डेलिभरी फिर्ता दिइयो');
   String get confirmDeliveredTitle =>
       t('Mark this order delivered?', 'यो अर्डर डेलिभर भयो?');
   String confirmDeliveredCash(String amount) => t(

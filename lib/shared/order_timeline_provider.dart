@@ -39,6 +39,8 @@ class OrderTimelineEvent {
         return 'Being Prepared';
       case 'ready':
         return 'Ready for Pickup';
+      case 'assigned':
+        return 'Rider Assigned';
       case 'picked_up':
         return 'Rider Picked Up';
       case 'delivered':

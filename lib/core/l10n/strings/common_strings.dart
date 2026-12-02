@@ -147,6 +147,7 @@ class CommonStrings extends LocalizedStrings {
   String get statusConfirmed => t('Accepted', 'स्वीकार गरियो');
   String get statusPreparing => t('Preparing', 'तयार हुँदैछ');
   String get statusReady => t('Ready for pickup', 'लैजान तयार');
+  String get statusAssigned => t('Rider assigned', 'राइडर तोकियो');
   String get statusPickedUp => t('On the way', 'बाटोमा');
   String get statusDelivered => t('Delivered', 'डेलिभर भयो');
   String get statusCancelled => t('Cancelled', 'रद्द भयो');

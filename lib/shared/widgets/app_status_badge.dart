@@ -19,6 +19,8 @@ class OrderStatusStyle {
             AppColors.statusPreparing, Icons.soup_kitchen_rounded),
         OrderStatus.ready => const OrderStatusStyle(
             AppColors.statusReady, Icons.inventory_2_rounded),
+        OrderStatus.assigned => const OrderStatusStyle(
+            AppColors.statusDelivering, Icons.two_wheeler_rounded),
         OrderStatus.pickedUp => const OrderStatusStyle(
             AppColors.statusDelivering, Icons.delivery_dining_rounded),
         OrderStatus.delivered => const OrderStatusStyle(
@@ -34,6 +36,7 @@ class OrderStatusStyle {
       OrderStatus.confirmed => c.statusConfirmed,
       OrderStatus.preparing => c.statusPreparing,
       OrderStatus.ready => c.statusReady,
+      OrderStatus.assigned => c.statusAssigned,
       OrderStatus.pickedUp => c.statusPickedUp,
       OrderStatus.delivered => c.statusDelivered,
       OrderStatus.cancelled => c.statusCancelled,
