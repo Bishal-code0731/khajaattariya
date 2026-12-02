@@ -97,6 +97,9 @@ class AuthNotifier extends _$AuthNotifier {
   Future<void> resendEmailOtp(String email) =>
       ref.read(authRepositoryProvider).resendEmailOtp(email);
 
+  Future<void> deleteAccount() =>
+      ref.read(authRepositoryProvider).deleteAccount();
+
   Future<void> verifyRecoveryOtp(
           {required String email, required String code}) =>
       ref

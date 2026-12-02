@@ -15,7 +15,9 @@ import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/shimmer_loader.dart';
+import '../../../core/enums/user_role.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/domain/auth_exceptions.dart';
 import '../../auth/domain/models/user_model.dart';
 import '../../notifications/application/notification_provider.dart';
 import '../application/profile_provider.dart';
@@ -34,6 +36,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _uploadingPhoto = false;
   bool _signingOut = false;
+  bool _deleting = false;
 
   Future<void> _changePhoto(UserModel user) async {
     if (_uploadingPhoto) return;
@@ -77,6 +80,42 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       return;
     }
     context.go(RouteNames.home);
+  }
+
+  Future<void> _deleteAccount() async {
+    if (_deleting || _signingOut) return;
+    final a = context.s.account;
+    final ok = await AppDialog.confirm(
+      context,
+      title: a.deleteAccountTitle,
+      message: a.deleteAccountMessage,
+      confirmLabel: a.deleteAccountConfirm,
+      destructive: true,
+      icon: Icons.delete_forever_outlined,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _deleting = true);
+    final auth = ref.read(authNotifierProvider.notifier);
+    try {
+      await auth.deleteAccount();
+      if (mounted) AppSnackbar.success(context, a.accountDeleted);
+      await auth.signOut();
+      if (mounted) context.go(RouteNames.home);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _deleting = false);
+      AppSnackbar.error(context, _deleteBlockedText(e) ?? e);
+    }
+  }
+
+  String? _deleteBlockedText(Object error) {
+    if (error is! AccountDeletionBlockedException) return null;
+    final a = context.s.account;
+    return switch (error.reason) {
+      AccountDeletionBlock.activeOrders => a.deleteBlockedActiveOrders,
+      AccountDeletionBlock.cashInHand => a.deleteBlockedCash,
+      AccountDeletionBlock.adminAccount => a.deleteBlockedAdmin,
+    };
   }
 
   @override
@@ -230,6 +269,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               color: p.error,
               leadingIcon: Icons.logout_rounded,
             ),
+            if (role != UserRole.admin) ...[
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
+                label: a.deleteAccount,
+                onPressed: _deleteAccount,
+                isLoading: _deleting,
+                variant: AppButtonVariant.text,
+                color: p.error,
+                leadingIcon: Icons.delete_forever_outlined,
+              ),
+            ],
           ],
         ),
       ),

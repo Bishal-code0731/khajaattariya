@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthChangeEvent, AuthException, AuthResponse, OtpType, UserAttributes;
 
+import '../../../../core/backend/supabase/supabase_error_mapper.dart';
 import '../../../../core/cache/local_store.dart';
 import '../../../../core/network/connectivity_provider.dart';
 import '../../../../core/network/retry_queue.dart';
@@ -128,6 +129,17 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount() async {
+    try {
+      await supabase.functions.invoke('delete-account');
+    } catch (e) {
+      final reason = accountDeletionBlockFor(e);
+      if (reason == null) rethrow;
+      throw AccountDeletionBlockedException(reason);
+    }
+  }
+
+  @override
   Future<void> resendEmailOtp(String email) async {
     await supabase.auth.resend(type: OtpType.signup, email: email);
   }
@@ -202,3 +214,11 @@ class AuthRepositoryImpl implements AuthRepository {
     throw Exception('Could not load your profile. Please try logging in.');
   }
 }
+
+AccountDeletionBlock? accountDeletionBlockFor(Object error) =>
+    switch (edgeFunctionErrorCode(error)) {
+      'active_orders' => AccountDeletionBlock.activeOrders,
+      'cash_in_hand' => AccountDeletionBlock.cashInHand,
+      'admin_account' => AccountDeletionBlock.adminAccount,
+      _ => null,
+    };

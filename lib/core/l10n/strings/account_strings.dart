@@ -52,6 +52,25 @@ class AccountStrings extends LocalizedStrings {
   String get logoutMessage => t(
       "You'll need to log in again to order or see your account.",
       'अर्डर गर्न वा खाता हेर्न फेरि लग इन गर्नुपर्नेछ।');
+  String get deleteAccount => t('Delete account', 'खाता मेटाउनुहोस्');
+  String get deleteAccountTitle =>
+      t('Delete your account?', 'तपाईंको खाता मेटाउने?');
+  String get deleteAccountMessage => t(
+      'Your name, phone, photo, addresses, favourites, notifications and help tickets will be removed and you will be logged out. Past orders and payments are kept without your details, as the law requires. This cannot be undone.',
+      'तपाईंको नाम, फोन, फोटो, ठेगाना, मनपर्ने, सूचना र सहायता टिकट हटाइनेछ र तपाईं लग आउट हुनुहुनेछ। कानुनले माग्ने भएकाले पुराना अर्डर र भुक्तानी तपाईंको विवरणबिना राखिन्छ। यो फिर्ता गर्न सकिँदैन।');
+  String get deleteAccountConfirm =>
+      t('Delete my account', 'मेरो खाता मेटाउनुहोस्');
+  String get accountDeleted =>
+      t('Your account has been deleted', 'तपाईंको खाता मेटाइयो');
+  String get deleteBlockedActiveOrders => t(
+      'You have an order in progress. Delete your account once it is delivered or cancelled.',
+      'तपाईंको एउटा अर्डर चलिरहेको छ। डेलिभर वा रद्द भएपछि खाता मेटाउनुहोस्।');
+  String get deleteBlockedCash => t(
+      'You are still holding cash from deliveries. Settle it with us first.',
+      'डेलिभरीको नगद अझै तपाईंसँग छ। पहिले हामीसँग हिसाब मिलाउनुहोस्।');
+  String get deleteBlockedAdmin => t(
+      'Admin accounts can’t be deleted from the app.',
+      'एडमिन खाता एपबाट मेटाउन मिल्दैन।');
   String get chooseLanguage => t('Choose language', 'भाषा छान्नुहोस्');
   String get chooseAppearance => t('Choose appearance', 'देखावट छान्नुहोस्');
   String get themeSystemHint =>

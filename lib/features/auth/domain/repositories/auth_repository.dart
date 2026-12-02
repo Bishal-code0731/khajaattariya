@@ -29,6 +29,8 @@ abstract class AuthRepository {
 
   Future<void> verifyRecoveryOtp({required String email, required String code});
 
+  Future<void> deleteAccount();
+
   Future<UserModel?> getCurrentUser();
 
   /// Emits null when signed out or when the account is disabled.
