@@ -87,6 +87,12 @@ class RiderStrings extends LocalizedStrings {
   String get callRestaurant => t('Call restaurant', 'रेस्टुरेन्टमा फोन');
   String get markDelivered => t('Mark delivered', 'डेलिभर भयो');
   String get pickedUpFood => t('I have the food', 'खाना लिएँ');
+  String get sharingLocationTitle =>
+      t('Sharing your location', 'तपाईंको लोकेसन सेयर हुँदैछ');
+  String get sharingLocationText => t(
+      'The customer can follow this delivery. Stops when it is done.',
+      'ग्राहकले यो डेलिभरी हेर्न सक्छन्। सकिएपछि रोकिन्छ।');
+  String get sharingLocationChannel => t('Delivery location', 'डेलिभरी लोकेसन');
   String get confirmPickupTitle => t('Collected the food?', 'खाना लिनुभयो?');
   String get confirmPickupMessage => t(
       'Check every item is in the bag. The customer will see you are on the way.',

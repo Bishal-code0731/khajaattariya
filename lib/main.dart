@@ -7,6 +7,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/backend/supabase/secure_session_storage.dart';
 import 'core/l10n/app_language.dart';
 import 'core/network/retry_queue_flusher_provider.dart';
 import 'core/responsive/responsive.dart';
@@ -89,9 +90,16 @@ Future<void> main() async {
       Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
     ]);
 
+    final supabaseUrl = dotenv.env['SUPABASE_URL']!;
     await Supabase.initialize(
-      url: dotenv.env['SUPABASE_URL']!,
+      url: supabaseUrl,
       anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
+      authOptions: FlutterAuthClientOptions(
+        localStorage: kIsWeb
+            ? null
+            : SecureSessionStorage(
+                sessionKey: SecureSessionStorage.keyFor(supabaseUrl)),
+      ),
     );
 
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
