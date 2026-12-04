@@ -15,6 +15,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_logger.dart';
+import 'core/utils/crash_reporter.dart';
 import 'features/auth/presentation/splash_screen.dart';
 import 'features/notifications/application/push_controller.dart';
 import 'firebase_options.dart';
@@ -67,12 +68,14 @@ void _installGlobalErrorHandlers() {
   final originalOnError = FlutterError.onError;
   FlutterError.onError = (FlutterErrorDetails details) {
     AppLogger.error('FlutterError', details.exceptionAsString(), details.stack);
+    CrashReporter.recordFlutterError(details);
     originalOnError?.call(details);
   };
   ErrorWidget.builder = _errorScreenBuilder;
 
   PlatformDispatcher.instance.onError = (error, stack) {
     AppLogger.error('PlatformDispatcher', error, stack);
+    CrashReporter.record(error, stack, fatal: true);
     return true;
   };
 }
@@ -89,6 +92,7 @@ Future<void> main() async {
       dotenv.load(fileName: '.env'),
       Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
     ]);
+    await CrashReporter.init();
 
     final supabaseUrl = dotenv.env['SUPABASE_URL']!;
     await Supabase.initialize(
@@ -102,11 +106,14 @@ Future<void> main() async {
       ),
     );
 
+    Supabase.instance.client.auth.onAuthStateChange
+        .listen((state) => CrashReporter.setUser(state.session?.user.id));
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     runApp(const ProviderScope(child: KhajaAttariyaApp()));
     appStarted = true;
   }, (error, stack) {
     AppLogger.error('main', error, stack);
+    CrashReporter.record(error, stack, fatal: true);
     if (!appStarted) runApp(_StartupErrorApp(error: error));
   });
 }
