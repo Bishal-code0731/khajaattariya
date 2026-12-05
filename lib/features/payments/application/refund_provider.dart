@@ -1,35 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
+import '../data/supabase/supabase_refund_repository.dart';
 import '../domain/models/refund_model.dart';
+import '../domain/repositories/refund_repository.dart';
 
 part 'refund_provider.g.dart';
+
+final refundRepositoryProvider =
+    Provider<RefundRepository>((ref) => SupabaseRefundRepository());
 
 class NoRefundablePaymentException implements Exception {
   const NoRefundablePaymentException();
 }
 
 @Riverpod(keepAlive: true)
-Future<List<RefundModel>> customerRefunds(Ref ref, String customerId) async {
-  final data = await supabase
-      .from('refunds')
-      .select('*, orders!inner(customer_id)')
-      .eq('orders.customer_id', customerId)
-      .order('created_at', ascending: false);
-  return (data as List)
-      .map((m) => RefundModel.fromMap(m as Map<String, dynamic>))
-      .toList();
-}
+Future<List<RefundModel>> customerRefunds(Ref ref, String customerId) =>
+    ref.watch(refundRepositoryProvider).customerRefunds(customerId);
 
 @Riverpod(keepAlive: true)
-Future<List<Map<String, dynamic>>> allRefunds(Ref ref) async {
-  final data = await supabase
-      .from('refunds')
-      .select(
-          '*, orders(customer_id, total_amount, profiles!customer_id(full_name))')
-      .order('created_at', ascending: false);
-  return List<Map<String, dynamic>>.from(data);
-}
+Future<List<Map<String, dynamic>>> allRefunds(Ref ref) =>
+    ref.watch(refundRepositoryProvider).allRefunds();
 
 @Riverpod(keepAlive: true)
 class RefundNotifier extends _$RefundNotifier {
@@ -43,23 +33,17 @@ class RefundNotifier extends _$RefundNotifier {
   }) async {
     state = const AsyncValue.loading();
     try {
-      final payment = await supabase
-          .from('payments')
-          .select('id')
-          .eq('order_id', orderId)
-          .eq('status', 'completed')
-          .limit(1)
-          .maybeSingle();
-      if (payment == null) {
+      final repo = ref.read(refundRepositoryProvider);
+      final paymentId = await repo.completedPaymentId(orderId);
+      if (paymentId == null) {
         throw const NoRefundablePaymentException();
       }
-      await supabase.from('refunds').insert({
-        'payment_id': payment['id'],
-        'order_id': orderId,
-        'amount': amount,
-        'reason': reason,
-        'status': 'pending',
-      });
+      await repo.createRefund(
+        paymentId: paymentId,
+        orderId: orderId,
+        amount: amount,
+        reason: reason,
+      );
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {
@@ -71,16 +55,10 @@ class RefundNotifier extends _$RefundNotifier {
   Future<bool> updateStatus(String refundId, String status) async {
     state = const AsyncValue.loading();
     try {
-      final updated = await supabase
-          .from('refunds')
-          .update({
-            'status': status,
-            if (status == 'processed' || status == 'rejected')
-              'processed_at': DateTime.now().toIso8601String(),
-          })
-          .eq('id', refundId)
-          .select('id');
-      if (updated.isEmpty) {
+      final updated = await ref
+          .read(refundRepositoryProvider)
+          .updateStatus(refundId, status);
+      if (!updated) {
         throw Exception('Could not update refund. Please try again.');
       }
       state = const AsyncValue.data(null);

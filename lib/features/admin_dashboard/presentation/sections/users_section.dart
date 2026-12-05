@@ -9,12 +9,12 @@ import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/empty_state_view.dart';
 import '../../application/admin_actions.dart';
+import '../../application/admin_providers.dart';
 import '../../application/admin_queries.dart';
 import '../../domain/admin_models.dart';
 import '../widgets/admin_busy.dart';
@@ -163,7 +163,7 @@ class _UserRowState extends ConsumerState<_UserRow> with AdminBusy {
     final s = context.s.admin;
     final u = widget.user;
     final role = UserRole.fromString(u.role);
-    final isSelf = u.id == supabase.auth.currentUser?.id;
+    final isSelf = u.id == ref.read(adminRepositoryProvider).currentUserId;
     final name = u.fullName.isEmpty ? s.unknown : u.fullName;
     return AdminRow(
       leading: AdminAvatar(name: name, color: role.color),

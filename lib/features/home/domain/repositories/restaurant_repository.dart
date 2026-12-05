@@ -11,4 +11,6 @@ abstract class RestaurantRepository {
   Future<List<FoodItemModel>> getPopularItems();
   Future<List<FoodItemModel>> getFoodsByCategory(String categoryId);
   Future<List<CategoryModel>> getCategories();
+  Future<RestaurantModel?> getRestaurantById(String id);
+  Future<List<Map<String, dynamic>>> getActiveBanners();
 }

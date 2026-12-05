@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/backend/supabase/supabase_client.dart';
 import '../data/supabase/supabase_payouts_repository.dart';
 import '../domain/payout_models.dart';
 import '../domain/payouts_repository.dart';
@@ -9,8 +8,7 @@ import '../domain/payouts_repository.dart';
 part 'payouts_providers.g.dart';
 
 @riverpod
-PayoutsRepository payoutsRepository(Ref ref) =>
-    SupabasePayoutsRepository(supabase);
+PayoutsRepository payoutsRepository(Ref ref) => SupabasePayoutsRepository();
 
 @riverpod
 Future<PayoutSummary> restaurantPayoutSummary(Ref ref, String restaurantId) =>

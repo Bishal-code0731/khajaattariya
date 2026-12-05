@@ -119,4 +119,22 @@ class RestaurantRepositoryImpl implements RestaurantRepository {
       return rows.map((map) => CategoryModel.fromMap(map)).toList();
     }, ttl: _longTtl);
   }
+
+  @override
+  Future<RestaurantModel?> getRestaurantById(String id) async {
+    final data =
+        await supabase.from('restaurants').select().eq('id', id).maybeSingle();
+    if (data == null) return null;
+    return RestaurantModel.fromMap(data);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getActiveBanners() async {
+    final data = await supabase
+        .from('banners')
+        .select()
+        .eq('is_active', true)
+        .order('sort_order', ascending: true);
+    return List<Map<String, dynamic>>.from(data as List);
+  }
 }

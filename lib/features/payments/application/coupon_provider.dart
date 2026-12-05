@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
+import '../data/supabase/supabase_coupon_repository.dart';
 import '../domain/models/coupon_model.dart';
+import '../domain/repositories/coupon_repository.dart';
 
 part 'coupon_provider.g.dart';
+
+final couponRepositoryProvider =
+    Provider<CouponRepository>((ref) => SupabaseCouponRepository());
 
 @Riverpod(keepAlive: true)
 class CouponValidation extends _$CouponValidation {
@@ -17,27 +21,18 @@ class CouponValidation extends _$CouponValidation {
   }) async {
     state = const AsyncValue.loading();
     try {
-      final data = await supabase
-          .from('coupons')
-          .select()
-          .eq('code', code.toUpperCase())
-          .eq('is_active', true)
-          .maybeSingle();
-      if (data == null) throw Exception('Coupon not found or inactive');
-      final coupon = CouponModel.fromMap(data);
+      final repo = ref.read(couponRepositoryProvider);
+      final coupon = await repo.findActiveCoupon(code);
+      if (coupon == null) throw Exception('Coupon not found or inactive');
       if (coupon.isExpired) throw Exception('Coupon has expired');
       if (coupon.isFull) throw Exception('Coupon usage limit reached');
       if (orderTotal < coupon.minOrderAmount) {
         throw Exception(
             'Minimum order Rs. ${coupon.minOrderAmount.toInt()} required');
       }
-      final used = await supabase
-          .from('coupon_usage')
-          .select('id')
-          .eq('coupon_id', coupon.id)
-          .eq('customer_id', customerId)
-          .maybeSingle();
-      if (used != null) throw Exception('You have already used this coupon');
+      final used = await repo.hasCustomerUsed(
+          couponId: coupon.id, customerId: customerId);
+      if (used) throw Exception('You have already used this coupon');
       state = AsyncValue.data(coupon);
       return coupon;
     } catch (e, st) {
@@ -53,46 +48,28 @@ class CouponValidation extends _$CouponValidation {
     required String customerId,
     required String orderId,
     required double discountApplied,
-  }) async {
-    await supabase.from('coupon_usage').insert({
-      'coupon_id': couponId,
-      'customer_id': customerId,
-      'order_id': orderId,
-      'discount_applied': discountApplied,
-    });
-    await supabase
-        .rpc('increment_coupon_uses', params: {'coupon_id': couponId});
-  }
+  }) =>
+      ref.read(couponRepositoryProvider).recordUsage(
+        couponId: couponId,
+        customerId: customerId,
+        discountPerOrder: {orderId: discountApplied},
+      );
 
   Future<void> recordUsageForOrders({
     required String couponId,
     required String customerId,
     required Map<String, double> discountPerOrder,
-  }) async {
-    await supabase.from('coupon_usage').insert([
-      for (final entry in discountPerOrder.entries)
-        {
-          'coupon_id': couponId,
-          'customer_id': customerId,
-          'order_id': entry.key,
-          'discount_applied': entry.value,
-        },
-    ]);
-    await supabase
-        .rpc('increment_coupon_uses', params: {'coupon_id': couponId});
-  }
+  }) =>
+      ref.read(couponRepositoryProvider).recordUsage(
+            couponId: couponId,
+            customerId: customerId,
+            discountPerOrder: discountPerOrder,
+          );
 }
 
 @Riverpod(keepAlive: true)
-Future<List<CouponModel>> allCoupons(Ref ref) async {
-  final data = await supabase
-      .from('coupons')
-      .select()
-      .order('created_at', ascending: false);
-  return (data as List)
-      .map((m) => CouponModel.fromMap(m as Map<String, dynamic>))
-      .toList();
-}
+Future<List<CouponModel>> allCoupons(Ref ref) =>
+    ref.watch(couponRepositoryProvider).allCoupons();
 
 @Riverpod(keepAlive: true)
 class CreateCoupon extends _$CreateCoupon {
@@ -111,17 +88,16 @@ class CreateCoupon extends _$CreateCoupon {
   }) async {
     state = const AsyncValue.loading();
     try {
-      await supabase.from('coupons').insert({
-        'code': code.toUpperCase(),
-        'description': description,
-        'discount_type': discountType,
-        'discount_value': discountValue,
-        'min_order_amount': minOrderAmount,
-        'max_discount': maxDiscount,
-        'max_uses': maxUses,
-        'valid_until': validUntil?.toIso8601String(),
-        'is_active': true,
-      });
+      await ref.read(couponRepositoryProvider).createCoupon(
+            code: code,
+            discountType: discountType,
+            discountValue: discountValue,
+            minOrderAmount: minOrderAmount,
+            maxDiscount: maxDiscount,
+            maxUses: maxUses,
+            validUntil: validUntil,
+            description: description,
+          );
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {
@@ -133,9 +109,7 @@ class CreateCoupon extends _$CreateCoupon {
   Future<bool> toggleActive(String couponId, bool newValue) async {
     state = const AsyncValue.loading();
     try {
-      await supabase
-          .from('coupons')
-          .update({'is_active': newValue}).eq('id', couponId);
+      await ref.read(couponRepositoryProvider).setActive(couponId, newValue);
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {

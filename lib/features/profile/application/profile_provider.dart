@@ -1,9 +1,12 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../../core/utils/image_upload.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
+import '../data/supabase/supabase_profile_repository.dart';
+import '../domain/repositories/profile_repository.dart';
 
 part 'profile_provider.g.dart';
+
+final profileRepositoryProvider =
+    Provider<ProfileRepository>((ref) => SupabaseProfileRepository());
 
 /// Saves the signed-in user's own name, phone and avatar.
 @Riverpod(keepAlive: true)
@@ -20,18 +23,11 @@ class ProfileUpdate extends _$ProfileUpdate {
   }) async {
     state = const AsyncValue.loading();
     try {
-      final updated = await supabase
-          .from('profiles')
-          .update({
-            'full_name': fullName,
-            'phone': phone,
-            'updated_at': DateTime.now().toIso8601String(),
-          })
-          .eq('id', userId)
-          .select('id');
-      if (updated.isEmpty) {
-        throw StateError('profile row not updated');
-      }
+      await ref.read(profileRepositoryProvider).updateProfile(
+            userId: userId,
+            fullName: fullName,
+            phone: phone,
+          );
       state = const AsyncValue.data(null);
     } catch (e, st) {
       AppLogger.warning(_tag, 'updateProfile failed: $e');
@@ -43,25 +39,14 @@ class ProfileUpdate extends _$ProfileUpdate {
   Future<String?> pickAndUploadAvatar(String userId) async {
     state = const AsyncValue.loading();
     try {
-      final url = await ImageUpload.pickCompressAndUpload(
-        supabase: supabase,
-        bucket: 'avatars',
-        path: '$userId/avatar.jpg',
-        maxDimension: 512,
-      );
+      final repository = ref.read(profileRepositoryProvider);
+      final url = await repository.pickAndUploadAvatar(userId);
       if (url == null) {
         state = const AsyncValue.data(null);
         return null;
       }
       final versioned = '$url?v=${DateTime.now().millisecondsSinceEpoch}';
-      final updated = await supabase
-          .from('profiles')
-          .update({'avatar_url': versioned})
-          .eq('id', userId)
-          .select('id');
-      if (updated.isEmpty) {
-        throw StateError('avatar_url not updated');
-      }
+      await repository.setAvatarUrl(userId, versioned);
       state = const AsyncValue.data(null);
       return versioned;
     } catch (e, st) {

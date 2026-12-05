@@ -7,7 +7,6 @@ import '../domain/models/category_model.dart';
 import '../domain/models/food_item_model.dart';
 import '../domain/models/restaurant_model.dart';
 import '../domain/repositories/restaurant_repository.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
 
 part 'restaurant_provider.g.dart';
 
@@ -122,19 +121,11 @@ final menuItemsProvider = StateNotifierProvider.autoDispose.family<
   );
 });
 
-final restaurantByIdProvider = FutureProvider.autoDispose
-    .family<RestaurantModel?, String>((ref, id) async {
-  final data =
-      await supabase.from('restaurants').select().eq('id', id).maybeSingle();
-  if (data == null) return null;
-  return RestaurantModel.fromMap(data);
+final restaurantByIdProvider =
+    FutureProvider.autoDispose.family<RestaurantModel?, String>((ref, id) {
+  return ref.watch(restaurantRepositoryProvider).getRestaurantById(id);
 });
 
-final bannersProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final data = await supabase
-      .from('banners')
-      .select()
-      .eq('is_active', true)
-      .order('sort_order', ascending: true);
-  return List<Map<String, dynamic>>.from(data as List);
+final bannersProvider = FutureProvider<List<Map<String, dynamic>>>((ref) {
+  return ref.watch(restaurantRepositoryProvider).getActiveBanners();
 });

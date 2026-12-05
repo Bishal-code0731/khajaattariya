@@ -1,10 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../domain/entities/delivery_info.dart';
 import '../../domain/repositories/rider_delivery_repository.dart';
 
 class SupabaseRiderDeliveryRepository implements RiderDeliveryRepository {
-  const SupabaseRiderDeliveryRepository(this._client);
+  SupabaseRiderDeliveryRepository([SupabaseClient? client])
+      : _client = client ?? supabase;
 
   final SupabaseClient _client;
 

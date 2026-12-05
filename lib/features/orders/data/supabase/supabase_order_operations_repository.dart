@@ -1,10 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../domain/entities/order_contacts.dart';
 import '../../domain/repositories/order_operations_repository.dart';
 
 class SupabaseOrderOperationsRepository implements OrderOperationsRepository {
-  const SupabaseOrderOperationsRepository(this._client);
+  SupabaseOrderOperationsRepository([SupabaseClient? client])
+      : _client = client ?? supabase;
 
   final SupabaseClient _client;
 

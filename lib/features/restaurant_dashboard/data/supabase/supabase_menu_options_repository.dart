@@ -1,10 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../../home/domain/models/menu_option.dart';
 import '../../domain/repositories/menu_options_repository.dart';
 
 class SupabaseMenuOptionsRepository implements MenuOptionsRepository {
-  const SupabaseMenuOptionsRepository(this._client);
+  SupabaseMenuOptionsRepository([SupabaseClient? client])
+      : _client = client ?? supabase;
 
   final SupabaseClient _client;
 

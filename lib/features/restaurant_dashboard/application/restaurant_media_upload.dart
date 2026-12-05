@@ -1,5 +1,10 @@
-import '../../../core/utils/image_upload.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/supabase/supabase_restaurant_media_repository.dart';
+import '../domain/repositories/restaurant_media_repository.dart';
+
+final restaurantMediaRepositoryProvider = Provider<RestaurantMediaRepository>(
+  (ref) => const SupabaseRestaurantMediaRepository(),
+);
 
 /// Storage paths in the `restaurant-media` bucket (JPG/PNG/WebP, 1 MB).
 class RestaurantMediaPaths {
@@ -13,10 +18,5 @@ class RestaurantMediaPaths {
 
 /// Picks, compresses and uploads a photo to `restaurant-media/[path]`.
 Future<String?> uploadRestaurantMedia(String path) {
-  return ImageUpload.pickCompressAndUpload(
-    supabase: supabase,
-    bucket: 'restaurant-media',
-    path: path,
-    maxDimension: 800,
-  );
+  return const SupabaseRestaurantMediaRepository().pickAndUpload(path);
 }

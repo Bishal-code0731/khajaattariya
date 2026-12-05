@@ -22,7 +22,6 @@ import 'firebase_options.dart';
 import 'shared/providers/theme_provider.dart';
 import 'shared/widgets/update_gate.dart';
 
-
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(

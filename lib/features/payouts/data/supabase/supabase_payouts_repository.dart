@@ -1,10 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../domain/payout_models.dart';
 import '../../domain/payouts_repository.dart';
 
 class SupabasePayoutsRepository implements PayoutsRepository {
-  const SupabasePayoutsRepository(this._client);
+  SupabasePayoutsRepository([SupabaseClient? client])
+      : _client = client ?? supabase;
 
   final SupabaseClient _client;
 

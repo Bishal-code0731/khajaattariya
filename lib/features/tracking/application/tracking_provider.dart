@@ -5,22 +5,19 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/l10n/s.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
+import '../data/supabase/supabase_tracking_repository.dart';
 import '../domain/models/delivery_position_model.dart';
+import '../domain/repositories/tracking_repository.dart';
 
 part 'tracking_provider.g.dart';
+
+final trackingRepositoryProvider =
+    Provider<TrackingRepository>((ref) => SupabaseTrackingRepository());
 
 /// Latest known rider position for one order.
 @riverpod
 Stream<DeliveryPositionModel?> orderPosition(Ref ref, String orderId) {
-  return supabase
-      .from('delivery_tracking')
-      .stream(primaryKey: ['id'])
-      .eq('order_id', orderId)
-      .order('recorded_at', ascending: false)
-      .limit(1)
-      .map((rows) =>
-          rows.isEmpty ? null : DeliveryPositionModel.fromMap(rows.first));
+  return ref.watch(trackingRepositoryProvider).watchLatestPosition(orderId);
 }
 
 const riderLocationMinGap = Duration(seconds: 20);
@@ -105,12 +102,12 @@ class RiderLocationBroadcaster extends _$RiderLocationBroadcaster {
     if (!shouldSendRiderLocation(_lastSent, now)) return;
     _lastSent = now;
     try {
-      await supabase.from('delivery_tracking').insert({
-        'order_id': orderId,
-        'rider_id': riderId,
-        'lat': position.latitude,
-        'lng': position.longitude,
-      });
+      await ref.read(trackingRepositoryProvider).sendRiderLocation(
+            orderId: orderId,
+            riderId: riderId,
+            lat: position.latitude,
+            lng: position.longitude,
+          );
     } catch (_) {}
   }
 }

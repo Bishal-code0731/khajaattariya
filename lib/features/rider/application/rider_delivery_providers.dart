@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/backend/supabase/supabase_client.dart';
 import '../../orders/application/order_provider.dart';
 import '../data/supabase/supabase_rider_delivery_repository.dart';
 import '../domain/entities/delivery_info.dart';
@@ -11,7 +10,7 @@ part 'rider_delivery_providers.g.dart';
 
 @riverpod
 RiderDeliveryRepository riderDeliveryRepository(Ref ref) =>
-    SupabaseRiderDeliveryRepository(supabase);
+    SupabaseRiderDeliveryRepository();
 
 @riverpod
 Future<Map<String, DeliveryInfo>> availableDeliveryInfo(Ref ref) async {

@@ -12,7 +12,6 @@ import '../../../core/l10n/s.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
 import '../../auth/application/auth_provider.dart';
 import '../data/supabase/supabase_push_token_repository.dart';
 import '../domain/push_token_repository.dart';
@@ -27,7 +26,7 @@ final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 @riverpod
 PushTokenRepository pushTokenRepository(Ref ref) =>
-    SupabasePushTokenRepository(supabase);
+    SupabasePushTokenRepository();
 
 bool get _pushSupported =>
     kIsWeb ||

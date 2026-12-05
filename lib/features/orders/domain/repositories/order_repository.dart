@@ -17,4 +17,26 @@ abstract class OrderRepository {
 
   /// Orders by id, e.g.
   Future<List<OrderModel>> getOrdersByIds(List<String> orderIds);
+
+  Stream<List<OrderModel>> watchRestaurantOrders(String restaurantId);
+
+  /// Ready orders with no rider yet.
+  Stream<List<OrderModel>> watchAvailableOrders();
+
+  Stream<OrderModel?> watchRiderActiveOrder(String riderId);
+
+  Future<List<OrderModel>> getRiderOrdersSince(String riderId, DateTime since);
+
+  Stream<List<OrderModel>> watchCustomerOrders(String customerId);
+
+  Stream<OrderModel?> watchOrder(String orderId);
+
+  Future<bool> hasRating(String orderId);
+
+  Future<void> updateStatus(String orderId, OrderStatus newStatus);
+
+  /// Throws if another rider already took the order.
+  Future<void> assignRider(String orderId, String riderId);
+
+  Future<void> releaseDelivery(String orderId);
 }

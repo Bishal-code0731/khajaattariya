@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
 import '../../payments/application/coupon_provider.dart';
 import '../../payments/application/payment_provider.dart';
 import '../../payments/application/refund_provider.dart';
@@ -7,6 +6,7 @@ import '../../rider/application/rider_provider.dart';
 import '../../support/application/support_provider.dart';
 import '../../support/domain/models/ticket_model.dart';
 import '../domain/admin_models.dart';
+import '../domain/repositories/admin_repository.dart';
 import 'admin_providers.dart';
 import 'admin_queries.dart';
 
@@ -18,26 +18,28 @@ class AdminActions {
   AdminActions(this._ref);
   final Ref _ref;
 
+  AdminRepository get _repo => _ref.read(adminRepositoryProvider);
+
   String get _adminId {
-    final id = supabase.auth.currentUser?.id;
+    final id = _repo.currentUserId;
     if (id == null) throw StateError('Not signed in');
     return id;
   }
 
   Future<void> _audit(String action, String table, String targetId,
       [Map<String, dynamic>? data]) async {
-    await supabase.from('audit_logs').insert({
-      'actor_id': _adminId,
-      'action': action,
-      'target_table': table,
-      'target_id': targetId,
-      'new_data': data,
-    });
+    await _repo.insertAuditLog(
+      actorId: _adminId,
+      action: action,
+      targetTable: table,
+      targetId: targetId,
+      data: data,
+    );
     _ref.invalidate(adminAuditProvider);
   }
 
-  void _ensure(List<dynamic> updated) {
-    if (updated.isEmpty) throw const AdminUpdateRejected();
+  void _ensure(bool updated) {
+    if (!updated) throw const AdminUpdateRejected();
   }
 
   Future<void> _delegate(Future<bool> Function() call,
@@ -48,12 +50,7 @@ class AdminActions {
 
   Future<void> setUserActive(String userId, bool active) async {
     if (userId == _adminId) throw const AdminUpdateRejected();
-    final updated = await supabase
-        .from('profiles')
-        .update({'is_active': active})
-        .eq('id', userId)
-        .select('id');
-    _ensure(updated);
+    _ensure(await _repo.setUserActive(userId, active));
     await _audit(active ? 'unban_user' : 'ban_user', 'profiles', userId,
         {'is_active': active});
     _ref.invalidate(adminUsersProvider);
@@ -73,24 +70,14 @@ class AdminActions {
   }
 
   Future<void> setRestaurantActive(String id, bool active) async {
-    final updated = await supabase
-        .from('restaurants')
-        .update({'is_active': active})
-        .eq('id', id)
-        .select('id');
-    _ensure(updated);
+    _ensure(await _repo.setRestaurantActive(id, active));
     await _audit(active ? 'activate_restaurant' : 'deactivate_restaurant',
         'restaurants', id, {'is_active': active});
     _afterRestaurantChange();
   }
 
   Future<void> setRestaurantFeatured(String id, bool featured) async {
-    final updated = await supabase
-        .from('restaurants')
-        .update({'is_featured': featured})
-        .eq('id', id)
-        .select('id');
-    _ensure(updated);
+    _ensure(await _repo.setRestaurantFeatured(id, featured));
     await _audit(featured ? 'feature_restaurant' : 'unfeature_restaurant',
         'restaurants', id, {'is_featured': featured});
     _afterRestaurantChange();
@@ -124,20 +111,11 @@ class AdminActions {
   Future<void> saveCoupon(CouponDraft draft, {String? couponId}) async {
     final row = draft.toRow();
     if (couponId == null) {
-      final created = await supabase
-          .from('coupons')
-          .insert({...row, 'is_active': true})
-          .select('id')
-          .single();
-      await _audit('create_coupon', 'coupons', created['id'] as String,
-          {'code': row['code']});
+      final createdId = await _repo.createCoupon(draft);
+      await _audit(
+          'create_coupon', 'coupons', createdId, {'code': row['code']});
     } else {
-      final updated = await supabase
-          .from('coupons')
-          .update(row)
-          .eq('id', couponId)
-          .select('id');
-      _ensure(updated);
+      _ensure(await _repo.updateCoupon(couponId, draft));
       await _audit('update_coupon', 'coupons', couponId, {'code': row['code']});
     }
     _ref.invalidate(adminCouponsProvider);
@@ -145,12 +123,7 @@ class AdminActions {
   }
 
   Future<void> setCouponActive(String couponId, bool active) async {
-    final updated = await supabase
-        .from('coupons')
-        .update({'is_active': active})
-        .eq('id', couponId)
-        .select('id');
-    _ensure(updated);
+    _ensure(await _repo.setCouponActive(couponId, active));
     await _audit(active ? 'enable_coupon' : 'disable_coupon', 'coupons',
         couponId, {'is_active': active});
     _ref.invalidate(adminCouponsProvider);
@@ -159,12 +132,12 @@ class AdminActions {
 
   Future<void> replyToTicket(TicketModel ticket, String message,
       {bool internal = false}) async {
-    await supabase.from('support_replies').insert({
-      'ticket_id': ticket.id,
-      'actor_id': _adminId,
-      'message': message,
-      'is_internal': internal,
-    });
+    await _repo.insertTicketReply(
+      ticketId: ticket.id,
+      actorId: _adminId,
+      message: message,
+      internal: internal,
+    );
     await _audit(
         'reply_ticket', 'support_tickets', ticket.id, {'internal': internal});
     if (!internal && ticket.status == TicketStatus.open) {
@@ -187,13 +160,7 @@ class AdminActions {
       {required bool approve, double? amount}) async {
     final status = approve ? 'approved' : 'rejected';
     if (approve && amount != null) {
-      final updated = await supabase
-          .from('refunds')
-          .update({'amount': amount})
-          .eq('id', refundId)
-          .eq('status', 'pending')
-          .select('id');
-      _ensure(updated);
+      _ensure(await _repo.setPendingRefundAmount(refundId, amount));
     }
     final n = _ref.read(refundNotifierProvider.notifier);
     await _delegate(
@@ -218,17 +185,8 @@ class AdminActions {
 
   Future<void> decideSettlement(String entryId, {required bool confirm}) async {
     final status = confirm ? 'confirmed' : 'rejected';
-    final updated = await supabase
-        .from('rider_cash_ledger')
-        .update({
-          'status': status,
-          'confirmed_by': _adminId,
-          'confirmed_at': DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq('id', entryId)
-        .eq('status', 'pending')
-        .select('id');
-    _ensure(updated);
+    _ensure(await _repo.decidePendingSettlement(entryId,
+        status: status, adminId: _adminId));
     await _audit(confirm ? 'confirm_settlement' : 'reject_settlement',
         'rider_cash_ledger', entryId, {'status': status});
     _ref.invalidate(adminSettlementsProvider);

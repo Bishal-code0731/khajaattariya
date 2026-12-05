@@ -1,7 +1,7 @@
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'app_logger.dart';
+import '../../utils/app_logger.dart';
 
 /// Shared pick → compress → upload flow for any Supabase Storage bucket.
 class ImageUpload {

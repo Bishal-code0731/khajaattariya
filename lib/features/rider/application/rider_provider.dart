@@ -1,21 +1,18 @@
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
+import '../data/supabase/supabase_rider_repository.dart';
 import '../domain/models/rider_model.dart';
 import '../domain/models/rider_earning_model.dart';
+import '../domain/repositories/rider_repository.dart';
 
 part 'rider_provider.g.dart';
 
+final riderRepositoryProvider =
+    Provider<RiderRepository>((ref) => const SupabaseRiderRepository());
+
 @Riverpod(keepAlive: true)
-Future<RiderModel?> riderProfile(Ref ref, String riderId) async {
-  final data = await supabase
-      .from('riders')
-      .select('*, profiles(full_name, phone)')
-      .eq('id', riderId)
-      .maybeSingle();
-  if (data == null) return null;
-  return RiderModel.fromMap(data);
-}
+Future<RiderModel?> riderProfile(Ref ref, String riderId) =>
+    ref.watch(riderRepositoryProvider).fetchProfile(riderId);
 
 @Riverpod(keepAlive: true)
 class RiderOnlineNotifier extends _$RiderOnlineNotifier {
@@ -24,12 +21,9 @@ class RiderOnlineNotifier extends _$RiderOnlineNotifier {
 
   Future<void> loadStatus(String riderId) async {
     try {
-      final data = await supabase
-          .from('riders')
-          .select('is_online')
-          .eq('id', riderId)
-          .maybeSingle();
-      state = AsyncValue.data(data?['is_online'] as bool? ?? false);
+      final isOnline =
+          await ref.read(riderRepositoryProvider).fetchOnlineStatus(riderId);
+      state = AsyncValue.data(isOnline);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
@@ -42,14 +36,7 @@ class RiderOnlineNotifier extends _$RiderOnlineNotifier {
     state = const AsyncValue<bool>.loading()
         .copyWithPrevious(AsyncValue.data(current));
     try {
-      final updated = await supabase
-          .from('riders')
-          .update({'is_online': !current})
-          .eq('id', riderId)
-          .select('id');
-      if (updated.isEmpty) {
-        throw Exception('Could not update your status. Please try again.');
-      }
+      await ref.read(riderRepositoryProvider).setOnline(riderId, !current);
       state = AsyncValue.data(!current);
       return null;
     } catch (e) {
@@ -60,41 +47,16 @@ class RiderOnlineNotifier extends _$RiderOnlineNotifier {
 }
 
 @Riverpod(keepAlive: true)
-Future<List<RiderEarningModel>> riderEarnings(Ref ref, String riderId) async {
-  final data = await supabase
-      .from('rider_earnings')
-      .select()
-      .eq('rider_id', riderId)
-      .order('created_at', ascending: false);
-  return (data as List)
-      .map((m) => RiderEarningModel.fromMap(m as Map<String, dynamic>))
-      .toList();
-}
+Future<List<RiderEarningModel>> riderEarnings(Ref ref, String riderId) =>
+    ref.watch(riderRepositoryProvider).fetchEarnings(riderId);
 
 @Riverpod(keepAlive: true)
-Future<Map<String, double>> riderEarningsSummary(
-    Ref ref, String riderId) async {
-  final data = await supabase
-      .from('riders')
-      .select('total_deliveries, total_earnings')
-      .eq('id', riderId)
-      .maybeSingle();
-  return {
-    'total_deliveries': (data?['total_deliveries'] as num?)?.toDouble() ?? 0,
-    'total_earnings': (data?['total_earnings'] as num?)?.toDouble() ?? 0,
-  };
-}
+Future<Map<String, double>> riderEarningsSummary(Ref ref, String riderId) =>
+    ref.watch(riderRepositoryProvider).fetchEarningsSummary(riderId);
 
 @Riverpod(keepAlive: true)
-Future<List<RiderModel>> allRiders(Ref ref) async {
-  final data = await supabase
-      .from('riders')
-      .select('*, profiles(full_name, phone)')
-      .order('created_at', ascending: false);
-  return (data as List)
-      .map((m) => RiderModel.fromMap(m as Map<String, dynamic>))
-      .toList();
-}
+Future<List<RiderModel>> allRiders(Ref ref) =>
+    ref.watch(riderRepositoryProvider).fetchAllRiders();
 
 @Riverpod(keepAlive: true)
 class RiderApprovalNotifier extends _$RiderApprovalNotifier {
@@ -104,14 +66,7 @@ class RiderApprovalNotifier extends _$RiderApprovalNotifier {
   Future<bool> approveRider(String riderId) async {
     state = const AsyncValue.loading();
     try {
-      final updated = await supabase
-          .from('riders')
-          .update({'is_approved': true, 'approval_note': null})
-          .eq('id', riderId)
-          .select('id');
-      if (updated.isEmpty) {
-        throw Exception('Could not approve rider. Please try again.');
-      }
+      await ref.read(riderRepositoryProvider).approve(riderId);
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {
@@ -123,14 +78,7 @@ class RiderApprovalNotifier extends _$RiderApprovalNotifier {
   Future<bool> rejectRider(String riderId, String note) async {
     state = const AsyncValue.loading();
     try {
-      final updated = await supabase
-          .from('riders')
-          .update({'is_approved': false, 'approval_note': note})
-          .eq('id', riderId)
-          .select('id');
-      if (updated.isEmpty) {
-        throw Exception('Could not reject rider. Please try again.');
-      }
+      await ref.read(riderRepositoryProvider).reject(riderId, note);
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {
@@ -152,13 +100,11 @@ class RiderRegistration extends _$RiderRegistration {
   }) async {
     state = const AsyncValue.loading();
     try {
-      await supabase.from('riders').upsert({
-        'id': riderId,
-        'vehicle_type': vehicleType,
-        'vehicle_number': vehicleNumber,
-        'is_online': false,
-        'is_approved': false,
-      });
+      await ref.read(riderRepositoryProvider).register(
+            riderId: riderId,
+            vehicleType: vehicleType,
+            vehicleNumber: vehicleNumber,
+          );
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {

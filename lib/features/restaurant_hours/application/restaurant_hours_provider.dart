@@ -1,19 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
+import '../data/supabase/supabase_restaurant_hours_repository.dart';
 import '../domain/models/restaurant_hours_model.dart';
+import '../domain/repositories/restaurant_hours_repository.dart';
 
 part 'restaurant_hours_provider.g.dart';
 
+final restaurantHoursRepositoryProvider = Provider<RestaurantHoursRepository>(
+    (ref) => SupabaseRestaurantHoursRepository());
+
 @Riverpod(keepAlive: true)
 Future<List<RestaurantHoursModel>> restaurantHours(
-    Ref ref, String restaurantId) async {
-  final data = await supabase
-      .from('restaurant_hours')
-      .select()
-      .eq('restaurant_id', restaurantId)
-      .order('weekday', ascending: true);
-  return (data as List).map((m) => RestaurantHoursModel.fromMap(m)).toList();
+    Ref ref, String restaurantId) {
+  return ref.watch(restaurantHoursRepositoryProvider).fetchHours(restaurantId);
 }
 
 @Riverpod(keepAlive: true)
@@ -24,19 +23,9 @@ class RestaurantHoursNotifier extends _$RestaurantHoursNotifier {
   Future<bool> saveHours(List<RestaurantHoursModel> hours) async {
     state = const AsyncValue.loading();
     try {
-      await supabase.from('restaurant_hours').upsert(
-        [
-          for (final h in hours)
-            {
-              'restaurant_id': restaurantId,
-              'weekday': h.weekday,
-              'is_open': h.isOpen,
-              'open_time': h.isOpen ? h.openTime : null,
-              'close_time': h.isOpen ? h.closeTime : null,
-            },
-        ],
-        onConflict: 'restaurant_id,weekday',
-      );
+      await ref
+          .read(restaurantHoursRepositoryProvider)
+          .saveHours(restaurantId, hours);
       ref.invalidate(restaurantHoursProvider(restaurantId));
       state = const AsyncValue.data(null);
       return true;
@@ -48,22 +37,5 @@ class RestaurantHoursNotifier extends _$RestaurantHoursNotifier {
 }
 
 /// Initializes 7 default rows if none exist
-Future<void> initRestaurantHours(String restaurantId) async {
-  final existing = await supabase
-      .from('restaurant_hours')
-      .select('id')
-      .eq('restaurant_id', restaurantId);
-  if ((existing as List).isNotEmpty) return;
-
-  final rows = List.generate(
-    7,
-    (i) => {
-      'restaurant_id': restaurantId,
-      'weekday': i + 1,
-      'is_open': true,
-      'open_time': '09:00',
-      'close_time': '22:00',
-    },
-  );
-  await supabase.from('restaurant_hours').insert(rows);
-}
+Future<void> initRestaurantHours(String restaurantId) =>
+    SupabaseRestaurantHoursRepository().initDefaultHours(restaurantId);

@@ -2,78 +2,40 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/network/connectivity_provider.dart';
 import '../../../core/network/retry_queue.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
+import '../data/supabase/supabase_favorites_repository.dart';
 import '../domain/models/favorite_model.dart';
+import '../domain/repositories/favorites_repository.dart';
 
 part 'favorites_provider.g.dart';
 
 const favoriteToggleRequestType = 'favorite_toggle';
 
-Future<void> performFavoriteToggle(Map<String, dynamic> payload) async {
-  final userId = payload['userId'] as String;
-  final restaurantId = payload['restaurantId'] as String;
+final favoritesRepositoryProvider =
+    Provider<FavoritesRepository>((ref) => SupabaseFavoritesRepository());
 
-  final existing = await supabase
-      .from('favorites')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('restaurant_id', restaurantId)
-      .maybeSingle();
-
-  if (existing != null) {
-    await supabase
-        .from('favorites')
-        .delete()
-        .eq('id', existing['id'] as String);
-  } else {
-    await supabase.from('favorites').insert({
-      'user_id': userId,
-      'restaurant_id': restaurantId,
-    });
-  }
+Future<void> performFavoriteToggle(
+  Map<String, dynamic> payload, {
+  FavoritesRepository? repository,
+}) {
+  return (repository ?? SupabaseFavoritesRepository()).toggleFavorite(
+    userId: payload['userId'] as String,
+    restaurantId: payload['restaurantId'] as String,
+  );
 }
 
 @riverpod
 Stream<List<FavoriteModel>> favorites(Ref ref, String userId) {
-  return supabase
-      .from('favorites')
-      .stream(primaryKey: ['id'])
-      .eq('user_id', userId)
-      .order('created_at', ascending: false)
-      .asyncMap((data) async {
-        if (data.isEmpty) return const <FavoriteModel>[];
-
-        final restaurantIds =
-            data.map((m) => m['restaurant_id'] as String).toSet().toList();
-        final restaurantRows = await supabase
-            .from('restaurants')
-            .select(
-                'id, name, image_url, cuisine_type, rating, delivery_time_min')
-            .inFilter('id', restaurantIds);
-        final restaurantById = {
-          for (final r in restaurantRows) r['id'] as String: r,
-        };
-
-        return data
-            .map((map) => FavoriteModel.fromMap({
-                  ...map,
-                  'restaurants': restaurantById[map['restaurant_id']] ?? {},
-                }))
-            .toList();
-      });
+  return ref.watch(favoritesRepositoryProvider).watchFavorites(userId);
 }
 
 // Whether a specific restaurant is favorited
 @riverpod
 Future<bool> isFavorite(
     Ref ref, ({String userId, String restaurantId}) args) async {
-  final data = await supabase
-      .from('favorites')
-      .select('id')
-      .eq('user_id', args.userId)
-      .eq('restaurant_id', args.restaurantId)
-      .maybeSingle();
-  return data != null;
+  return ref.watch(favoritesRepositoryProvider).isFavorite(
+        userId: args.userId,
+        restaurantId: args.restaurantId,
+      );
 }
 
 @riverpod
@@ -100,7 +62,10 @@ class FavoriteToggle extends _$FavoriteToggle {
 
     state = const AsyncValue.loading();
     try {
-      await performFavoriteToggle(payload);
+      await performFavoriteToggle(
+        payload,
+        repository: ref.read(favoritesRepositoryProvider),
+      );
       ref.invalidate(
           isFavoriteProvider((userId: userId, restaurantId: restaurantId)));
       ref.invalidate(favoritesProvider(userId));

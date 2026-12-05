@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/backend/supabase/supabase_client.dart';
 import '../data/supabase/supabase_rider_cash_repository.dart';
 import '../domain/entities/cash_entry.dart';
 import '../domain/repositories/rider_cash_repository.dart';
@@ -11,7 +10,7 @@ part 'rider_cash_providers.g.dart';
 /// Binds the cash ledger interface to its Supabase implementation.
 @riverpod
 RiderCashRepository riderCashRepository(Ref ref) =>
-    SupabaseRiderCashRepository(supabase);
+    SupabaseRiderCashRepository();
 
 /// Confirmed cash the rider holds right now.
 @riverpod

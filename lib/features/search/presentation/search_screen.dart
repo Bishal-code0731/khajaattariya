@@ -7,7 +7,6 @@ import '../../../core/router/navigation_extensions.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/backend/supabase/supabase_client.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/empty_state_view.dart';
@@ -18,13 +17,17 @@ import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/shimmer_loader.dart';
 import '../../cart/application/cart_notifier.dart';
 import '../../cart/presentation/widgets/view_cart_bar.dart';
-import '../../home/data/supabase/restaurant_repository_impl.dart';
 import '../../home/domain/models/food_item_model.dart';
 import '../../home/domain/models/restaurant_model.dart';
+import '../data/supabase/supabase_search_repository.dart';
+import '../domain/repositories/search_repository.dart';
 import 'widgets/search_result_tiles.dart';
 import '../../cart/presentation/widgets/item_options_sheet.dart';
 
 part 'search_screen.g.dart';
+
+final searchRepositoryProvider =
+    Provider<SearchRepository>((ref) => SupabaseSearchRepository());
 
 class SearchResults {
   final List<RestaurantModel> restaurants;
@@ -62,32 +65,19 @@ class Search extends _$Search {
 
     state = const AsyncValue.loading();
     try {
+      final repository = ref.read(searchRepositoryProvider);
       final results = await Future.wait([
-        supabase
-            .from('restaurants')
-            .select()
-            .eq('is_active', true)
-            .ilike('name', '%$trimmed%')
-            .order('rating', ascending: false)
-            .limit(10),
-        supabase
-            .from('menu_items')
-            .select(menuItemSelect)
-            .eq('is_available', true)
-            .ilike('name', '%$trimmed%')
-            .limit(15),
+        repository.searchRestaurants(trimmed),
+        repository.searchFoodItems(trimmed),
       ]);
 
       if (requestId != _requestId) return;
 
-      final restaurants =
-          (results[0] as List).map((m) => RestaurantModel.fromMap(m)).toList();
-
-      final foodItems =
-          (results[1] as List).map((m) => FoodItemModel.fromMap(m)).toList();
-
       state = AsyncValue.data(
-        SearchResults(restaurants: restaurants, foodItems: foodItems),
+        SearchResults(
+          restaurants: results[0] as List<RestaurantModel>,
+          foodItems: results[1] as List<FoodItemModel>,
+        ),
       );
     } catch (e) {
       if (requestId != _requestId) return;

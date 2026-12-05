@@ -1,9 +1,11 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../domain/push_token_repository.dart';
 
 class SupabasePushTokenRepository implements PushTokenRepository {
-  const SupabasePushTokenRepository(this._client);
+  SupabasePushTokenRepository([SupabaseClient? client])
+      : _client = client ?? supabase;
 
   final SupabaseClient _client;
 
