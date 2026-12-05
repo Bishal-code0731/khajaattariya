@@ -56,6 +56,7 @@ dependencies:
   # ── Live rider tracking ───────────────────────────────────
   flutter_map: ^7.0.2           # OpenStreetMap tiles — free, no API key
   latlong2: ^0.9.1
+  http: ^1.6.0                  # Place search on the map pin screen
   geolocator: ^13.0.1           # Device location for riders
   flutter_secure_storage: ^10.3.4
   firebase_crashlytics: ^4.3.10

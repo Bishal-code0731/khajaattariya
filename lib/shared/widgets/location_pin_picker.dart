@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/l10n/s.dart';
+import '../../core/network/place_search.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../providers/place_search_provider.dart';
 import 'app_button.dart';
 import 'app_card.dart';
 import 'app_snackbar.dart';
+import 'app_text_field.dart';
 
 const attariyaCenter = LatLng(28.7500, 80.5900);
 const _tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -21,19 +25,57 @@ Future<LatLng?> showLocationPinPicker(BuildContext context,
       builder: (_) => LocationPinPickerScreen(initial: initial),
     ));
 
-class LocationPinPickerScreen extends StatefulWidget {
+class LocationPinPickerScreen extends ConsumerStatefulWidget {
   const LocationPinPickerScreen({super.key, this.initial});
 
   final LatLng? initial;
 
   @override
-  State<LocationPinPickerScreen> createState() =>
+  ConsumerState<LocationPinPickerScreen> createState() =>
       _LocationPinPickerScreenState();
 }
 
-class _LocationPinPickerScreenState extends State<LocationPinPickerScreen> {
+class _LocationPinPickerScreenState
+    extends ConsumerState<LocationPinPickerScreen> {
   final _map = MapController();
+  final _searchCtrl = TextEditingController();
   bool _locating = false;
+  bool _searching = false;
+  List<PlaceResult>? _results;
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search() async {
+    final query = _searchCtrl.text.trim();
+    if (query.length < 2 || _searching) return;
+    FocusScope.of(context).unfocus();
+    final failed = context.s.common.placeSearchFailed;
+    final language = Localizations.localeOf(context).languageCode;
+    setState(() => _searching = true);
+    try {
+      final results =
+          await ref.read(placeSearchProvider).search(query, language: language);
+      if (mounted) setState(() => _results = results);
+    } catch (_) {
+      if (mounted) AppSnackbar.warning(context, failed);
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  void _clearSearch() {
+    _searchCtrl.clear();
+    setState(() => _results = null);
+  }
+
+  void _goTo(PlaceResult place) {
+    _map.move(place.point, 17);
+    setState(() => _results = null);
+  }
 
   Future<void> _useMyLocation() async {
     if (_locating) return;
@@ -81,11 +123,6 @@ class _LocationPinPickerScreenState extends State<LocationPinPickerScreen> {
             children: [
               TileLayer(
                   urlTemplate: _tileUrl, userAgentPackageName: _userAgent),
-              SimpleAttributionWidget(
-                source: Text(context.s.orders.mapAttribution),
-                alignment: Alignment.topLeft,
-                backgroundColor: p.surface,
-              ),
             ],
           ),
           IgnorePointer(
@@ -126,6 +163,10 @@ class _LocationPinPickerScreenState extends State<LocationPinPickerScreen> {
                           onPressed: () =>
                               Navigator.of(context).pop(_map.camera.center),
                         ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(context.s.orders.mapAttribution,
+                            textAlign: TextAlign.center,
+                            style: context.text.caption),
                       ],
                     ),
                   ),
@@ -133,6 +174,115 @@ class _LocationPinPickerScreenState extends State<LocationPinPickerScreen> {
               ),
             ),
           ),
+          Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: _SearchPanel(
+                  controller: _searchCtrl,
+                  searching: _searching,
+                  results: _results,
+                  onSearch: _search,
+                  onClear: _clearSearch,
+                  onEdited: () {
+                    if (_results != null) setState(() => _results = null);
+                  },
+                  onPick: _goTo,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchPanel extends StatelessWidget {
+  const _SearchPanel({
+    required this.controller,
+    required this.searching,
+    required this.results,
+    required this.onSearch,
+    required this.onClear,
+    required this.onPick,
+    required this.onEdited,
+  });
+
+  final TextEditingController controller;
+  final bool searching;
+  final List<PlaceResult>? results;
+  final VoidCallback onSearch;
+  final VoidCallback onClear;
+  final ValueChanged<PlaceResult> onPick;
+  final VoidCallback onEdited;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.s.common;
+    final p = context.palette;
+    final found = results;
+    return AppCard(
+      elevated: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppTextField(
+            label: c.searchPlace,
+            hint: c.searchPlaceHint,
+            controller: controller,
+            prefixIcon: Icons.search_rounded,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => onSearch(),
+            onChanged: (_) => onEdited(),
+            suffix: searching
+                ? const Padding(
+                    padding: EdgeInsets.all(AppSpacing.md),
+                    child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                : IconButton(
+                    tooltip: found == null ? c.searchPlace : c.clearSearch,
+                    icon: Icon(found == null
+                        ? Icons.arrow_forward_rounded
+                        : Icons.close_rounded),
+                    onPressed: found == null ? onSearch : onClear,
+                  ),
+          ),
+          if (found != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            if (found.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Text(c.noPlacesFound, style: context.text.caption),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  itemCount: found.length,
+                  separatorBuilder: (_, __) =>
+                      Divider(height: 1, color: p.border),
+                  itemBuilder: (context, i) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.place_outlined, color: p.brand),
+                    title: Text(found[i].name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.body),
+                    onTap: () => onPick(found[i]),
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

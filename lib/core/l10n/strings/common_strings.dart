@@ -172,6 +172,16 @@ class CommonStrings extends LocalizedStrings {
   String get useMyLocation =>
       t('Use my location', 'मेरो लोकेसन प्रयोग गर्नुहोस्');
   String get confirmMapPin => t('Use this spot', 'यही ठाउँ राख्नुहोस्');
+  String get searchPlace => t('Search a place', 'ठाउँ खोज्नुहोस्');
+  String get searchPlaceHint =>
+      t('Shop, school, tole or landmark', 'पसल, स्कूल, टोल वा चिनिने ठाउँ');
+  String get clearSearch => t('Clear search', 'खोज हटाउनुहोस्');
+  String get noPlacesFound => t(
+      'No places found. Try another name or move the map.',
+      'कुनै ठाउँ भेटिएन। अर्को नाम खोज्नुहोस् वा नक्सा सार्नुहोस्।');
+  String get placeSearchFailed => t(
+      "Search isn't working right now. Move the map instead.",
+      'अहिले खोज चलेन। नक्सा आफैं सार्नुहोस्।');
   String get locationUnavailable => t(
       'Turn on location and allow access, or move the map yourself.',
       'लोकेसन खोलेर अनुमति दिनुहोस्, वा नक्सा आफैं सार्नुहोस्।');
