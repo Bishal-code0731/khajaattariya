@@ -31,12 +31,14 @@ class OrderRepositoryImpl implements OrderRepository {
             })
         .toList();
 
-    final rows = await supabase.rpc('place_orders', params: {
+    final pinned = deliveryLat != null && deliveryLng != null;
+    final rows = await supabase
+        .rpc(pinned ? 'place_orders_with_pin' : 'place_orders', params: {
       'p_customer_id': customerId,
       'p_delivery_address': deliveryAddress,
       'p_notes': notes,
       'p_groups': groupsPayload,
-      if (deliveryLat != null && deliveryLng != null) ...{
+      if (pinned) ...{
         'p_delivery_lat': deliveryLat,
         'p_delivery_lng': deliveryLng,
       },

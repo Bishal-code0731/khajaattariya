@@ -238,15 +238,8 @@ class OrderStatusNotifier extends _$OrderStatusNotifier {
   Future<bool> releaseDelivery(String orderId) async {
     state = const AsyncValue.loading();
     try {
-      final updated = await supabase
-          .from('orders')
-          .update({'rider_id': null, 'status': 'ready'})
-          .eq('id', orderId)
-          .eq('status', 'assigned')
-          .select('id');
-      if (updated.isEmpty) {
-        throw Exception('This delivery can no longer be given back.');
-      }
+      await supabase
+          .rpc('rider_release_delivery', params: {'p_order_id': orderId});
       state = const AsyncValue.data(null);
       return true;
     } catch (e) {
