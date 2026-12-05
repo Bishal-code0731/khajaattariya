@@ -11,6 +11,7 @@ class RouteNames {
   static const String cart = '/cart';
   static const String orders = '/orders';
   static const String orderDetail = '/order-detail';
+  static const String receipt = '/receipt';
   static const String payment = '/payment';
   static const String profile = '/profile';
   static const String search = '/search';

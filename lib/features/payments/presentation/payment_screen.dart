@@ -23,6 +23,7 @@ import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/shimmer_loader.dart';
 import '../../orders/application/order_provider.dart';
 import '../../orders/domain/models/order_model.dart';
+import '../../orders/presentation/order_receipt_screen.dart';
 import '../application/payment_provider.dart';
 import 'widgets/khalti_waiting_card.dart';
 import 'widgets/payment_method_card.dart';
@@ -108,9 +109,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     if (!ok) return _showError();
     ref.invalidate(customerPaymentsProvider(userId));
     ref.read(paymentNotifierProvider.notifier).reset();
-    final message = context.s.orders.cashSuccess;
-    context.go(RouteNames.orders);
-    AppSnackbar.success(context, message);
+    context.go(receiptLocation(widget.orderIds));
   }
 
   Future<void> _payKhalti(String userId) async {
@@ -146,11 +145,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         final userId = ref.read(authStateProvider).valueOrNull?.id;
         if (userId != null) ref.invalidate(customerPaymentsProvider(userId));
         ref.read(paymentNotifierProvider.notifier).reset();
-        final ids = widget.orderIds;
-        context.go(ids.length == 1
-            ? '${RouteNames.orderDetail}/${ids.first}'
-            : RouteNames.orders);
-        AppSnackbar.success(context, o.khaltiReceived);
+        context.go(receiptLocation(widget.orderIds));
       case KhaltiCheckResult.pending:
         AppSnackbar.warning(context, o.khaltiStillPending);
       case KhaltiCheckResult.failed:

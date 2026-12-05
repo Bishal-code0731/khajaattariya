@@ -277,4 +277,27 @@ class OrderStrings extends LocalizedStrings {
       t('This order was cancelled.', 'यो अर्डर रद्द भयो।');
   String get mapAttribution =>
       t('OpenStreetMap contributors', 'OpenStreetMap योगदानकर्ताहरू');
+
+  String get receiptPlaced => t('Order placed', 'अर्डर भयो');
+  String get receiptPaid => t('Payment received', 'भुक्तानी प्राप्त भयो');
+  String receiptCashNote(String total) => t(
+      'Pay $total in cash when your food arrives.',
+      'खाना आइपुग्दा $total नगद तिर्नुहोस्।');
+  String get receiptPaidNote =>
+      t('Paid with Khalti. Thank you!', 'खल्तीबाट तिरियो। धन्यवाद!');
+  String get receiptHeading => t('Receipt', 'रसिद');
+  String get receiptPaymentCash => t('Cash on delivery', 'डेलिभरीमा नगद');
+  String get receiptPaymentKhalti => t('Khalti (paid)', 'खल्ती (तिरिएको)');
+  String get receiptShare => t('Share receipt', 'रसिद सेयर गर्नुहोस्');
+  String get receiptShareText =>
+      t('My Khaja Attariya receipt', 'मेरो Khaja Attariya रसिद');
+  String get receiptShareFailed => t('Could not share the receipt. Try again.',
+      'रसिद सेयर हुन सकेन। फेरि प्रयास गर्नुहोस्।');
+  String get receiptNoScreenshots => t(
+      'Screenshots are off on this screen. Use Share to save or send your receipt.',
+      'यो स्क्रिनमा स्क्रिनसट बन्द छ। रसिद राख्न वा पठाउन सेयर प्रयोग गर्नुहोस्।');
+  String get receiptTrack => t('Track order', 'अर्डर हेर्नुहोस्');
+  String get receiptMyOrders => t('My orders', 'मेरा अर्डरहरू');
+  String get receiptDone => t('Done', 'सकियो');
+  String get receiptSubtotal => t('Items', 'सामान');
 }

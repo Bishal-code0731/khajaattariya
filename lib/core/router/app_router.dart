@@ -16,6 +16,7 @@ import '../../features/restaurant/presentation/restaurant_detail_screen.dart';
 import '../../features/cart/presentation/cart_screen.dart';
 import '../../features/orders/presentation/orders_screen.dart';
 import '../../features/orders/presentation/order_detail_screen.dart';
+import '../../features/orders/presentation/order_receipt_screen.dart';
 import '../../features/restaurant_dashboard/presentation/restaurant_dashboard_screen.dart';
 import '../../features/restaurant_dashboard/presentation/menu_management_screen.dart';
 import '../../features/rider_dashboard/presentation/rider_dashboard_screen.dart';
@@ -38,6 +39,7 @@ import 'route_names.dart';
 
 const _protectedRoutes = [
   RouteNames.orders,
+  RouteNames.receipt,
   RouteNames.profile,
   RouteNames.cart,
   RouteNames.orderDetail,
@@ -64,6 +66,7 @@ const _roleExclusiveRoutes = {
 
 const _customerOnlyRoutes = [
   RouteNames.offers,
+  RouteNames.receipt,
   RouteNames.cart,
   RouteNames.payment,
   RouteNames.orders,
@@ -240,6 +243,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.orders,
         pageBuilder: (_, __) =>
             const MaterialPage(child: AppBackGuard(child: OrdersScreen())),
+      ),
+      GoRoute(
+        path: RouteNames.receipt,
+        pageBuilder: (_, state) => MaterialPage(
+          child: OrderReceiptScreen(
+            orderIds: (state.uri.queryParameters['ids'] ?? '')
+                .split(',')
+                .where((id) => id.isNotEmpty)
+                .toList(),
+          ),
+        ),
       ),
       GoRoute(
         path: '${RouteNames.orderDetail}/:id',

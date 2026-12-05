@@ -422,8 +422,8 @@ class AdminStrings extends LocalizedStrings {
   String get setUpdateUrlHelper => t(
       'Shown on the update screen. Leave empty if there is none.',
       'अपडेट स्क्रिनमा देखिन्छ। छैन भने खाली छोड्नुहोस्।');
-  String get updateUrlInvalid =>
-      t('Use a link starting with https://', 'https:// बाट सुरु हुने लिङ्क राख्नुहोस्');
+  String get updateUrlInvalid => t('Use a link starting with https://',
+      'https:// बाट सुरु हुने लिङ्क राख्नुहोस्');
   String get versionInvalid =>
       t('Use the format 1.4.0', '1.4.0 ढाँचा प्रयोग गर्नुहोस्');
   String get latestBelowMin => t(
