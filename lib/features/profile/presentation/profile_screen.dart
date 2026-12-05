@@ -8,6 +8,7 @@ import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/providers/theme_provider.dart';
+import '../../../shared/providers/app_version_provider.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_dialog.dart';
@@ -255,7 +256,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 AccountMenuTile(
                   icon: Icons.info_outline_rounded,
                   title: a.about,
-                  value: appVersion,
+                  value: ref.watch(appVersionProvider).valueOrNull,
                   onTap: () => showAboutSheet(context),
                 ),
               ],

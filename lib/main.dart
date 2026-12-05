@@ -20,6 +20,7 @@ import 'features/auth/presentation/splash_screen.dart';
 import 'features/notifications/application/push_controller.dart';
 import 'firebase_options.dart';
 import 'shared/providers/theme_provider.dart';
+import 'shared/widgets/update_gate.dart';
 
 final supabase = Supabase.instance.client;
 
@@ -203,7 +204,7 @@ class KhajaAttariyaApp extends ConsumerWidget {
       builder: (context, child) {
         return MediaQuery(
           data: MediaQuery.of(context).withClampedTextScale(),
-          child: child ?? const SizedBox.shrink(),
+          child: UpdateGate(child: child ?? const SizedBox.shrink()),
         );
       },
     );

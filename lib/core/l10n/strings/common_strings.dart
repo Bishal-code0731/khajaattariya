@@ -175,4 +175,16 @@ class CommonStrings extends LocalizedStrings {
   String get locationUnavailable => t(
       'Turn on location and allow access, or move the map yourself.',
       'लोकेसन खोलेर अनुमति दिनुहोस्, वा नक्सा आफैं सार्नुहोस्।');
+
+  String get updateTitle => t('Update needed', 'अपडेट आवश्यक छ');
+  String get updateBody => t(
+      'This version of Khaja Attariya is no longer supported. Install the latest version to keep ordering.',
+      'Khaja Attariya को यो संस्करण अब चल्दैन। अर्डर गरिरहन नयाँ संस्करण इन्स्टल गर्नुहोस्।');
+  String updateVersions(String current, String required) => t(
+      'Your version $current · needed $required or newer',
+      'तपाईंको संस्करण $current · $required वा नयाँ चाहिन्छ');
+  String get updateButton => t('Download update', 'अपडेट डाउनलोड गर्नुहोस्');
+  String get updateNoLink => t(
+      'Ask the Khaja Attariya team for the latest version.',
+      'नयाँ संस्करणका लागि Khaja Attariya टिमलाई सोध्नुहोस्।');
 }

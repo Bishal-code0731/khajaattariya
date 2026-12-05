@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../shared/providers/app_version_provider.dart';
 import '../../../../core/l10n/app_language.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_palette.dart';
@@ -9,7 +10,6 @@ import '../../../../shared/providers/theme_provider.dart';
 import '../../../../shared/widgets/app_logo.dart';
 
 /// App version shown in About (matches pubspec `version`).
-const appVersion = '1.0.0';
 
 String themeModeLabel(BuildContext context, AppThemeMode mode) {
   final c = context.s.common;
@@ -198,11 +198,12 @@ class _ChoiceRow extends StatelessWidget {
   }
 }
 
-class _AboutSheet extends StatelessWidget {
+class _AboutSheet extends ConsumerWidget {
   const _AboutSheet();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final version = ref.watch(appVersionProvider).valueOrNull ?? '';
     final a = context.s.account;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
@@ -215,7 +216,7 @@ class _AboutSheet extends StatelessWidget {
           const SizedBox(height: AppSpacing.xl),
           Text(a.aboutBody, style: context.text.bodyLarge),
           const SizedBox(height: AppSpacing.lg),
-          Text(a.version(appVersion), style: context.text.caption),
+          Text(a.version(version), style: context.text.caption),
         ],
       ),
     );

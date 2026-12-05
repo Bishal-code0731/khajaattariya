@@ -59,6 +59,7 @@ dependencies:
   geolocator: ^13.0.1           # Device location for riders
   flutter_secure_storage: ^10.3.4
   firebase_crashlytics: ^4.3.10
+  package_info_plus: ^9.0.1
 
 dev_dependencies:
   flutter_test:

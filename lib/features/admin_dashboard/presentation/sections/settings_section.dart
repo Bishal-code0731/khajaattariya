@@ -25,6 +25,7 @@ const _textKeys = [
   'min_app_version',
   'latest_app_version',
   'terms_version',
+  'app_update_url',
 ];
 
 final _semver = RegExp(r'^\d+\.\d+\.\d+$');
@@ -275,6 +276,24 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                       maxLength: 40,
                       validator:
                           context.validators.text(s.setTermsVersion, max: 40),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      label: s.setUpdateUrl,
+                      helper: s.setUpdateUrlHelper,
+                      controller: _text['app_update_url'],
+                      keyboardType: TextInputType.url,
+                      validator: (v) {
+                        final value = v?.trim() ?? '';
+                        if (value.isEmpty) return null;
+                        final uri = Uri.tryParse(value);
+                        return uri != null &&
+                                uri.scheme == 'https' &&
+                                uri.host.isNotEmpty
+                            ? null
+                            : s.updateUrlInvalid;
+                      },
                       onChanged: (_) => setState(() {}),
                     ),
                   ],
