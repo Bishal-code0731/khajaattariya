@@ -34,6 +34,7 @@ class ViewCartBar extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
                   AppSpacing.sm, AppSpacing.screenHorizontal, AppSpacing.sm),
               child: Center(
+                heightFactor: 1,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
                   child: Semantics(

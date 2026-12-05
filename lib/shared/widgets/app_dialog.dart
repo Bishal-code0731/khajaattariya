@@ -57,28 +57,21 @@ class AppDialog {
                             .copyWith(color: p.textSecondary)),
                   ],
                   const SizedBox(height: AppSpacing.xl),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppButton(
-                          label: cancelLabel ?? c.cancel,
-                          variant: AppButtonVariant.outline,
-                          size: AppButtonSize.medium,
-                          onPressed: () => Navigator.of(ctx).pop(false),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: AppButton(
-                          label: confirmLabel ?? c.confirm,
-                          variant: destructive
-                              ? AppButtonVariant.danger
-                              : AppButtonVariant.primary,
-                          size: AppButtonSize.medium,
-                          onPressed: () => Navigator.of(ctx).pop(true),
-                        ),
-                      ),
-                    ],
+                  _DialogActions(
+                    cancel: AppButton(
+                      label: cancelLabel ?? c.cancel,
+                      variant: AppButtonVariant.outline,
+                      size: AppButtonSize.medium,
+                      onPressed: () => Navigator.of(ctx).pop(false),
+                    ),
+                    confirm: AppButton(
+                      label: confirmLabel ?? c.confirm,
+                      variant: destructive
+                          ? AppButtonVariant.danger
+                          : AppButtonVariant.primary,
+                      size: AppButtonSize.medium,
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                    ),
                   ),
                 ],
               ),
@@ -88,5 +81,46 @@ class AppDialog {
       },
     );
     return result ?? false;
+  }
+}
+
+class _DialogActions extends StatelessWidget {
+  const _DialogActions({required this.cancel, required this.confirm});
+
+  final AppButton cancel;
+  final AppButton confirm;
+
+  static const _gap = AppSpacing.md;
+
+  bool _fits(BuildContext context, String label, double width) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: AppTypography.labelLarge),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final fits = painter.width + AppSpacing.xl * 2 <= width;
+    painter.dispose();
+    return fits;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final half = (constraints.maxWidth - _gap) / 2;
+      final sideBySide = _fits(context, cancel.label, half) &&
+          _fits(context, confirm.label, half);
+      if (sideBySide) {
+        return Row(children: [
+          Expanded(child: cancel),
+          const SizedBox(width: _gap),
+          Expanded(child: confirm),
+        ]);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [confirm, const SizedBox(height: _gap), cancel],
+      );
+    });
   }
 }

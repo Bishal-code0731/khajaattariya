@@ -117,7 +117,7 @@ class AppButton extends StatelessWidget {
                 ],
                 Flexible(
                   child: Text(label,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center),
                 ),
@@ -134,7 +134,8 @@ class AppButton extends StatelessWidget {
       onPressed: enabled ? onPressed : null,
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size(height, height)),
-        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: hPad)),
+        padding: WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: hPad, vertical: AppSpacing.xs)),
         textStyle: WidgetStatePropertyAll(textStyle),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
@@ -162,7 +163,6 @@ class AppButton extends StatelessWidget {
       label: isLoading ? '$label…' : null,
       child: SizedBox(
         width: expand ? double.infinity : null,
-        height: height,
         child: button,
       ),
     );

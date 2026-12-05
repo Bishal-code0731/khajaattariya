@@ -125,7 +125,7 @@ class _BootSplashApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
-        home: const SplashScreen(),
+        builder: (_, __) => const SplashScreen(),
       );
 }
 

@@ -327,6 +327,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
                 AppSpacing.md, AppSpacing.screenHorizontal, AppSpacing.md),
             child: Center(
+              heightFactor: 1,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: AppButton(
