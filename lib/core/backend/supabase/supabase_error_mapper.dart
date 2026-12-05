@@ -10,6 +10,11 @@ String? mapSupabaseError(Object error, CommonStrings c) {
   return null;
 }
 
+bool isMissingBackendFunction(Object error) =>
+    error is PostgrestException &&
+    (error.code == 'PGRST202' ||
+        error.message.contains('Could not find the function'));
+
 String? edgeFunctionErrorCode(Object error) {
   if (error is! FunctionException) return null;
   final details = error.details;

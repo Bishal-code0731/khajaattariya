@@ -21,6 +21,7 @@ final List<ProviderOrFamily> sessionScopedProviders = [
   pendingRestaurantsProvider,
   auditLogsProvider,
   adminUsersProvider,
+  adminUserCountsProvider,
   adminRestaurantsProvider,
   adminOrdersProvider,
   adminCouponsProvider,

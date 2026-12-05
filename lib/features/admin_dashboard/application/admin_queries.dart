@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/backend/supabase/supabase_error_mapper.dart';
 import '../../../main.dart';
 import '../../../shared/order_timeline_provider.dart';
 import '../domain/admin_models.dart';
@@ -11,13 +12,33 @@ String _startOfTodayUtc() {
   return DateTime(now.year, now.month, now.day).toUtc().toIso8601String();
 }
 
-final adminUsersProvider = FutureProvider<List<AdminUser>>((ref) async {
-  final data = await supabase
-      .from('profiles')
-      .select(
-          'id, full_name, phone, role, is_active, created_at, failed_deliveries')
-      .order('created_at', ascending: false);
+final adminUsersProvider =
+    FutureProvider.family<List<AdminUser>, AdminUserQuery>((ref, query) async {
+  var request = supabase.from('profiles').select(
+      'id, full_name, phone, role, is_active, created_at, failed_deliveries');
+  if (query.role != null) request = request.eq('role', query.role!);
+  final text = adminUserSearchPattern(query.search);
+  if (text.isNotEmpty) {
+    final digits = text.replaceAll(RegExp(r'\D'), '');
+    request = request.or([
+      'full_name.ilike.*$text*',
+      if (digits.isNotEmpty) 'phone.ilike.*$digits*',
+    ].join(','));
+  }
+  final data = await request
+      .order('created_at', ascending: false)
+      .limit(adminUserPageSize);
   return _rows(data).map(AdminUser.fromMap).toList();
+});
+
+final adminUserCountsProvider = FutureProvider<AdminUserCounts?>((ref) async {
+  try {
+    final data = await supabase.rpc('admin_user_counts');
+    return AdminUserCounts.fromServer(Map<String, dynamic>.from(data as Map));
+  } catch (e) {
+    if (isMissingBackendFunction(e)) return null;
+    rethrow;
+  }
 });
 
 final adminRestaurantsProvider =
@@ -89,6 +110,16 @@ final adminAuditProvider = FutureProvider<List<AdminAuditEntry>>((ref) async {
 });
 
 final adminOverviewProvider = FutureProvider<AdminOverview>((ref) async {
+  try {
+    final data = await supabase.rpc('admin_overview');
+    return AdminOverview.fromServer(Map<String, dynamic>.from(data as Map));
+  } catch (e) {
+    if (!isMissingBackendFunction(e)) rethrow;
+  }
+  return _overviewFromRows();
+});
+
+Future<AdminOverview> _overviewFromRows() async {
   final today = _startOfTodayUtc();
   final results = await Future.wait<Object>([
     supabase
@@ -139,7 +170,7 @@ final adminOverviewProvider = FutureProvider<AdminOverview>((ref) async {
     pendingSettlementAmount: settlements.fold<double>(
         0, (s, o) => s + ((o['amount'] as num?)?.toDouble() ?? 0)),
   );
-});
+}
 
 class AdminTimeline {
   const AdminTimeline(this.orders, this.events);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/enums/user_role.dart';
@@ -5,6 +7,7 @@ import '../../../../core/l10n/s.dart';
 import '../../../../core/l10n/strings/admin_strings.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../main.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -37,33 +40,40 @@ class _UsersSectionState extends ConsumerState<UsersSection> {
   final _search = TextEditingController();
   String _query = '';
   String? _role;
+  Timer? _debounce;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
   }
 
-  bool _matches(AdminUser u) {
-    if (_role != null && u.role != _role) return false;
-    if (_query.isEmpty) return true;
-    final q = _query.toLowerCase();
-    final digits = q.replaceAll(RegExp(r'\D'), '');
-    return u.fullName.toLowerCase().contains(q) ||
-        (digits.isNotEmpty &&
-            (u.phone ?? '').replaceAll(RegExp(r'\D'), '').contains(digits));
+  void _onSearch(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _query = value.trim());
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final s = context.s.admin;
-    final users = ref.watch(adminUsersProvider);
-    final all = users.valueOrNull ?? const <AdminUser>[];
-    int count(String role) => all.where((u) => u.role == role).length;
+    final AdminUserQuery query = (search: _query, role: _role);
+    final users = ref.watch(adminUsersProvider(query));
+    final list = users.valueOrNull ?? const <AdminUser>[];
+    final counts = ref.watch(adminUserCountsProvider).valueOrNull;
+    int count(String role) =>
+        counts?.of(role) ?? list.where((u) => u.role == role).length;
+    final total = counts?.total ?? list.length;
+    final capped = list.length >= adminUserPageSize;
 
     return AdminAsyncList<AdminUser>(
-      value: users.whenData((list) => list.where(_matches).toList()),
-      onRefresh: () => ref.refresh(adminUsersProvider.future),
+      value: users,
+      onRefresh: () {
+        ref.invalidate(adminUserCountsProvider);
+        return ref.refresh(adminUsersProvider(query).future);
+      },
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -73,20 +83,23 @@ class _UsersSectionState extends ConsumerState<UsersSection> {
             child: AppSearchField(
               hint: s.searchUsers,
               controller: _search,
-              onChanged: (v) => setState(() => _query = v.trim()),
-              onClear: _query.isEmpty
+              onChanged: _onSearch,
+              onClear: _search.text.isEmpty
                   ? null
-                  : () => setState(() {
+                  : () {
+                      _debounce?.cancel();
+                      setState(() {
                         _search.clear();
                         _query = '';
-                      }),
+                      });
+                    },
             ),
           ),
           AdminFilterBar<String?>(
             selected: _role,
             onSelected: (v) => setState(() => _role = v),
             options: [
-              AdminFilterOption(null, s.all, count: all.length),
+              AdminFilterOption(null, s.all, count: total),
               AdminFilterOption(UserRole.customer.name, s.rolesCustomers,
                   count: count(UserRole.customer.name)),
               AdminFilterOption(UserRole.restaurant.name, s.rolesRestaurants,
@@ -97,12 +110,19 @@ class _UsersSectionState extends ConsumerState<UsersSection> {
                   count: count(UserRole.admin.name)),
             ],
           ),
+          if (capped)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
+                  AppSpacing.xs, AppSpacing.screenHorizontal, AppSpacing.xs),
+              child: Text(s.usersCappedHint(adminUserPageSize),
+                  style: context.text.caption),
+            ),
         ],
       ),
       empty: AppEmptyState(
         icon: Icons.person_search_rounded,
-        title: all.isEmpty ? s.usersEmpty : s.noResults,
-        subtitle: all.isEmpty ? null : s.noResultsHint,
+        title: total == 0 ? s.usersEmpty : s.noResults,
+        subtitle: total == 0 ? null : s.noResultsHint,
         compact: true,
       ),
       itemBuilder: (context, u) => _UserRow(key: ValueKey(u.id), user: u),

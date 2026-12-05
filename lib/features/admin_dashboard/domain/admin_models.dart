@@ -358,4 +358,45 @@ class AdminOverview {
   final double pendingSettlementAmount;
 
   int get pendingApprovals => pendingRestaurants + pendingRiders;
+
+  factory AdminOverview.fromServer(Map<String, dynamic> m) {
+    int i(String k) => (m[k] as num?)?.toInt() ?? 0;
+    double d(String k) => (m[k] as num?)?.toDouble() ?? 0;
+    return AdminOverview(
+      ordersToday: i('orders_today'),
+      deliveredToday: i('delivered_today'),
+      deliveredValueToday: d('delivered_value_today'),
+      activeRestaurants: i('active_restaurants'),
+      pendingRestaurants: i('pending_restaurants'),
+      pendingRiders: i('pending_riders'),
+      openTickets: i('open_tickets'),
+      pendingRefunds: i('pending_refunds'),
+      pendingSettlements: i('pending_settlements'),
+      pendingSettlementAmount: d('pending_settlement_amount'),
+    );
+  }
 }
+
+class AdminUserCounts {
+  const AdminUserCounts(this.total, this.byRole);
+
+  final int total;
+  final Map<String, int> byRole;
+
+  int of(String role) => byRole[role] ?? 0;
+
+  factory AdminUserCounts.fromServer(Map<String, dynamic> m) => AdminUserCounts(
+        (m['total'] as num?)?.toInt() ?? 0,
+        {
+          for (final role in const ['customer', 'restaurant', 'rider', 'admin'])
+            role: (m[role] as num?)?.toInt() ?? 0,
+        },
+      );
+}
+
+typedef AdminUserQuery = ({String search, String? role});
+
+const adminUserPageSize = 100;
+
+String adminUserSearchPattern(String search) =>
+    search.replaceAll(RegExp(r'''[%_,()*\\."']'''), ' ').trim();

@@ -112,6 +112,9 @@ class AdminStrings extends LocalizedStrings {
   String get userUnbanned =>
       t('User can sign in again', 'प्रयोगकर्ता फेरि लग इन गर्न सक्नुहुन्छ');
   String get usersEmpty => t('No users yet', 'अहिलेसम्म प्रयोगकर्ता छैनन्');
+  String usersCappedHint(int n) => t(
+      'Showing the newest $n. Search by name or phone to find others.',
+      'नयाँ $n जना देखाइएको छ। अरूलाई नाम वा फोनले खोज्नुहोस्।');
   String joined(String date) => t('Joined $date', '$date मा जोडिएको');
 
   String get restaurantsPendingEmpty =>

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/backend/supabase/supabase_error_mapper.dart';
 import '../../../core/cache/memory_cache.dart';
 import '../../../main.dart';
 
@@ -138,6 +139,33 @@ class RestaurantAnalyticsSummary {
     required this.ordersByHour,
   });
 
+  factory RestaurantAnalyticsSummary.fromServer(Map<String, dynamic> m) {
+    int i(Object? v) => (v as num?)?.toInt() ?? 0;
+    final total = i(m['total_orders']);
+    final cancelled = i(m['cancelled_orders']);
+    final hours = Map<String, dynamic>.from(m['orders_by_hour'] as Map? ?? {});
+    final foods = (m['top_foods'] as List? ?? const [])
+        .map((f) => Map<String, dynamic>.from(f as Map))
+        .map((f) => TopFoodItem(
+              name: f['name'] as String? ?? '-',
+              quantitySold: i(f['quantity']),
+              revenue: (f['revenue'] as num?)?.toDouble() ?? 0,
+            ))
+        .toList();
+    return RestaurantAnalyticsSummary(
+      totalOrders: total,
+      completedOrders: i(m['completed_orders']),
+      cancelledOrders: cancelled,
+      cancellationRate: total == 0 ? 0 : cancelled / total,
+      uniqueCustomers: i(m['unique_customers']),
+      repeatCustomers: i(m['repeat_customers']),
+      topFoods: foods,
+      ordersByHour: {
+        for (final e in hours.entries) int.parse(e.key): i(e.value),
+      },
+    );
+  }
+
   static const empty = RestaurantAnalyticsSummary(
     totalOrders: 0,
     completedOrders: 0,
@@ -155,6 +183,14 @@ final restaurantAnalyticsSummaryProvider =
         (ref, restaurantId) async {
   return MemoryCache.instance.fetch('analytics_summary:$restaurantId',
       () async {
+    try {
+      final data = await supabase.rpc('restaurant_analytics_summary',
+          params: {'p_restaurant_id': restaurantId});
+      return RestaurantAnalyticsSummary.fromServer(
+          Map<String, dynamic>.from(data as Map));
+    } catch (e) {
+      if (!isMissingBackendFunction(e)) rethrow;
+    }
     final since = DateTime.now().subtract(const Duration(days: 30));
     final orders = await supabase
         .from('orders')
