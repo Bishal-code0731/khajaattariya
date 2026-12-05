@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/backend/supabase/supabase_error_mapper.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../../../shared/order_timeline_provider.dart';
 import '../domain/admin_models.dart';
 

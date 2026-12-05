@@ -1,5 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 
 part 'restaurant_registration_provider.g.dart';
 

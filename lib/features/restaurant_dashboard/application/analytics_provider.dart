@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/backend/supabase/supabase_error_mapper.dart';
 import '../../../core/cache/memory_cache.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 
 class DailySales {
   final DateTime date;

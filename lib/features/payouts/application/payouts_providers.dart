@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../data/supabase/supabase_payouts_repository.dart';
 import '../domain/payout_models.dart';
 import '../domain/payouts_repository.dart';

@@ -22,7 +22,6 @@ import 'firebase_options.dart';
 import 'shared/providers/theme_provider.dart';
 import 'shared/widgets/update_gate.dart';
 
-final supabase = Supabase.instance.client;
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {

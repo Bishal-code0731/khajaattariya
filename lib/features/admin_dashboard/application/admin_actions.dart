@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../../payments/application/coupon_provider.dart';
 import '../../payments/application/payment_provider.dart';
 import '../../payments/application/refund_provider.dart';

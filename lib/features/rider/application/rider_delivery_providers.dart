@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../../orders/application/order_provider.dart';
 import '../data/supabase/supabase_rider_delivery_repository.dart';
 import '../domain/entities/delivery_info.dart';

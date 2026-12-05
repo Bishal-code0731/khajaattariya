@@ -1,6 +1,6 @@
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../domain/models/rider_model.dart';
 import '../domain/models/rider_earning_model.dart';
 

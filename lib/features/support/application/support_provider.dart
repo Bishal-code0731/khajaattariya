@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../domain/models/ticket_model.dart';
 import '../domain/models/ticket_reply_model.dart';
 

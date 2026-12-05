@@ -5,7 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/l10n/s.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../domain/models/delivery_position_model.dart';
 
 part 'tracking_provider.g.dart';

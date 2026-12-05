@@ -1,7 +1,7 @@
-import '../../../main.dart';
-import '../../cart/domain/models/cart_state.dart';
-import '../domain/models/order_model.dart';
-import '../domain/repositories/order_repository.dart';
+import '../../../../core/backend/supabase/supabase_client.dart';
+import '../../../cart/domain/models/cart_state.dart';
+import '../../domain/models/order_model.dart';
+import '../../domain/repositories/order_repository.dart';
 
 const _orderSelect =
     '*, restaurants(id, name, image_url, phone, latitude, longitude), order_items(*)';

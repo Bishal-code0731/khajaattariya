@@ -1,5 +1,5 @@
 import '../../../core/utils/image_upload.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 
 /// Storage paths in the `restaurant-media` bucket (JPG/PNG/WebP, 1 MB).
 class RestaurantMediaPaths {

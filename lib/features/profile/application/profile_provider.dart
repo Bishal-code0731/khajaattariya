@@ -1,7 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/image_upload.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 
 part 'profile_provider.g.dart';
 

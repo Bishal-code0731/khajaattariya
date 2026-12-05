@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../domain/models/owner_menu_item.dart';
 
 /// Every dish of a restaurant, hidden ones included (owner view).

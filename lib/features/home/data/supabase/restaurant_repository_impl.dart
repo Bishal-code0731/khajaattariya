@@ -1,10 +1,10 @@
-import '../../../core/cache/local_store.dart';
-import '../../../core/cache/memory_cache.dart';
-import '../../../main.dart';
-import '../domain/models/category_model.dart';
-import '../domain/models/food_item_model.dart';
-import '../domain/models/restaurant_model.dart';
-import '../domain/repositories/restaurant_repository.dart';
+import '../../../../core/cache/local_store.dart';
+import '../../../../core/cache/memory_cache.dart';
+import '../../../../core/backend/supabase/supabase_client.dart';
+import '../../domain/models/category_model.dart';
+import '../../domain/models/food_item_model.dart';
+import '../../domain/models/restaurant_model.dart';
+import '../../domain/repositories/restaurant_repository.dart';
 
 const menuItemSelect =
     '*, restaurants(name, rating, delivery_time_min, is_open), '

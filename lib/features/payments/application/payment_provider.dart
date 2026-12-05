@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/backend/supabase/supabase_error_mapper.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../domain/models/payment_model.dart';
 
 part 'payment_provider.g.dart';

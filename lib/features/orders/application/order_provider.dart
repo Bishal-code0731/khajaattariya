@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../../../main.dart';
+import '../../../core/backend/supabase/supabase_client.dart';
 import '../../cart/domain/models/cart_state.dart';
-import '../data/order_repository_impl.dart';
+import '../data/supabase/order_repository_impl.dart';
 import '../domain/models/order_model.dart';
 import '../domain/repositories/order_repository.dart';
 

@@ -6,7 +6,7 @@ import '../../../../core/cache/local_store.dart';
 import '../../../../core/network/connectivity_provider.dart';
 import '../../../../core/network/retry_queue.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../../../../main.dart';
+import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../domain/auth_exceptions.dart';
 import '../../domain/models/user_model.dart';
 import '../../domain/repositories/auth_repository.dart';
