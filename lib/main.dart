@@ -85,7 +85,7 @@ Future<void> main() async {
     WidgetsFlutterBinding.ensureInitialized();
     _installGlobalErrorHandlers();
 
-    runApp(const ProviderScope(child: _BootSplashApp()));
+    runApp(const ProviderScope(child: BootSplashApp()));
 
     await Future.wait([
       dotenv.load(fileName: '.env'),
@@ -117,16 +117,20 @@ Future<void> main() async {
   });
 }
 
-class _BootSplashApp extends StatelessWidget {
-  const _BootSplashApp();
+class BootSplashApp extends StatelessWidget {
+  const BootSplashApp({super.key});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
-        builder: (_, __) => const SplashScreen(),
+        onGenerateInitialRoutes: (_) => [_splashRoute()],
+        onGenerateRoute: (_) => _splashRoute(),
       );
+
+  static Route<void> _splashRoute() =>
+      MaterialPageRoute(builder: (_) => const SplashScreen());
 }
 
 class _StartupErrorApp extends StatelessWidget {
