@@ -14,6 +14,16 @@ class RestaurantMediaPaths {
 
   static String menuItem(String restaurantId) =>
       'menu-items/$restaurantId/${DateTime.now().microsecondsSinceEpoch}.jpg';
+
+  static String? menuItemFromUrl(String? url) {
+    if (url == null) return null;
+    const marker = '/restaurant-media/';
+    final at = url.indexOf(marker);
+    if (at < 0) return null;
+    final path =
+        Uri.decodeComponent(url.substring(at + marker.length).split('?').first);
+    return path.startsWith('menu-items/') ? path : null;
+  }
 }
 
 /// Picks, compresses and uploads a photo to `restaurant-media/[path]`.

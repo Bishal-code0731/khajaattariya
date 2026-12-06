@@ -85,7 +85,9 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
     setState(() => _pending[item.id] = null);
     var inUse = false;
     try {
-      await ref.read(menuItemActionsProvider).delete(item.id);
+      await ref
+          .read(menuItemActionsProvider)
+          .delete(item.id, imageUrl: item.imageUrl);
       _refresh();
       if (mounted) AppSnackbar.success(context, s.dishDeleted);
     } on MenuItemInUseException {

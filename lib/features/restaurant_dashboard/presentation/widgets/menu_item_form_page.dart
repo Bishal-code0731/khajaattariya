@@ -50,6 +50,9 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
   String? _categoryId;
   bool _isVeg = false;
   bool _saving = false;
+  bool _saved = false;
+  final _uploaded = <String>[];
+  late final MenuItemActions _actions;
 
   bool get _editing => widget.item != null;
 
@@ -68,12 +71,14 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
         TextEditingController(text: item == null ? '' : _priceText(item.price));
     _offer = TextEditingController(text: item?.offer ?? '');
     _imageUrl = item?.imageUrl;
+    _actions = ref.read(menuItemActionsProvider);
     _categoryId = item?.categoryId;
     _isVeg = item?.isVeg ?? false;
   }
 
   @override
   void dispose() {
+    if (!_saved) _actions.discardPhotos(_uploaded);
     for (final c in [_name, _description, _price, _offer]) {
       c.dispose();
     }
@@ -96,13 +101,15 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
       categoryId: _categoryId,
       isVeg: _isVeg,
     );
-    final actions = ref.read(menuItemActionsProvider);
     try {
       if (_editing) {
-        await actions.update(widget.item!.id, input);
+        await _actions.update(widget.item!.id, input);
       } else {
-        await actions.create(widget.restaurantId, input);
+        await _actions.create(widget.restaurantId, input);
       }
+      _saved = true;
+      _actions.discardPhotos([..._uploaded, widget.item?.imageUrl],
+          keep: _imageUrl);
       if (!mounted) return;
       final s = context.s.restaurant;
       AppSnackbar.success(context, _editing ? s.dishUpdated : s.dishAdded);
@@ -147,7 +154,10 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
                     fallbackIcon: Icons.ramen_dining_outlined,
                     storagePath: () =>
                         RestaurantMediaPaths.menuItem(widget.restaurantId),
-                    onChanged: (url) => setState(() => _imageUrl = url),
+                    onChanged: (url) => setState(() {
+                      if (url != null) _uploaded.add(url);
+                      _imageUrl = url;
+                    }),
                   ),
                   gap,
                   AppTextField(
