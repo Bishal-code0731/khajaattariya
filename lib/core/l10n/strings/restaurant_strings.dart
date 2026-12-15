@@ -78,6 +78,7 @@ class RestaurantStrings extends LocalizedStrings {
   String get rejectConfirm => t('Reject order', 'अर्डर अस्वीकार गर्नुहोस्');
   String get acceptedToast => t('Order accepted', 'अर्डर स्वीकार गरियो');
   String get rejectedToast => t('Order rejected', 'अर्डर अस्वीकार गरियो');
+  String get cancelledToast => t('Order cancelled', 'अर्डर रद्द गरियो');
   String get preparingToast =>
       t('Marked as preparing', 'पकाउँदै भनी चिनो लगाइयो');
   String get readyToast => t(
@@ -334,6 +335,9 @@ class RestaurantStrings extends LocalizedStrings {
       'Closing time must be after opening time',
       'बन्द हुने समय खुल्ने समयपछि हुनुपर्छ');
   String get hoursSaved => t('Opening hours saved', 'खुल्ने समय सेभ भयो');
+  String get hoursNotSaved => t(
+      'These hours are not saved yet, so customers can order at any time. Check them and tap Save hours.',
+      'यो समय अझै सेभ भएको छैन, त्यसैले ग्राहकले जुनसुकै बेला अर्डर गर्न सक्छन्। जाँचेर समय सेभ गर्नुहोस्।');
   String get saveHours => t('Save hours', 'समय सेभ गर्नुहोस्');
   String changeOpenTime(String day) =>
       t('Change opening time for $day', '$day को खुल्ने समय बदल्नुहोस्');

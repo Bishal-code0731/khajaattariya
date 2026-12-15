@@ -76,6 +76,17 @@ class _MenuOptionsSheetState extends ConsumerState<MenuOptionsSheet> {
         .addOption(group.id, name: result.$1, priceDelta: result.$2));
   }
 
+  Future<void> _deleteOption(MenuOption option) async {
+    final ok = await AppDialog.confirm(context,
+        title: context.s.ops.deleteChoiceTitle(option.name),
+        confirmLabel: context.s.common.delete,
+        destructive: true,
+        icon: Icons.delete_outline_rounded);
+    if (!ok) return;
+    await _run(
+        () => ref.read(menuOptionsRepositoryProvider).deleteOption(option.id));
+  }
+
   Future<void> _deleteGroup(MenuOptionGroup group) async {
     final ok = await AppDialog.confirm(context,
         title: context.s.ops.deleteGroupTitle,
@@ -179,11 +190,7 @@ class _MenuOptionsSheetState extends ConsumerState<MenuOptionsSheet> {
                             IconButton(
                               tooltip: context.s.common.remove,
                               icon: const Icon(Icons.close_rounded),
-                              onPressed: _busy
-                                  ? null
-                                  : () => _run(() => ref
-                                      .read(menuOptionsRepositoryProvider)
-                                      .deleteOption(o.id)),
+                              onPressed: _busy ? null : () => _deleteOption(o),
                             ),
                           ]),
                         Align(

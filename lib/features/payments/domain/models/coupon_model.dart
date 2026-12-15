@@ -64,3 +64,14 @@ class CouponModel {
     );
   }
 }
+
+enum CouponProblemKind { notFound, expired, full, belowMinimum, alreadyUsed }
+
+class CouponProblem implements Exception {
+  const CouponProblem(this.kind, {this.minOrderAmount = 0});
+  final CouponProblemKind kind;
+  final double minOrderAmount;
+
+  @override
+  String toString() => 'CouponProblem.${kind.name}';
+}

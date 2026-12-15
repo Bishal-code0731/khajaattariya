@@ -12,6 +12,22 @@ class UserFacingException implements Exception {
   String toString() => message;
 }
 
+enum AppErrorKind {
+  generic,
+  invalidLogin,
+  codeInvalid,
+  profileMissing,
+  orderTaken
+}
+
+/// A known failure whose text comes from the app's translations.
+class AppError implements Exception {
+  const AppError(this.kind);
+  final AppErrorKind kind;
+  @override
+  String toString() => 'AppError.${kind.name}';
+}
+
 /// The one way to turn any error into text for the user.
 String userMessage(BuildContext context, Object? error) =>
     userMessageFor(context.s.common, error);
@@ -20,6 +36,15 @@ String userMessageFor(CommonStrings c, Object? error) {
   if (error == null) return c.errGeneric;
   if (error is String) return error.isEmpty ? c.errGeneric : error;
   if (error is UserFacingException) return error.message;
+  if (error is AppError) {
+    return switch (error.kind) {
+      AppErrorKind.generic => c.errGeneric,
+      AppErrorKind.invalidLogin => c.errInvalidLogin,
+      AppErrorKind.codeInvalid => c.errOtpInvalid,
+      AppErrorKind.profileMissing => c.errProfileMissing,
+      AppErrorKind.orderTaken => c.errOrderTaken,
+    };
+  }
   final backend = mapSupabaseError(error, c);
   if (backend != null) return backend;
   if (error is TimeoutException) return c.errTimeout;

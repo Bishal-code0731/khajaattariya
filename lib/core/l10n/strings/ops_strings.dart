@@ -199,6 +199,9 @@ class OpsStrings extends LocalizedStrings {
       ];
   String get reportFailed =>
       t('Report failed delivery', 'असफल डेलिभरी रिपोर्ट');
+  String failedConfirm(String reason) => t(
+      '"$reason" — this closes the order and cannot be undone.',
+      '"$reason" — यसले अर्डर बन्द गर्छ र फिर्ता गर्न सकिँदैन।');
   String get failedDone => t(
       'Reported. Support has been told and will contact you about the food.',
       'रिपोर्ट भयो। खानाबारे सहायताले सम्पर्क गर्नेछ।');
@@ -250,6 +253,8 @@ class OpsStrings extends LocalizedStrings {
       'यो समूह देखाउन कम्तीमा एउटा रोजाइ थप्नुहोस्।');
   String get deleteGroupTitle =>
       t('Delete this group and its choices?', 'यो समूह र रोजाइहरू मेटाउने?');
+  String deleteChoiceTitle(String name) =>
+      t('Delete the choice "$name"?', '"$name" रोजाइ मेटाउने?');
   String get nameNeeded => t('Please enter a name.', 'कृपया नाम लेख्नुहोस्।');
   String get priceInvalid => t('Enter an amount from 0 to 10,000.',
       '० देखि १०,००० सम्मको रकम लेख्नुहोस्।');

@@ -19,9 +19,20 @@ class AppSnackbar {
   static void error(BuildContext context, Object? error) =>
       _show(context, userMessage(context, error), _ToastKind.error);
 
-  static void _show(BuildContext context, String message, _ToastKind kind) {
+  /// Shows [message] with an undo button; completes true if the user tapped it.
+  static Future<bool> undoable(
+      BuildContext context, String message, String undoLabel) async {
+    final controller =
+        _show(context, message, _ToastKind.success, actionLabel: undoLabel);
+    if (controller == null) return false;
+    return await controller.closed == SnackBarClosedReason.action;
+  }
+
+  static ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _show(
+      BuildContext context, String message, _ToastKind kind,
+      {String? actionLabel}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
+    if (messenger == null) return null;
     final p = context.palette;
     final (Color accent, IconData icon) = switch (kind) {
       _ToastKind.success => (p.success, Icons.check_circle_rounded),
@@ -29,43 +40,48 @@ class AppSnackbar {
       _ToastKind.warning => (p.warning, Icons.warning_amber_rounded),
       _ToastKind.info => (p.info, Icons.info_rounded),
     };
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: p.surface,
-          elevation: 0,
-          duration: Duration(seconds: kind == _ToastKind.error ? 5 : 3),
-          margin: const EdgeInsets.fromLTRB(
-              AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            side: BorderSide(color: accent.withValues(alpha: 0.35)),
+    messenger.hideCurrentSnackBar();
+    return messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: p.surface,
+        elevation: 0,
+        duration: Duration(seconds: kind == _ToastKind.error ? 5 : 3),
+        margin: const EdgeInsets.fromLTRB(
+            AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          side: BorderSide(color: accent.withValues(alpha: 0.35)),
+        ),
+        content: Container(
+          decoration: BoxDecoration(
+            border: Border(left: BorderSide(color: accent, width: 4)),
           ),
-          content: Container(
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: accent, width: 4)),
-            ),
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md, vertical: AppSpacing.md),
-            child: Row(
-              children: [
-                Icon(icon, color: accent, size: 22),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(message,
-                        style: AppTypography.bodyMedium
-                            .copyWith(color: p.textPrimary)),
-                  ),
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md, vertical: AppSpacing.md),
+          child: Row(
+            children: [
+              Icon(icon, color: accent, size: 22),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(message,
+                      style: AppTypography.bodyMedium
+                          .copyWith(color: p.textPrimary)),
                 ),
-              ],
-            ),
+              ),
+              if (actionLabel != null)
+                TextButton(
+                  onPressed: () => messenger.hideCurrentSnackBar(
+                      reason: SnackBarClosedReason.action),
+                  child: Text(actionLabel),
+                ),
+            ],
           ),
         ),
-      );
+      ),
+    );
   }
 }

@@ -4,7 +4,7 @@ import '../../../core/l10n/s.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../auth/application/auth_provider.dart';
+import '../../auth/presentation/sign_out.dart';
 import '../../payments/application/payment_provider.dart';
 import '../../payouts/application/payouts_providers.dart';
 import '../../rider/application/rider_provider.dart';
@@ -81,7 +81,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         title: s.logoutConfirmTitle,
         confirmLabel: s.logout,
         icon: Icons.logout_rounded);
-    if (ok && mounted) await ref.read(authNotifierProvider.notifier).signOut();
+    if (ok && mounted) await signOutOrReport(context, ref);
   }
 
   Widget _content() => switch (_section) {

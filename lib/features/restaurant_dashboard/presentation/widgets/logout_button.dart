@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/l10n/s.dart';
-import '../../../auth/application/auth_provider.dart';
+import '../../../auth/presentation/sign_out.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 
 /// Asks before logging out, then signs out (the router takes the owner back to the login screen).
@@ -14,7 +14,7 @@ Future<void> confirmAndLogout(BuildContext context, WidgetRef ref) async {
     confirmLabel: s.common.logout,
     icon: Icons.logout_rounded,
   );
-  if (ok) await ref.read(authNotifierProvider.notifier).signOut();
+  if (ok && context.mounted) await signOutOrReport(context, ref);
 }
 
 /// Top-bar log-out icon.

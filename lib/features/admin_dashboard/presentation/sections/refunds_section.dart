@@ -10,7 +10,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_dialog.dart';
-import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/app_prompt_dialog.dart';
 import '../../../../shared/widgets/empty_state_view.dart';
 import '../../application/admin_actions.dart';
 import '../../application/admin_queries.dart';
@@ -94,48 +94,24 @@ class _RefundRowState extends ConsumerState<_RefundRow> with AdminBusy {
     final s = context.s.admin;
     final ops = context.s.ops;
     final max = widget.refund.orderTotal ?? widget.refund.amount;
-    final controller =
-        TextEditingController(text: widget.refund.amount.toStringAsFixed(0));
-    final formKey = GlobalKey<FormState>();
-    final picked = await showDialog<double>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.approveRefundTitle(
-            AppFormat.money(context, widget.refund.amount))),
-        content: Form(
-          key: formKey,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(s.approveRefundMessage),
-            const SizedBox(height: AppSpacing.md),
-            AppTextField(
-              label: ops.refundAmountLabel,
-              controller: controller,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              validator: (v) {
-                final n = double.tryParse((v ?? '').trim());
-                return n == null || n < 1 || n > max
-                    ? ops.refundAmountRange(AppFormat.money(context, max))
-                    : null;
-              },
-            ),
-          ]),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(ctx.s.common.cancel)),
-          FilledButton(
-            onPressed: () {
-              if (!(formKey.currentState?.validate() ?? false)) return;
-              Navigator.of(ctx).pop(double.parse(controller.text.trim()));
-            },
-            child: Text(s.approve),
-          ),
-        ],
-      ),
+    final text = await showAppPromptDialog(
+      context,
+      title:
+          s.approveRefundTitle(AppFormat.money(context, widget.refund.amount)),
+      message: s.approveRefundMessage,
+      label: ops.refundAmountLabel,
+      initialValue: widget.refund.amount.toStringAsFixed(0),
+      confirmLabel: s.approve,
+      icon: Icons.currency_exchange_rounded,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: (v) {
+        final n = double.tryParse((v ?? '').trim());
+        return n == null || n < 1 || n > max
+            ? ops.refundAmountRange(AppFormat.money(context, max))
+            : null;
+      },
     );
-    controller.dispose();
+    final picked = text == null ? null : double.tryParse(text);
     if (picked == null || !mounted) return;
     await runAction(
         'approve',

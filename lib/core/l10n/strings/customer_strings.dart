@@ -244,6 +244,21 @@ class CustomerStrings extends LocalizedStrings {
   String couponSaving(String money) =>
       t('You save about $money', 'तपाईंले करिब $money बचाउनुहुन्छ');
   String get couponRemoved => t('Coupon removed', 'कुपन हटाइयो');
+  String get couponNotFound => t(
+      'This code doesn\'t exist or is no longer active.',
+      'यो कोड छैन वा अब चल्दैन।');
+  String get couponExpired =>
+      t('This coupon has expired.', 'यो कुपनको म्याद सकियो।');
+  String get couponFull =>
+      t('This coupon has been used up.', 'यो कुपन सबै प्रयोग भइसक्यो।');
+  String couponMinimum(String money) => t(
+      'Add items worth at least $money to use this coupon.',
+      'यो कुपन चलाउन कम्तीमा $money को सामान थप्नुहोस्।');
+  String get couponNotRecorded => t(
+      'Your order is placed, but the coupon could not be applied. You pay the full amount.',
+      'अर्डर भयो, तर कुपन लागू हुन सकेन। पूरा रकम तिर्नुहोस्।');
+  String get couponAlreadyUsed => t('You have already used this coupon.',
+      'तपाईंले यो कुपन पहिले नै प्रयोग गर्नुभयो।');
 
   String get billTitle => t('Bill details', 'बिल विवरण');
   String get itemsSubtotal => t('Items subtotal', 'परिकारको जम्मा');
@@ -258,8 +273,6 @@ class CustomerStrings extends LocalizedStrings {
       );
   String placeOrder(String money) =>
       t('Place order · $money', 'अर्डर गर्नुहोस् · $money');
-  String orderPlaced(String money) =>
-      t('Order placed. Final total: $money', 'अर्डर भयो। अन्तिम जम्मा: $money');
   String get loginToOrderTitle =>
       t('Log in to place your order', 'अर्डर गर्न लग इन गर्नुहोस्');
   String get loginToOrderBody => t(

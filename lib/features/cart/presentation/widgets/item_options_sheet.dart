@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/quantity_stepper.dart';
 import '../../../home/domain/models/food_item_model.dart';
 import '../../../home/domain/models/menu_option.dart';
@@ -74,7 +75,11 @@ class _ItemOptionsSheetState extends ConsumerState<ItemOptionsSheet> {
       } else {
         final chosen =
             group.options.where((o) => _selected.contains(o.id)).length;
-        if (chosen < group.maxSelect) _selected.add(option.id);
+        if (chosen < group.maxSelect) {
+          _selected.add(option.id);
+        } else {
+          AppSnackbar.info(context, context.s.ops.chooseUpTo(group.maxSelect));
+        }
       }
     });
   }

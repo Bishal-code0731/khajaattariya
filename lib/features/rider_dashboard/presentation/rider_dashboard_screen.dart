@@ -13,6 +13,7 @@ import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/glass_bottom_nav.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/presentation/sign_out.dart';
 import '../../orders/application/order_provider.dart';
 import '../../orders/domain/models/order_model.dart';
 import '../../rider/application/rider_cash_providers.dart';
@@ -76,7 +77,7 @@ class _RiderDashboardScreenState extends ConsumerState<RiderDashboardScreen> {
     if (!ok || !mounted) return;
     // A signed-out rider must not keep sending GPS pings.
     ref.read(riderLocationBroadcasterProvider.notifier).stop();
-    await ref.read(authNotifierProvider.notifier).signOut();
+    await signOutOrReport(context, ref);
   }
 
   @override

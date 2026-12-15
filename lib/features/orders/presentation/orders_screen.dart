@@ -31,7 +31,10 @@ class OrdersScreen extends ConsumerWidget {
 
     if (user == null) {
       return Scaffold(
-        appBar: AppTopBar(title: o.myOrders),
+        appBar: AppTopBar(
+            title: o.myOrders,
+            showBack: true,
+            onBack: () => context.safeBack()),
         body: authAsync.isLoading
             ? const AppShimmerCardList(count: 3, itemHeight: 140)
             : AppEmptyState(
@@ -55,6 +58,8 @@ class OrdersScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppTopBar(
           title: o.myOrders,
+          showBack: true,
+          onBack: () => context.safeBack(),
           bottom: TabBar(
             labelColor: p.brand,
             unselectedLabelColor: p.textSecondary,

@@ -1,3 +1,4 @@
+import '../../../../core/errors/user_message.dart';
 import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../domain/models/rider_earning_model.dart';
 import '../../domain/models/rider_model.dart';
@@ -35,7 +36,7 @@ class SupabaseRiderRepository implements RiderRepository {
         .eq('id', riderId)
         .select('id');
     if (updated.isEmpty) {
-      throw Exception('Could not update your status. Please try again.');
+      throw const AppError(AppErrorKind.generic);
     }
   }
 
@@ -83,7 +84,7 @@ class SupabaseRiderRepository implements RiderRepository {
         .eq('id', riderId)
         .select('id');
     if (updated.isEmpty) {
-      throw Exception('Could not approve rider. Please try again.');
+      throw const AppError(AppErrorKind.generic);
     }
   }
 
@@ -95,7 +96,7 @@ class SupabaseRiderRepository implements RiderRepository {
         .eq('id', riderId)
         .select('id');
     if (updated.isEmpty) {
-      throw Exception('Could not reject rider. Please try again.');
+      throw const AppError(AppErrorKind.generic);
     }
   }
 

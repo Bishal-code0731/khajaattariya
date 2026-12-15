@@ -1,3 +1,4 @@
+import '../../../core/errors/user_message.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/supabase/supabase_admin_repository.dart';
@@ -18,7 +19,7 @@ class RestaurantApprovalNotifier extends _$RestaurantApprovalNotifier {
     try {
       final repo = ref.read(adminRepositoryProvider);
       if (!await repo.approveRestaurant(restaurantId)) {
-        throw Exception('Could not approve restaurant. Please try again.');
+        throw const AppError(AppErrorKind.generic);
       }
       await repo.insertAuditLog(
         actorId: repo.currentUserId,
@@ -40,7 +41,7 @@ class RestaurantApprovalNotifier extends _$RestaurantApprovalNotifier {
     try {
       final repo = ref.read(adminRepositoryProvider);
       if (!await repo.rejectRestaurant(restaurantId, note)) {
-        throw Exception('Could not reject restaurant. Please try again.');
+        throw const AppError(AppErrorKind.generic);
       }
       await repo.insertAuditLog(
         actorId: repo.currentUserId,

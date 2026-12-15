@@ -60,7 +60,7 @@ class OrderCard extends StatelessWidget {
                     children: [
                       Text(name,
                           style: text.h3,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
@@ -69,11 +69,11 @@ class OrderCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: AppSpacing.sm),
+                      AppStatusBadge(status: order.status, compact: true),
                     ],
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                AppStatusBadge(status: order.status, compact: true),
               ],
             ),
             const SizedBox(height: AppSpacing.md),

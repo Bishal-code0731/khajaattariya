@@ -1,3 +1,4 @@
+import '../../../core/errors/user_message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/supabase/supabase_refund_repository.dart';
@@ -59,7 +60,7 @@ class RefundNotifier extends _$RefundNotifier {
           .read(refundRepositoryProvider)
           .updateStatus(refundId, status);
       if (!updated) {
-        throw Exception('Could not update refund. Please try again.');
+        throw const AppError(AppErrorKind.generic);
       }
       state = const AsyncValue.data(null);
       return true;

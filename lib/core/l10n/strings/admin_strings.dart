@@ -434,6 +434,9 @@ class AdminStrings extends LocalizedStrings {
   String get atLeastOnePayment => t('Keep at least one payment method on',
       'कम्तीमा एउटा भुक्तानी माध्यम खुला राख्नुहोस्');
   String get noChanges => t('Nothing to save', 'सेभ गर्न केही छैन');
+  String get saveSettingsTitle => t('Save these changes for every user?',
+      'यी परिवर्तन सबै प्रयोगकर्ताका लागि सेभ गर्ने?');
+  String get saveSettingsConfirm => t('Save changes', 'सेभ गर्नुहोस्');
   String settingsSaved(int n) => t('$n settings saved', '$n सेटिङ सेभ भयो');
   String get unsavedChanges =>
       t('You have unsaved changes', 'सेभ नगरिएका परिवर्तन छन्');

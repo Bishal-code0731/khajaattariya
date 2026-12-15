@@ -1,3 +1,4 @@
+import '../../../../core/errors/user_message.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthChangeEvent, AuthException, AuthResponse, OtpType, UserAttributes;
 
@@ -36,7 +37,7 @@ class AuthRepositoryImpl implements AuthRepository {
     );
 
     if (response.user == null) {
-      throw Exception('Sign up failed. Please try again.');
+      throw const AppError(AppErrorKind.generic);
     }
 
     if (response.session == null) {
@@ -69,7 +70,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
 
     if (response.user == null) {
-      throw Exception('Invalid email or password.');
+      throw const AppError(AppErrorKind.invalidLogin);
     }
 
     final user = await _fetchProfile(response.user!.id, email);
@@ -111,7 +112,7 @@ class AuthRepositoryImpl implements AuthRepository {
       type: OtpType.email,
     );
     final authUser = response.user;
-    if (authUser == null) throw Exception('Verification failed');
+    if (authUser == null) throw const AppError(AppErrorKind.codeInvalid);
     final user = await _fetchProfileWithRetry(authUser.id, email);
     if (!user.isActive) {
       await signOut();
@@ -128,7 +129,9 @@ class AuthRepositoryImpl implements AuthRepository {
       token: code,
       type: OtpType.recovery,
     );
-    if (response.session == null) throw Exception('Verification failed');
+    if (response.session == null) {
+      throw const AppError(AppErrorKind.codeInvalid);
+    }
   }
 
   @override
@@ -222,7 +225,7 @@ class AuthRepositoryImpl implements AuthRepository {
         await Future.delayed(Duration(milliseconds: 300 * (i + 1)));
       }
     }
-    throw Exception('Could not load your profile. Please try logging in.');
+    throw const AppError(AppErrorKind.profileMissing);
   }
 }
 

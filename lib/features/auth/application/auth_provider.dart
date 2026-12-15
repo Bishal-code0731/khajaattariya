@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/supabase/auth_repository_impl.dart';
 import '../domain/models/user_model.dart';
 import '../domain/repositories/auth_repository.dart';
+import '../../cart/application/cart_storage.dart';
 import '../../notifications/application/push_controller.dart';
 import 'session_reset.dart';
 
@@ -68,6 +69,7 @@ class AuthNotifier extends _$AuthNotifier {
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     } finally {
+      await ref.read(cartStorageProvider)?.clear().catchError((_) {});
       resetSessionState(ref.invalidate);
     }
   }

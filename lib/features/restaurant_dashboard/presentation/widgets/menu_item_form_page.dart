@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../shared/widgets/unsaved_changes_guard.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -51,10 +52,17 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
   bool _isVeg = false;
   bool _saving = false;
   bool _saved = false;
+  bool _touched = false;
   final _uploaded = <String>[];
   late final MenuItemActions _actions;
 
   bool get _editing => widget.item != null;
+
+  bool get _dirty => !_saved && (_touched || _uploaded.isNotEmpty);
+
+  void _touch() {
+    if (!_touched) setState(() => _touched = true);
+  }
 
   static String _priceText(double price) => price == price.truncateToDouble()
       ? price.toInt().toString()
@@ -123,8 +131,10 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BusyOverlay(busy: _saving, child: _buildBusyContent(context));
+  Widget build(BuildContext context) => BusyOverlay(
+      busy: _saving,
+      child: UnsavedChangesGuard(
+          dirty: _dirty, child: _buildBusyContent(context)));
 
   Widget _buildBusyContent(BuildContext context) {
     final s = context.s.restaurant;
@@ -135,6 +145,7 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
     return Scaffold(
       appBar: AppTopBar(title: _editing ? s.editDishTitle : s.newDishTitle),
       body: Form(
+        onChanged: _touch,
         key: _formKey,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
@@ -196,12 +207,18 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
                   gap,
                   _CategoryPicker(
                     value: _categoryId,
-                    onChanged: (id) => setState(() => _categoryId = id),
+                    onChanged: (id) => setState(() {
+                      _categoryId = id;
+                      _touched = true;
+                    }),
                   ),
                   gap,
                   _VegSwitch(
                       value: _isVeg,
-                      onChanged: (val) => setState(() => _isVeg = val)),
+                      onChanged: (val) => setState(() {
+                            _isVeg = val;
+                            _touched = true;
+                          })),
                   gap,
                   AppTextField(
                     label: s.fieldDishOffer,

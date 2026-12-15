@@ -65,12 +65,16 @@ class _RestaurantOrderCardState extends ConsumerState<RestaurantOrderCard> {
         actor: CancelActor.restaurant,
         decline: widget.order.status == OrderStatus.pending);
     if (reason == null || !mounted) return;
+    final declined = widget.order.status == OrderStatus.pending;
     setState(() => _busyTarget = OrderStatus.cancelled);
     try {
       await ref
           .read(orderOperationsRepositoryProvider)
           .cancelWithReason(widget.order.id, reason);
-      if (mounted) AppSnackbar.success(context, s.rejectedToast);
+      if (mounted) {
+        AppSnackbar.success(
+            context, declined ? s.rejectedToast : s.cancelledToast);
+      }
     } on OrderAlreadyMovedOn {
       if (mounted) AppSnackbar.error(context, context.s.ops.orderMovedOn);
     } catch (e) {

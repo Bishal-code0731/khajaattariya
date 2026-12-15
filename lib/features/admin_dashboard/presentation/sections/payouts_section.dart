@@ -4,9 +4,10 @@ import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_dialog.dart';
-import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/app_prompt_dialog.dart';
 import '../../../../shared/widgets/empty_state_view.dart';
 import '../../../payouts/application/payouts_providers.dart';
 import '../../../payouts/domain/payout_models.dart';
@@ -90,32 +91,19 @@ class _PayoutsSectionState extends ConsumerState<PayoutsSection> {
   }
 }
 
-Future<String?> _askReference(BuildContext context, String title) async {
+Future<String?> _askReference(BuildContext context, String title) {
   final s = context.s.ops;
-  final controller = TextEditingController();
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: AppTextField(
-        label: s.payReferenceLabel,
-        hint: s.payReferenceHint,
-        controller: controller,
-        maxLength: 100,
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(ctx.s.common.cancel)),
-        FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(s.markPaid)),
-      ],
-    ),
+  return showAppPromptDialog(
+    context,
+    title: title,
+    label: s.payReferenceLabel,
+    hint: s.payReferenceHint,
+    confirmLabel: s.markPaid,
+    maxLength: 100,
+    icon: Icons.payments_outlined,
+    validator:
+        context.validators.text(s.payReferenceLabel, max: 100, optional: true),
   );
-  final value = controller.text.trim();
-  controller.dispose();
-  return ok == true ? value : null;
 }
 
 class _UnsettledRow extends ConsumerStatefulWidget {

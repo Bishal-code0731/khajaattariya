@@ -38,6 +38,8 @@ class OrderDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppTopBar(
         title: o.orderTitle(AppFormat.orderCode(orderId)),
+        showBack: true,
+        onBack: () => context.safeBack(RouteNames.orders),
         subtitle: order == null
             ? null
             : o.placedOn(AppFormat.dateTime(context, order.createdAt)),

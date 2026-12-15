@@ -107,7 +107,7 @@ class CouponCard extends StatelessWidget {
                 Icon(Icons.error_outline_rounded, size: 16, color: p.error),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
-                  child: Text(userMessage(context, error),
+                  child: Text(couponErrorText(context, error),
                       style: context.text.caption.copyWith(color: p.error)),
                 ),
               ],
@@ -117,4 +117,17 @@ class CouponCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String couponErrorText(BuildContext context, Object? error) {
+  if (error is! CouponProblem) return userMessage(context, error);
+  final s = context.s.customer;
+  return switch (error.kind) {
+    CouponProblemKind.notFound => s.couponNotFound,
+    CouponProblemKind.expired => s.couponExpired,
+    CouponProblemKind.full => s.couponFull,
+    CouponProblemKind.belowMinimum =>
+      s.couponMinimum(AppFormat.money(context, error.minOrderAmount.round())),
+    CouponProblemKind.alreadyUsed => s.couponAlreadyUsed,
+  };
 }

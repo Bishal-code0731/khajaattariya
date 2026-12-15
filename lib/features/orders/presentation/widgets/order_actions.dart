@@ -121,6 +121,7 @@ class _OrderActionBarState extends ConsumerState<OrderActionBar> {
       child: SafeArea(
         top: false,
         child: Center(
+          heightFactor: 1,
           child: ConstrainedBox(
             constraints:
                 const BoxConstraints(maxWidth: AppSpacing.maxContentWidth),

@@ -9,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../orders/domain/models/order_model.dart';
 import '../../../payments/application/payment_provider.dart';
@@ -91,6 +92,15 @@ class _DoorstepPanelState extends ConsumerState<DoorstepPanel> {
       ),
     );
     if (reason == null || !mounted) return;
+    final sure = await AppDialog.confirm(
+      context,
+      title: s.reportFailed,
+      message: s.failedConfirm(reason),
+      confirmLabel: s.reportFailed,
+      destructive: true,
+      icon: Icons.report_outlined,
+    );
+    if (!sure || !mounted) return;
     setState(() => _busy = 'fail');
     try {
       await ref

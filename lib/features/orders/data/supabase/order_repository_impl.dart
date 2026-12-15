@@ -1,3 +1,4 @@
+import '../../../../core/errors/user_message.dart';
 import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../../cart/domain/models/cart_state.dart';
 import '../../domain/models/order_model.dart';
@@ -199,7 +200,7 @@ class OrderRepositoryImpl implements OrderRepository {
         .isFilter('rider_id', null)
         .select('id');
     if (updated.isEmpty) {
-      throw Exception('This order was already taken by another rider.');
+      throw const AppError(AppErrorKind.orderTaken);
     }
   }
 

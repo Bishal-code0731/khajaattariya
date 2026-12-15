@@ -52,6 +52,18 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   bool _submitting = false;
 
   @override
+  void initState() {
+    super.initState();
+    _couponCtrl.addListener(_clearCouponError);
+  }
+
+  void _clearCouponError() {
+    if (ref.read(couponValidationProvider).hasError) {
+      ref.read(couponValidationProvider.notifier).clear();
+    }
+  }
+
+  @override
   void dispose() {
     _notesCtrl.dispose();
     _addressCtrl.dispose();
@@ -183,17 +195,18 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               );
         } catch (e, st) {
           AppLogger.error('cart.recordUsage', e, st);
+          for (final o in orders) {
+            orderAmounts[o.id] = o.totalAmount;
+          }
+          if (mounted) {
+            AppSnackbar.warning(context, context.s.customer.couponNotRecorded);
+          }
         }
       }
 
       if (!mounted) return;
-      final finalTotal = orderAmounts.values.fold<double>(0, (a, b) => a + b);
       ref.read(cartNotifierProvider.notifier).clearCart();
       ref.read(couponValidationProvider.notifier).clear();
-      AppSnackbar.success(
-          context,
-          context.s.customer
-              .orderPlaced(AppFormat.money(context, finalTotal.round())));
       context.push(RouteNames.payment, extra: {'orderAmounts': orderAmounts});
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -211,6 +224,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final authAsync = ref.watch(authStateProvider);
     final user = authAsync.valueOrNull;
     final placing = ref.watch(placeOrderProvider).isLoading || _submitting;
+    ref.listen(cartNotifierProvider, (_, next) {
+      ref
+          .read(couponValidationProvider.notifier)
+          .checkMinimum(next.totalAmount);
+    });
     final couponState = ref.watch(couponValidationProvider);
     final appliedCoupon = couponState.valueOrNull;
 

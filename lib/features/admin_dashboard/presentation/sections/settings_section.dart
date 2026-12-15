@@ -8,6 +8,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/error_state_view.dart';
@@ -147,6 +148,14 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       AppSnackbar.info(context, s.noChanges);
       return;
     }
+    final ok = await AppDialog.confirm(
+      context,
+      title: s.saveSettingsTitle,
+      message: changed.entries.map((e) => '${e.key}: ${e.value}').join('\n'),
+      confirmLabel: s.saveSettingsConfirm,
+      icon: Icons.tune_rounded,
+    );
+    if (!ok || !mounted) return;
     setState(() => _saving = true);
     try {
       await ref.read(adminActionsProvider).saveSettings(changed);

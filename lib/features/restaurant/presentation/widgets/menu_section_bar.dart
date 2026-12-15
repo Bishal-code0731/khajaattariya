@@ -37,14 +37,18 @@ class _MenuSectionBarState extends State<MenuSectionBar> {
   void didUpdateWidget(covariant MenuSectionBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.activeId != widget.activeId && widget.activeId != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         final ctx = _keys[widget.activeId]?.currentContext;
-        if (ctx != null && mounted) {
-          Scrollable.ensureVisible(ctx,
-              alignment: 0.3,
-              duration: AppMotion.normal,
-              curve: AppMotion.curve);
-        }
+        if (ctx == null || !mounted) return;
+        await Scrollable.ensureVisible(ctx,
+            duration: AppMotion.normal,
+            curve: AppMotion.curve,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+        if (!ctx.mounted) return;
+        await Scrollable.ensureVisible(ctx,
+            duration: AppMotion.normal,
+            curve: AppMotion.curve,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
       });
     }
   }
@@ -56,36 +60,39 @@ class _MenuSectionBarState extends State<MenuSectionBar> {
     return Semantics(
       container: true,
       label: s.jumpToSection,
-      child: ListView(
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.screenHorizontal, vertical: AppSpacing.sm),
-        children: [
-          FilterChip(
-            avatar: widget.vegOnly
-                ? null
-                : Icon(Icons.eco_outlined, size: 16, color: p.success),
-            label: Text(s.vegOnly),
-            selected: widget.vegOnly,
-            onSelected: widget.onVegOnlyChanged,
-          ),
-          Container(
-            width: 1,
-            margin: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-            color: p.border,
-          ),
-          for (final t in widget.targets) ...[
-            ChoiceChip(
-              key: _keys.putIfAbsent(t.id, () => GlobalKey()),
-              label: Text(t.label),
-              selected: t.id == widget.activeId,
-              showCheckmark: false,
-              onSelected: (_) => widget.onJump(t.id),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilterChip(
+              avatar: widget.vegOnly
+                  ? null
+                  : Icon(Icons.eco_outlined, size: 16, color: p.success),
+              label: Text(s.vegOnly),
+              selected: widget.vegOnly,
+              onSelected: widget.onVegOnlyChanged,
             ),
-            const SizedBox(width: AppSpacing.sm),
+            Container(
+              width: 1,
+              margin: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+              color: p.border,
+            ),
+            for (final t in widget.targets) ...[
+              ChoiceChip(
+                key: _keys.putIfAbsent(t.id, () => GlobalKey()),
+                label: Text(t.label),
+                selected: t.id == widget.activeId,
+                showCheckmark: false,
+                onSelected: (_) => widget.onJump(t.id),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

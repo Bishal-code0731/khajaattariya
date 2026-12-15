@@ -9,21 +9,7 @@ class GlassBottomNav extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
-    this.items = const [
-      GlassNavItem(
-          icon: Icons.home_outlined,
-          selectedIcon: Icons.home_rounded,
-          label: 'Home'),
-      GlassNavItem(icon: Icons.search_rounded, label: 'Search'),
-      GlassNavItem(
-          icon: Icons.receipt_long_outlined,
-          selectedIcon: Icons.receipt_long_rounded,
-          label: 'Orders'),
-      GlassNavItem(
-          icon: Icons.person_outline_rounded,
-          selectedIcon: Icons.person_rounded,
-          label: 'Account'),
-    ],
+    required this.items,
   });
 
   final int currentIndex;

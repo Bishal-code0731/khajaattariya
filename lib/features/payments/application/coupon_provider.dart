@@ -23,16 +23,18 @@ class CouponValidation extends _$CouponValidation {
     try {
       final repo = ref.read(couponRepositoryProvider);
       final coupon = await repo.findActiveCoupon(code);
-      if (coupon == null) throw Exception('Coupon not found or inactive');
-      if (coupon.isExpired) throw Exception('Coupon has expired');
-      if (coupon.isFull) throw Exception('Coupon usage limit reached');
+      if (coupon == null) throw const CouponProblem(CouponProblemKind.notFound);
+      if (coupon.isExpired) {
+        throw const CouponProblem(CouponProblemKind.expired);
+      }
+      if (coupon.isFull) throw const CouponProblem(CouponProblemKind.full);
       if (orderTotal < coupon.minOrderAmount) {
-        throw Exception(
-            'Minimum order Rs. ${coupon.minOrderAmount.toInt()} required');
+        throw CouponProblem(CouponProblemKind.belowMinimum,
+            minOrderAmount: coupon.minOrderAmount);
       }
       final used = await repo.hasCustomerUsed(
           couponId: coupon.id, customerId: customerId);
-      if (used) throw Exception('You have already used this coupon');
+      if (used) throw const CouponProblem(CouponProblemKind.alreadyUsed);
       state = AsyncValue.data(coupon);
       return coupon;
     } catch (e, st) {
@@ -42,6 +44,15 @@ class CouponValidation extends _$CouponValidation {
   }
 
   void clear() => state = const AsyncValue.data(null);
+
+  void checkMinimum(double orderTotal) {
+    final coupon = state.valueOrNull;
+    if (coupon == null || orderTotal >= coupon.minOrderAmount) return;
+    state = AsyncValue.error(
+        CouponProblem(CouponProblemKind.belowMinimum,
+            minOrderAmount: coupon.minOrderAmount),
+        StackTrace.current);
+  }
 
   Future<void> recordUsage({
     required String couponId,

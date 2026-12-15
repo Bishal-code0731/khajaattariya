@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../domain/models/cart_item_model.dart';
 import '../domain/models/cart_state.dart';
+import 'cart_storage.dart';
 import '../../home/domain/models/food_item_model.dart';
 import '../../home/domain/models/menu_option.dart';
 
@@ -9,7 +10,29 @@ part 'cart_notifier.g.dart';
 @Riverpod(keepAlive: true)
 class CartNotifier extends _$CartNotifier {
   @override
-  CartState build() => const CartState();
+  CartState build() {
+    final storage = ref.watch(cartStorageProvider);
+    if (storage != null) {
+      var restored = false;
+      var disposed = false;
+      ref.onDispose(() => disposed = true);
+      listenSelf((_, next) {
+        if (restored) storage.save(next).catchError((_) {});
+      });
+      storage
+          .load()
+          .then((saved) {
+            if (!disposed && saved != null && state.isEmpty) state = saved;
+          })
+          .catchError((_) {})
+          .whenComplete(() {
+            if (disposed) return;
+            restored = true;
+            storage.save(state).catchError((_) {});
+          });
+    }
+    return const CartState();
+  }
 
   void addItem(FoodItemModel food,
       {List<SelectedOption> options = const [], int quantity = 1}) {

@@ -13,6 +13,15 @@ class CommonStrings extends LocalizedStrings {
   String get save => t('Save', 'सेभ गर्नुहोस्');
   String get saveChanges => t('Save changes', 'परिवर्तन सेभ गर्नुहोस्');
   String get cancel => t('Cancel', 'रद्द गर्नुहोस्');
+  String get pressBackToExit =>
+      t('Press back again to exit', 'बाहिर निस्कन फेरि ब्याक थिच्नुहोस्');
+  String get discardChangesTitle =>
+      t('Discard your changes?', 'परिवर्तनहरू हटाउने?');
+  String get discardChangesBody => t('You have changes that are not saved yet.',
+      'तपाईंका केही परिवर्तन अझै सेभ भएका छैनन्।');
+  String get discard => t('Discard', 'हटाउनुहोस्');
+  String get undo => t('Undo', 'पूर्ववत्');
+  String get keepEditing => t('Keep editing', 'सम्पादन जारी राख्नुहोस्');
   String get confirm => t('Confirm', 'पुष्टि गर्नुहोस्');
   String get continueLabel => t('Continue', 'जारी राख्नुहोस्');
   String get done => t('Done', 'सकियो');
@@ -71,6 +80,11 @@ class CommonStrings extends LocalizedStrings {
       'Your session has expired. Please log in again.',
       'तपाईंको सत्र सकियो। कृपया फेरि लग इन गर्नुहोस्।');
   String get errNotFound => t("We couldn't find that.", 'त्यो फेला परेन।');
+  String get errProfileMissing => t(
+      'We could not load your profile. Please log in again.',
+      'तपाईंको प्रोफाइल लोड भएन। फेरि लग इन गर्नुहोस्।');
+  String get errOrderTaken => t('Another rider already took this order.',
+      'यो अर्डर अर्को राइडरले लिइसक्नुभयो।');
   String get errDuplicate => t('This already exists.', 'यो पहिले नै छ।');
   String get errInvalidLogin =>
       t('Email or password is incorrect.', 'इमेल वा पासवर्ड मिलेन।');
