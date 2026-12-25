@@ -24,7 +24,8 @@
     "public": "build/web",
     "ignore": [
       "firebase.json",
-      "**/.*"
+      ".last_build_id",
+      "**/.keep"
     ],
     "rewrites": [
       {
@@ -36,6 +37,7 @@
       {
         "source": "**",
         "headers": [
+          { "key": "Cache-Control", "value": "no-cache" },
           {
             "key": "Strict-Transport-Security",
             "value": "max-age=31536000; includeSubDomains"

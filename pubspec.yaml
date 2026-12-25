@@ -61,6 +61,10 @@ dependencies:
   flutter_secure_storage: ^10.3.4
   firebase_crashlytics: ^4.3.10
   package_info_plus: ^9.0.1
+  local_auth: ^3.0.2
+  local_auth_android: ^2.0.8
+  local_auth_darwin: ^2.0.4
+  biometric_signature: 14.1.0
 
 dev_dependencies:
   flutter_test:
