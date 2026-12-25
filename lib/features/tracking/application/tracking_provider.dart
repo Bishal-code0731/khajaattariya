@@ -1,50 +1,86 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:geolocator/geolocator.dart';
-import '../../../main.dart';
+import '../../../core/l10n/app_language.dart';
+import '../../../core/l10n/s.dart';
+import '../data/supabase/supabase_tracking_repository.dart';
 import '../domain/models/delivery_position_model.dart';
+import '../domain/repositories/tracking_repository.dart';
 
 part 'tracking_provider.g.dart';
+
+final trackingRepositoryProvider =
+    Provider<TrackingRepository>((ref) => SupabaseTrackingRepository());
 
 /// Latest known rider position for one order.
 @riverpod
 Stream<DeliveryPositionModel?> orderPosition(Ref ref, String orderId) {
-  return supabase
-      .from('delivery_tracking')
-      .stream(primaryKey: ['id'])
-      .eq('order_id', orderId)
-      .order('recorded_at', ascending: false)
-      .limit(1)
-      .map((rows) =>
-          rows.isEmpty ? null : DeliveryPositionModel.fromMap(rows.first));
+  return ref.watch(trackingRepositoryProvider).watchLatestPosition(orderId);
+}
+
+const riderLocationMinGap = Duration(seconds: 20);
+
+bool shouldSendRiderLocation(DateTime? lastSent, DateTime now) =>
+    lastSent == null || now.difference(lastSent) >= riderLocationMinGap;
+
+LocationSettings riderLocationSettings(
+    {required TargetPlatform platform,
+    required bool isWeb,
+    required S strings}) {
+  if (!isWeb && platform == TargetPlatform.android) {
+    return AndroidSettings(
+      accuracy: LocationAccuracy.high,
+      intervalDuration: riderLocationMinGap,
+      foregroundNotificationConfig: ForegroundNotificationConfig(
+        notificationTitle: strings.rider.sharingLocationTitle,
+        notificationText: strings.rider.sharingLocationText,
+        notificationChannelName: strings.rider.sharingLocationChannel,
+        enableWakeLock: true,
+        setOngoing: true,
+      ),
+    );
+  }
+  return const LocationSettings(
+      accuracy: LocationAccuracy.high, distanceFilter: 10);
 }
 
 @Riverpod(keepAlive: true)
 class RiderLocationBroadcaster extends _$RiderLocationBroadcaster {
-  Timer? _timer;
-  static const _interval = Duration(seconds: 25);
+  StreamSubscription<Position>? _sub;
+  DateTime? _lastSent;
 
   @override
   bool build() {
-    ref.onDispose(() => _timer?.cancel());
+    ref.onDispose(() => _sub?.cancel());
     return false;
   }
 
   Future<void> start({required String orderId, required String riderId}) async {
-    if (state) return; // already broadcasting
+    if (state) return;
     final hasPermission = await _ensurePermission();
     if (!hasPermission) return;
 
     state = true;
-    await _sendOnce(orderId: orderId, riderId: riderId);
-    _timer = Timer.periodic(
-        _interval, (_) => _sendOnce(orderId: orderId, riderId: riderId));
+    _lastSent = null;
+    final language = ref.read(languageNotifierProvider);
+    _sub = Geolocator.getPositionStream(
+      locationSettings: riderLocationSettings(
+        platform: defaultTargetPlatform,
+        isWeb: kIsWeb,
+        strings: language == AppLanguage.ne ? S.ne : S.en,
+      ),
+    ).listen(
+      (position) =>
+          _send(orderId: orderId, riderId: riderId, position: position),
+      onError: (_) {},
+    );
   }
 
   void stop() {
-    _timer?.cancel();
-    _timer = null;
+    _sub?.cancel();
+    _sub = null;
     state = false;
   }
 
@@ -58,21 +94,20 @@ class RiderLocationBroadcaster extends _$RiderLocationBroadcaster {
         permission == LocationPermission.whileInUse;
   }
 
-  Future<void> _sendOnce(
-      {required String orderId, required String riderId}) async {
+  Future<void> _send(
+      {required String orderId,
+      required String riderId,
+      required Position position}) async {
+    final now = DateTime.now();
+    if (!shouldSendRiderLocation(_lastSent, now)) return;
+    _lastSent = now;
     try {
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-      await supabase.from('delivery_tracking').insert({
-        'order_id': orderId,
-        'rider_id': riderId,
-        'lat': position.latitude,
-        'lng': position.longitude,
-      });
-    } catch (_) {
-      // Non-fatal: a missed location ping just delays the customer's view.
-    }
+      await ref.read(trackingRepositoryProvider).sendRiderLocation(
+            orderId: orderId,
+            riderId: riderId,
+            lat: position.latitude,
+            lng: position.longitude,
+          );
+    } catch (_) {}
   }
 }

@@ -5,6 +5,7 @@ enum OrderStatus {
   confirmed,
   preparing,
   ready,
+  assigned,
   pickedUp,
   delivered,
   cancelled;
@@ -22,13 +23,11 @@ enum OrderStatus {
         parts.skip(1).map((p) => p[0].toUpperCase() + p.substring(1)).join();
   }
 
-  /// The value stored in the database (`picked_up`, not `pickedUp`).
   String get dbValue => switch (this) {
         OrderStatus.pickedUp => 'picked_up',
         _ => name,
       };
 
-  /// Legacy English label.
   String get label {
     switch (this) {
       case OrderStatus.pending:
@@ -39,6 +38,8 @@ enum OrderStatus {
         return 'Preparing';
       case OrderStatus.ready:
         return 'Ready for Pickup';
+      case OrderStatus.assigned:
+        return 'Rider Assigned';
       case OrderStatus.pickedUp:
         return 'On the Way';
       case OrderStatus.delivered:
@@ -64,7 +65,6 @@ enum OrderPaymentMethod {
       );
 }
 
-/// `orders.payment_status` — only the server changes it.
 enum OrderPaymentStatus {
   pending,
   paid,
@@ -95,7 +95,6 @@ class OrderModel {
   final String? riderId;
   final OrderStatus status;
 
-  /// Food total before fees and discounts (server-computed).
   final double subtotal;
   final double totalAmount;
   final double deliveryFee;
@@ -103,8 +102,22 @@ class OrderModel {
   final OrderPaymentMethod paymentMethod;
   final OrderPaymentStatus paymentStatus;
   final String? deliveryAddress;
+  final double? deliveryLat;
+  final double? deliveryLng;
   final String? notes;
   final String? cancelReason;
+
+  final String? cancelledBy;
+
+  final bool paymentReady;
+
+  /// When the restaurant could first accept: at once for cash, after paying
+  /// for the rest.
+  final DateTime? paymentReadyAt;
+  final DateTime? arrivedAt;
+
+  /// When the customer told the waiting rider they are on their way out.
+  final DateTime? customerComingAt;
   final DateTime createdAt;
   final DateTime? updatedAt;
   final List<OrderItemModel> items;
@@ -127,14 +140,20 @@ class OrderModel {
     this.paymentMethod = OrderPaymentMethod.cash,
     this.paymentStatus = OrderPaymentStatus.pending,
     this.deliveryAddress,
+    this.deliveryLat,
+    this.deliveryLng,
     this.notes,
     this.cancelReason,
+    this.cancelledBy,
+    this.paymentReady = true,
+    this.paymentReadyAt,
+    this.arrivedAt,
+    this.customerComingAt,
     required this.createdAt,
     this.updatedAt,
     this.items = const [],
   });
 
-  /// Total quantity of all items (2× momo + 1× tea = 3).
   int get itemCount => items.fold(0, (sum, i) => sum + i.quantity);
 
   bool get isPaid => paymentStatus == OrderPaymentStatus.paid;
@@ -148,7 +167,6 @@ class OrderModel {
     final total = _num(map['total_amount']);
     final fee = _num(map['delivery_fee']);
     final discount = _num(map['discount_amount']);
-    // Older rows (before the `subtotal` column existed) fall back to the sum of their item subtotals.
     final subtotal = map['subtotal'] is num
         ? _num(map['subtotal'])
         : items.fold<double>(0, (s, i) => s + i.subtotal);
@@ -173,8 +191,21 @@ class OrderModel {
       paymentStatus:
           OrderPaymentStatus.fromString(map['payment_status'] as String?),
       deliveryAddress: map['delivery_address'] as String?,
+      deliveryLat: _numOrNull(map['delivery_lat']),
+      deliveryLng: _numOrNull(map['delivery_lng']),
       notes: map['notes'] as String?,
       cancelReason: map['cancel_reason'] as String?,
+      cancelledBy: map['cancelled_by'] as String?,
+      paymentReady: map['payment_ready'] as bool? ?? true,
+      paymentReadyAt: map['payment_ready_at'] is String
+          ? DateTime.tryParse(map['payment_ready_at'] as String)
+          : null,
+      arrivedAt: map['arrived_at'] is String
+          ? DateTime.tryParse(map['arrived_at'] as String)
+          : null,
+      customerComingAt: map['customer_coming_at'] is String
+          ? DateTime.tryParse(map['customer_coming_at'] as String)
+          : null,
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: map['updated_at'] == null
           ? null

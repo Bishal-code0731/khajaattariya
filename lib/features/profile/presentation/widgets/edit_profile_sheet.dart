@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/l10n/s.dart';
+import '../../../../core/router/route_names.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../auth/application/auth_provider.dart';
+import '../../../auth/domain/auth_exceptions.dart';
 import '../../../auth/domain/models/user_model.dart';
+import '../../../auth/presentation/biometric_actions.dart';
 import '../../application/profile_provider.dart';
 import '../../../../shared/widgets/busy_overlay.dart';
+import 'profile_header.dart';
 
 /// Opens the edit-profile sheet.
 Future<void> showEditProfileSheet(BuildContext context, UserModel user) {
@@ -40,6 +47,8 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
   late final TextEditingController _phone =
       TextEditingController(text: widget.user.phone ?? '');
   bool _saving = false;
+  bool _uploadingPhoto = false;
+  bool _deleting = false;
 
   @override
   void dispose() {
@@ -57,6 +66,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             fullName: _name.text.trim(),
             phone: _phone.text.replaceAll(RegExp(r'[\s-]'), ''),
           );
+      ref.read(authRepositoryProvider).forgetLoadedProfile();
       ref.invalidate(authStateProvider);
       if (!mounted) return;
       final msg = context.s.account.profileUpdated;
@@ -69,14 +79,73 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     }
   }
 
+  Future<void> _changePhoto() async {
+    if (_uploadingPhoto) return;
+    setState(() => _uploadingPhoto = true);
+    try {
+      final url = await ref
+          .read(profileUpdateProvider.notifier)
+          .pickAndUploadAvatar(widget.user.id);
+      if (url != null) {
+        ref.read(authRepositoryProvider).forgetLoadedProfile();
+        ref.invalidate(authStateProvider);
+        if (mounted) {
+          AppSnackbar.success(context, context.s.account.photoUpdated);
+        }
+      }
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, e);
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    if (_deleting || _saving) return;
+    final a = context.s.account;
+    final ok = await AppDialog.confirm(
+      context,
+      title: a.deleteAccountTitle,
+      message: a.deleteAccountMessage,
+      confirmLabel: a.deleteAccountConfirm,
+      destructive: true,
+      icon: Icons.delete_forever_outlined,
+    );
+    if (!ok || !mounted) return;
+    if (!await confirmIdentity(context, ref) || !mounted) return;
+    setState(() => _deleting = true);
+    final auth = ref.read(authNotifierProvider.notifier);
+    try {
+      await auth.deleteAccount();
+      if (mounted) AppSnackbar.success(context, a.accountDeleted);
+      await auth.signOut();
+      if (mounted) context.go(RouteNames.home);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _deleting = false);
+      AppSnackbar.error(context, _deleteBlockedText(e) ?? e);
+    }
+  }
+
+  String? _deleteBlockedText(Object error) {
+    if (error is! AccountDeletionBlockedException) return null;
+    final a = context.s.account;
+    return switch (error.reason) {
+      AccountDeletionBlock.activeOrders => a.deleteBlockedActiveOrders,
+      AccountDeletionBlock.cashInHand => a.deleteBlockedCash,
+      AccountDeletionBlock.adminAccount => a.deleteBlockedAdmin,
+    };
+  }
+
   @override
-  Widget build(BuildContext context) =>
-      BusyOverlay(busy: _saving, child: _buildBusyContent(context));
+  Widget build(BuildContext context) => BusyOverlay(
+      busy: _saving || _deleting, child: _buildBusyContent(context));
 
   Widget _buildBusyContent(BuildContext context) {
     final a = context.s.account;
     final c = context.s.common;
     final v = context.validators;
+    final user = ref.watch(authStateProvider).valueOrNull ?? widget.user;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -89,7 +158,17 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(a.editProfile, style: context.text.h2),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.lg),
+              Center(
+                child: ProfileAvatar(
+                  name: user.fullName,
+                  url: user.avatarUrl,
+                  size: 84,
+                  isUploading: _uploadingPhoto,
+                  onChangePhoto: _changePhoto,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
               AppTextField(
                 label: c.fieldFullName,
                 controller: _name,
@@ -126,6 +205,16 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
               const SizedBox(height: AppSpacing.xl),
               AppButton(
                   label: c.saveChanges, isLoading: _saving, onPressed: _save),
+              if (!user.isAdmin) ...[
+                const SizedBox(height: AppSpacing.lg),
+                AppButton(
+                  label: a.deleteAccount,
+                  variant: AppButtonVariant.text,
+                  color: context.palette.error,
+                  isLoading: _deleting,
+                  onPressed: _deleteAccount,
+                ),
+              ],
             ],
           ),
         ),

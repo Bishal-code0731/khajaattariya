@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
@@ -93,8 +93,7 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(r.vehicleType,
-              style: AppTypography.labelMedium.copyWith(color: p.textPrimary)),
+          Text(r.vehicleType, style: context.text.label),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.sm,
@@ -110,7 +109,7 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
                       color: _type == type ? p.onBrandSoft : p.textSecondary),
                   showCheckmark: false,
                   label: Text(r.vehicleTypeLabel(type)),
-                  labelStyle: AppTypography.labelMedium.copyWith(
+                  labelStyle: context.text.label.copyWith(
                     color: _type == type ? p.onBrandSoft : p.textPrimary,
                   ),
                   selectedColor: p.brandSoft,
@@ -128,7 +127,6 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
             hint: r.vehicleNumberHint,
             helper: _numberOptional ? r.vehicleNumberBicycleHelper : null,
             controller: _numberCtrl,
-            prefixIcon: Icons.badge_outlined,
             textCapitalization: TextCapitalization.characters,
             textInputAction: TextInputAction.done,
             maxLength: 20,
@@ -139,8 +137,6 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
           const SizedBox(height: AppSpacing.lg),
           AppButton(
             label: widget.isUpdate ? r.updateDetails : r.submitForApproval,
-            leadingIcon:
-                widget.isUpdate ? Icons.save_outlined : Icons.send_rounded,
             isLoading: isLoading,
             onPressed: isLoading ? null : _submit,
           ),

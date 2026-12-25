@@ -37,8 +37,7 @@ class ChartCard extends StatelessWidget {
   }
 }
 
-TextStyle _axisStyle(BuildContext context) => context.text.caption
-    .copyWith(fontSize: 11, color: context.palette.textSecondary);
+TextStyle _axisStyle(BuildContext context) => context.text.caption;
 
 String _compact(num v) => NumberFormat.compact(locale: 'en').format(v);
 
@@ -106,6 +105,7 @@ class RevenueLineChart extends StatelessWidget {
                     showTitles: true,
                     reservedSize: 24,
                     interval: 7,
+                    maxIncluded: false,
                     getTitlesWidget: (value, meta) {
                       final i = value.round();
                       if (i < 0 || i >= days.length) {
@@ -227,7 +227,7 @@ class PeakHoursBarChart extends StatelessWidget {
                 touchTooltipData: BarTouchTooltipData(
                   getTooltipColor: (_) => p.textPrimary,
                   getTooltipItem: (group, _, rod, __) => BarTooltipItem(
-                    '${group.x.toString().padLeft(2, '0')}:00\n${context.s.restaurant.ordersCount(rod.toY.toInt())}',
+                    '${group.x.toString().padLeft(2, '0')}:00\n${context.s.ops.ordersCount(rod.toY.toInt())}',
                     context.text.label.copyWith(color: p.surface),
                   ),
                 ),
@@ -319,10 +319,7 @@ class OutcomesDonut extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Text(part.$1,
-                            style: context.text.body,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
+                        child: Text(part.$1, style: context.text.body),
                       ),
                       Text('${part.$2}', style: context.text.label),
                       SizedBox(

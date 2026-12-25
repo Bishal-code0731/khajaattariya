@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/s.dart';
 import '../../../core/router/route_names.dart';
+import '../../../core/security/biometric_auth.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/validators.dart';
@@ -11,10 +12,14 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../application/auth_provider.dart';
+import '../application/biometric_login.dart';
 import '../domain/auth_exceptions.dart';
+import '../domain/models/user_model.dart';
+import 'biometric_actions.dart';
 import 'widgets/auth_footer_link.dart';
-import 'widgets/auth_header.dart';
-import 'widgets/auth_scaffold.dart';
+import 'widgets/shop_scaffold.dart';
+import '../../../core/enums/user_role.dart';
+import '../../../shared/scenes/shop_scene.dart';
 import '../../../shared/widgets/busy_overlay.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -41,13 +46,68 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (_isLoading) return;
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    setState(() => _isLoading = true);
+    final shutter = ShopShutter.of(context);
+    final password = _passwordController.text;
+    final email = _emailController.text.trim();
+    final user =
+        await _signIn((auth) => auth.signIn(email: email, password: password));
+    if (user == null || !mounted) return;
+    ref.read(pendingBiometricOfferProvider.notifier).state =
+        PendingBiometricOffer(user, password);
+    _openShop(shutter, user);
+    context.go(user.userRole.homeRoute);
+  }
 
-    await ref.read(authNotifierProvider.notifier).signIn(
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-        );
+  Future<void> _loginWithBiometrics(BiometricKind kind) async {
+    if (_isLoading) return;
+    FocusScope.of(context).unfocus();
+    final shutter = ShopShutter.of(context);
+    final notifier = ref.read(biometricLoginProvider.notifier);
+    final prompt = biometricPrompt(context, context.s.auth.bioLoginReason);
+    setState(() => _isLoading = true);
+    final BiometricResult result;
+    final DeviceProof? proof;
+    try {
+      (result, proof) = await notifier.unlock(prompt);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      AppSnackbar.error(
+        context,
+        e is DeviceNotTrustedException
+            ? context.s.auth.bioStale(biometricName(context, kind))
+            : e,
+      );
+      return;
+    }
     if (!mounted) return;
+    if (proof == null) {
+      setState(() => _isLoading = false);
+      reportBiometricResult(context, result, kind);
+      return;
+    }
+    final user =
+        await _signIn((auth) => auth.signInWithDevice(proof!), biometric: kind);
+    if (user == null || !mounted) return;
+    _openShop(shutter, user);
+    context.go(user.userRole.homeRoute);
+  }
+
+  void _openShop(ShopShutter? shutter, UserModel user) {
+    final a = context.s.auth;
+    final name = user.fullName.trim().split(RegExp(r'\s+')).first;
+    shutter?.play(
+      opening: true,
+      title: name.isEmpty ? a.shopWelcomeNoName : a.shopWelcome(name),
+      note: user.userRole == UserRole.customer ? a.shopHungry : null,
+    );
+  }
+
+  Future<UserModel?> _signIn(Future<void> Function(AuthNotifier auth) attempt,
+      {BiometricKind? biometric}) async {
+    setState(() => _isLoading = true);
+    await attempt(ref.read(authNotifierProvider.notifier));
+    if (!mounted) return null;
 
     final authState = ref.read(authNotifierProvider);
     final user = authState.valueOrNull;
@@ -56,20 +116,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       setState(() => _isLoading = false);
       AppSnackbar.info(context, context.s.auth.verifyBeforeLogin);
       context.go(RouteNames.verifyEmail, extra: {'email': error.email});
-      return;
+      return null;
     }
     if (authState.hasError || user == null) {
       setState(() => _isLoading = false);
+      final staleLogin = biometric != null &&
+          (error is DeviceNotTrustedException ||
+              error is AccountDisabledException);
+      if (staleLogin) {
+        await ref.read(biometricLoginProvider.notifier).disable();
+        if (!mounted) return null;
+      }
       AppSnackbar.error(
         context,
         error is AccountDisabledException
             ? context.s.common.errAccountDisabled
-            : (error ?? context.s.common.errGeneric),
+            : staleLogin
+                ? context.s.auth.bioStale(biometricName(context, biometric))
+                : (error ?? context.s.common.errGeneric),
       );
-      return;
+      return null;
     }
-
-    context.go(user.userRole.homeRoute);
+    return user;
   }
 
   @override
@@ -78,18 +146,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Widget _buildBusyContent(BuildContext context) {
     ref.watch(authNotifierProvider);
+    final bio = ref.watch(biometricLoginProvider).valueOrNull;
     final s = context.s;
     final v = context.validators;
 
-    return AuthScaffold(
+    return ShopScaffold(
       child: AutofillGroup(
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AuthHeader(
-                  title: s.auth.loginTitle, subtitle: s.auth.loginSubtitle),
+              Semantics(
+                header: true,
+                child: Text(s.auth.loginTitle, style: context.text.h1),
+              ),
+              const SizedBox(height: AppSpacing.lg),
               AppTextField(
                 label: s.common.fieldEmail,
                 hint: s.auth.emailHint,
@@ -134,6 +206,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 isLoading: _isLoading,
                 onPressed: _login,
               ),
+              if (bio != null && bio.canLogIn) ...[
+                const SizedBox(height: AppSpacing.md),
+                AppButton(
+                  label: s.auth.loginWith(biometricName(context, bio.kind!)),
+                  leadingIcon: biometricIcon(bio.kind!),
+                  variant: AppButtonVariant.outline,
+                  onPressed:
+                      _isLoading ? null : () => _loginWithBiometrics(bio.kind!),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  s.auth.bioSavedFor(bio.email!),
+                  textAlign: TextAlign.center,
+                  style: context.text.caption,
+                ),
+              ],
               const SizedBox(height: AppSpacing.xl),
               AuthFooterLink(
                 prompt: s.auth.noAccount,

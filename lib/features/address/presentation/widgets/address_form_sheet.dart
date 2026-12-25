@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -8,19 +9,20 @@ import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/location_pin_picker.dart';
 import '../../application/address_provider.dart';
 import '../../domain/models/address_model.dart';
 import 'address_card.dart';
 import '../../../../shared/widgets/busy_overlay.dart';
 
-/// Opens the add / edit address sheet.
-Future<void> showAddressFormSheet(
+/// Opens the add / edit address sheet; true when an address was saved.
+Future<bool?> showAddressFormSheet(
   BuildContext context, {
   required String userId,
   AddressModel? existing,
   bool forceDefault = false,
 }) {
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -56,6 +58,7 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
   late final TextEditingController _customLabel = TextEditingController();
   late _LabelChoice _choice;
   late bool _isDefault;
+  LatLng? _pin;
   bool _saving = false;
 
   bool get _isEdit => widget.existing != null;
@@ -72,6 +75,10 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
     };
     if (_choice == _LabelChoice.custom) _customLabel.text = label;
     _isDefault = widget.existing?.isDefault ?? widget.forceDefault;
+    final e = widget.existing;
+    if (e?.latitude != null && e?.longitude != null) {
+      _pin = LatLng(e!.latitude!, e.longitude!);
+    }
   }
 
   @override
@@ -102,6 +109,8 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
           label: _labelValue,
           fullAddress: _address.text.trim(),
           landmark: landmark.isEmpty ? null : landmark,
+          latitude: _pin?.latitude,
+          longitude: _pin?.longitude,
           isDefault: _isDefault,
         );
       } else {
@@ -110,12 +119,14 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
           label: _labelValue,
           fullAddress: _address.text.trim(),
           landmark: landmark.isEmpty ? null : landmark,
+          latitude: _pin?.latitude,
+          longitude: _pin?.longitude,
           isDefault: _isDefault,
         );
       }
       if (!mounted) return;
       final msg = context.s.account.addressSaved;
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
       AppSnackbar.success(context, msg);
     } catch (e) {
       if (!mounted) return;
@@ -210,6 +221,11 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
                 maxLength: 100,
                 textCapitalization: TextCapitalization.sentences,
                 validator: v.text(a.landmarkField, max: 100, optional: true),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              LocationPinField(
+                value: _pin,
+                onChanged: (pin) => setState(() => _pin = pin),
               ),
               const SizedBox(height: AppSpacing.sm),
               SwitchListTile.adaptive(

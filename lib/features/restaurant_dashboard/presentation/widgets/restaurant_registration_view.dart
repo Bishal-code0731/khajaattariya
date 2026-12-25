@@ -28,6 +28,8 @@ class RestaurantRegistrationView extends ConsumerWidget {
       phone: input.phone,
       imageUrl: input.imageUrl,
       deliveryTimeMin: input.deliveryTimeMin,
+      latitude: input.latitude,
+      longitude: input.longitude,
     );
     if (!context.mounted) return ok;
     if (ok) {
@@ -51,6 +53,7 @@ class RestaurantRegistrationView extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppTopBar(
+        showLanguageToggle: true,
         title: s.registerTitle,
         showBack: false,
         actions: const [LogoutButton()],

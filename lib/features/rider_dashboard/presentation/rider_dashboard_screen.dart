@@ -1,31 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import '../../../core/l10n/s.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/router/route_names.dart';
-import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/empty_state_view.dart';
-import '../../../shared/widgets/glass_bottom_nav.dart';
+import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/loading_indicator.dart';
+import '../../../shared/widgets/work_scaffold.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../auth/domain/models/user_model.dart';
 import '../../orders/application/order_provider.dart';
 import '../../orders/domain/models/order_model.dart';
 import '../../rider/application/rider_cash_providers.dart';
 import '../../rider/application/rider_provider.dart';
 import '../../tracking/application/tracking_provider.dart';
-import 'rider_schedule_gantt_view.dart';
-import 'widgets/cash_tab.dart';
-import 'widgets/deliveries_tab.dart';
-import 'widgets/earnings_tab.dart';
-import 'widgets/rider_page.dart';
-import 'widgets/vehicle_tab.dart';
+import 'vehicle_page.dart';
+import 'widgets/deliver_step.dart';
+import 'widgets/delivery_help_sheet.dart';
+import 'widgets/money_tab.dart';
+import 'widgets/online_switch.dart';
+import 'widgets/pick_up_step.dart';
+import 'widgets/rider_account_tab.dart';
+import 'widgets/rider_actions.dart';
+import 'widgets/waiting_tab.dart';
 
-/// Rider home: deliveries, earnings, cash in hand, today's timeline and vehicle/approval.
+/// Rider home: the delivery, the money and the account.
 class RiderDashboardScreen extends ConsumerStatefulWidget {
   const RiderDashboardScreen({super.key});
 
@@ -35,11 +40,15 @@ class RiderDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _RiderDashboardScreenState extends ConsumerState<RiderDashboardScreen> {
-  static const _deliveriesTab = 0;
-  static const _vehicleTab = 4;
-
-  int _tab = _deliveriesTab;
+  int _tab = 0;
   String? _statusLoadedFor;
+  bool _statusKnown = false;
+  bool _givingBack = false;
+
+  Future<void> _loadStatus(String riderId) async {
+    await ref.read(riderOnlineNotifierProvider.notifier).loadStatus(riderId);
+    if (mounted) setState(() => _statusKnown = true);
+  }
 
   Future<void> _toggleOnline(String riderId) async {
     final r = context.s.rider;
@@ -55,41 +64,69 @@ class _RiderDashboardScreenState extends ConsumerState<RiderDashboardScreen> {
     }
   }
 
-  Future<void> _refreshDeliveries(String riderId) async {
+  Future<void> _refresh(String riderId) async {
     ref
       ..invalidate(riderProfileProvider(riderId))
       ..invalidate(riderCashBalanceProvider(riderId))
+      ..invalidate(riderActiveOrderProvider(riderId))
       ..invalidate(availableOrdersProvider);
-    await ref.read(riderOnlineNotifierProvider.notifier).loadStatus(riderId);
+    await _loadStatus(riderId);
   }
 
-  Future<void> _logout() async {
-    final r = context.s.rider;
-    final ok = await AppDialog.confirm(
+  void _openVehicle(UserModel user) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => VehiclePage(riderId: user.id, phone: user.phone)));
+
+  Future<void> _help(OrderModel order, String riderId) async {
+    final giveBack = await showDeliveryHelp(
       context,
-      title: r.logoutConfirmTitle,
-      message: r.logoutConfirmBody,
-      confirmLabel: context.s.common.logout,
-      destructive: true,
-      icon: Icons.logout_rounded,
+      order: order,
+      riderId: riderId,
+      onToggleOnline: () => _toggleOnline(riderId),
     );
-    if (!ok || !mounted) return;
-    // A signed-out rider must not keep sending GPS pings.
-    ref.read(riderLocationBroadcasterProvider.notifier).stop();
-    await ref.read(authNotifierProvider.notifier).signOut();
+    if (!giveBack || !mounted) return;
+    final actions = RiderActions(context, ref, riderId);
+    if (!await actions.confirmGiveBack() || !mounted) return;
+    setState(() => _givingBack = true);
+    await actions.giveBack(order);
+    if (mounted) setState(() => _givingBack = false);
+  }
+
+  /// Shares the location only while there is a delivery, and reads the money
+  /// again whenever one ends.
+  void _followDelivery(String riderId, AsyncValue<OrderModel?>? before,
+      AsyncValue<OrderModel?> now) {
+    final order = now.valueOrNull;
+    final broadcaster = ref.read(riderLocationBroadcasterProvider.notifier);
+    if (order != null &&
+        (order.status == OrderStatus.assigned ||
+            order.status == OrderStatus.pickedUp)) {
+      broadcaster.start(orderId: order.id, riderId: riderId);
+    } else if (!now.isLoading) {
+      broadcaster.stop();
+    }
+    final last = before?.valueOrNull;
+    if (last != null && now.hasValue && order?.id != last.id) {
+      refreshRiderMoney(ref, riderId);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final r = context.s.rider;
-    final authState = ref.watch(authStateProvider);
-    if (authState.isLoading) {
-      return const Scaffold(body: AppLoader.fullscreen());
-    }
-    final user = authState.valueOrNull;
+    ref.listen(authStateProvider, (_, next) {
+      // A signed-out rider must not keep sending where they are.
+      if (next.hasValue && next.value == null) {
+        ref.read(riderLocationBroadcasterProvider.notifier).stop();
+      }
+    });
+    final auth = ref.watch(authStateProvider);
+    final user = auth.valueOrNull;
     if (user == null) {
+      if (auth.isLoading) return const Scaffold(body: AppLoader.fullscreen());
       return Scaffold(
-        appBar: AppTopBar(title: r.dashboardTitle, showBack: false),
+        appBar: AppTopBar(
+            showLanguageToggle: true, title: r.dashboardTitle, showBack: false),
         body: AppEmptyState(
           icon: Icons.lock_outline_rounded,
           title: r.loginRequiredTitle,
@@ -105,124 +142,123 @@ class _RiderDashboardScreenState extends ConsumerState<RiderDashboardScreen> {
 
     if (_statusLoadedFor != user.id) {
       _statusLoadedFor = user.id;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(riderOnlineNotifierProvider.notifier).loadStatus(user.id);
-      });
+      _statusKnown = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadStatus(user.id));
     }
+    ref.listen(riderActiveOrderProvider(user.id),
+        (before, now) => _followDelivery(user.id, before, now));
 
-    ref.listen<AsyncValue<OrderModel?>>(riderActiveOrderProvider(user.id),
-        (_, next) {
-      final order = next.valueOrNull;
-      final broadcaster = ref.read(riderLocationBroadcasterProvider.notifier);
-      if (order != null && order.status == OrderStatus.pickedUp) {
-        broadcaster.start(orderId: order.id, riderId: user.id);
-      } else if (!next.isLoading) {
-        broadcaster.stop();
-      }
-    });
-
+    final activeAsync = ref.watch(riderActiveOrderProvider(user.id));
+    final active = activeAsync.valueOrNull;
+    final riderAsync = ref.watch(riderProfileProvider(user.id));
     final onlineState = ref.watch(riderOnlineNotifierProvider);
     final isOnline = onlineState.valueOrNull ?? false;
-    final rider = ref.watch(riderProfileProvider(user.id)).valueOrNull;
-    final hasActive =
-        ref.watch(riderActiveOrderProvider(user.id)).valueOrNull != null;
-    final firstName = user.fullName.trim().split(RegExp(r'\s+')).first;
+    final ready = _statusKnown && activeAsync.hasValue && riderAsync.hasValue;
+    final failure = [activeAsync, riderAsync]
+        .where((a) => a.hasError && !a.hasValue && !a.isLoading)
+        .firstOrNull;
 
-    final destinations = [
-      GlassNavItem(
-        icon: Icons.delivery_dining_outlined,
-        selectedIcon: Icons.delivery_dining_rounded,
-        label: r.tabDeliveries,
-        badgeCount: hasActive ? 1 : 0,
-      ),
-      GlassNavItem(
-        icon: Icons.account_balance_wallet_outlined,
-        selectedIcon: Icons.account_balance_wallet_rounded,
-        label: r.tabEarnings,
-      ),
-      GlassNavItem(
-          icon: Icons.payments_outlined,
-          selectedIcon: Icons.payments_rounded,
-          label: r.tabCash),
-      GlassNavItem(
-          icon: Icons.timeline_outlined,
-          selectedIcon: Icons.timeline_rounded,
-          label: r.tabSchedule),
-      GlassNavItem(
-          icon: Icons.two_wheeler_outlined,
-          selectedIcon: Icons.two_wheeler_rounded,
-          label: r.tabProfile),
-    ];
-
-    final page = switch (_tab) {
-      0 => DeliveriesTab(
-          riderId: user.id,
-          rider: rider,
-          isOnline: isOnline,
-          isToggling: onlineState.isLoading,
-          onToggleOnline: () => _toggleOnline(user.id),
-          onOpenVehicleTab: () => setState(() => _tab = _vehicleTab),
-          onRefresh: () => _refreshDeliveries(user.id),
+    final (title, action, body) = switch (_tab) {
+      1 => (r.tabMoney, null, MoneyTab(riderId: user.id)),
+      2 => (
+          context.s.account.accountTitle,
+          null,
+          RiderAccountTab(user: user, onOpenVehicle: () => _openVehicle(user))
         ),
-      1 => EarningsTab(riderId: user.id, rider: rider),
-      2 => CashTab(riderId: user.id),
-      3 => RiderPage(
-          maxWidth: 960,
-          onRefresh: () async =>
-              ref.invalidate(riderOrdersTodayProvider(user.id)),
-          children: [RiderScheduleGanttView(riderId: user.id)],
+      _ when active != null => (
+          active.status == OrderStatus.pickedUp
+              ? r.deliverTitle
+              : r.pickUpTitle,
+          _HelpButton(
+              isBusy: _givingBack, onPressed: () => _help(active, user.id)),
+          _step(active, user.id)
         ),
-      _ => VehicleTab(riderId: user.id, phone: user.phone, onLogout: _logout),
+      _ when !ready => (
+          r.tabDeliver,
+          null,
+          failure != null
+              ? AppErrorState(
+                  error: failure.error, onRetry: () => _refresh(user.id))
+              : const Padding(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenHorizontal),
+                  child: RiderSkeleton(heights: [120, 220]))
+        ),
+      _ => (
+          isOnline ? r.onlineTitle : r.offlineTitle,
+          OnlineSwitch(
+            isOnline: isOnline,
+            isBusy: onlineState.isLoading,
+            canGoOnline: riderAsync.valueOrNull?.isApproved ?? false,
+            onToggle: () => _toggleOnline(user.id),
+          ),
+          WaitingTab(
+            riderId: user.id,
+            rider: riderAsync.valueOrNull,
+            isOnline: isOnline,
+            isToggling: onlineState.isLoading,
+            actions: RiderActions(context, ref, user.id),
+            onToggleOnline: () => _toggleOnline(user.id),
+            onOpenVehicle: () => _openVehicle(user),
+            onRefresh: () => _refresh(user.id),
+          )
+        ),
     };
 
-    final isWide = MediaQuery.sizeOf(context).width >= 1000;
-    final p = context.palette;
-
-    return Scaffold(
-      appBar: AppTopBar(
-        title: firstName.isEmpty ? r.dashboardTitle : r.greeting(firstName),
-        subtitle:
-            '${r.dashboardTitle} · ${isOnline ? r.statusOnline : r.statusOffline}',
-        showBack: false,
-        actions: [
-          IconButton(
-            tooltip: r.accountTooltip,
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => context.push(RouteNames.profile),
-          ),
-        ],
-      ),
-      body: isWide
-          ? Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _tab,
-                  onDestinationSelected: (i) => setState(() => _tab = i),
-                  labelType: NavigationRailLabelType.all,
-                  destinations: [
-                    for (final d in destinations)
-                      NavigationRailDestination(
-                        icon: d.badgeCount > 0
-                            ? Badge.count(
-                                count: d.badgeCount, child: Icon(d.icon))
-                            : Icon(d.icon),
-                        selectedIcon: Icon(d.selectedIcon ?? d.icon),
-                        label: Text(d.label),
-                      ),
-                  ],
-                ),
-                VerticalDivider(width: 1, color: p.border),
-                Expanded(child: page),
-              ],
-            )
-          : page,
-      bottomNavigationBar: isWide
-          ? null
-          : GlassBottomNav(
-              currentIndex: _tab,
-              onTap: (i) => setState(() => _tab = i),
-              items: destinations,
-            ),
+    return WorkScaffold(
+      title: title,
+      brand: context.s.common.appName,
+      status: Responsive.isDesktop(context) && _statusKnown
+          ? OnlineMark(isOnline: isOnline)
+          : null,
+      action: action,
+      index: _tab,
+      onTab: (i) => setState(() => _tab = i),
+      tabs: [
+        WorkTab(
+            icon: Icons.delivery_dining_outlined,
+            label: r.tabDeliver,
+            count: active != null && _tab != 0 ? 1 : 0),
+        WorkTab(icon: Icons.payments_outlined, label: r.tabMoney),
+        WorkTab(
+            icon: Icons.person_outline_rounded,
+            label: context.s.account.accountTitle),
+      ],
+      body: body,
     );
   }
+
+  Widget _step(OrderModel order, String riderId) {
+    final actions = RiderActions(context, ref, riderId);
+    Future<void> refresh() => _refresh(riderId);
+    return order.status == OrderStatus.pickedUp
+        ? DeliverStep(
+            key: ValueKey('deliver-${order.id}'),
+            order: order,
+            riderId: riderId,
+            actions: actions,
+            onRefresh: refresh)
+        : PickUpStep(
+            key: ValueKey('pick-up-${order.id}'),
+            order: order,
+            riderId: riderId,
+            actions: actions,
+            onRefresh: refresh);
+  }
+}
+
+class _HelpButton extends StatelessWidget {
+  const _HelpButton({required this.isBusy, required this.onPressed});
+
+  final bool isBusy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        style: TextButton.styleFrom(
+            padding: const EdgeInsets.only(left: AppSpacing.md),
+            textStyle: context.text.labelLarge),
+        onPressed: isBusy ? null : onPressed,
+        child: Text(context.s.account.help),
+      );
 }

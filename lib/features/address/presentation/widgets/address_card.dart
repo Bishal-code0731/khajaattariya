@@ -116,16 +116,10 @@ class AddressCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(address.fullAddress,
-                      style: context.text.body,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis),
+                  Text(address.fullAddress, style: context.text.body),
                   if (landmark.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.xxs),
-                    Text(a.near(landmark),
-                        style: context.text.caption,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis),
+                    Text(a.near(landmark), style: context.text.caption),
                   ],
                   if (!address.isDefault) ...[
                     const SizedBox(height: AppSpacing.sm),

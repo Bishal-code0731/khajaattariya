@@ -13,6 +13,15 @@ class CommonStrings extends LocalizedStrings {
   String get save => t('Save', 'सेभ गर्नुहोस्');
   String get saveChanges => t('Save changes', 'परिवर्तन सेभ गर्नुहोस्');
   String get cancel => t('Cancel', 'रद्द गर्नुहोस्');
+  String get pressBackToExit =>
+      t('Press back again to exit', 'बाहिर निस्कन फेरि ब्याक थिच्नुहोस्');
+  String get discardChangesTitle =>
+      t('Discard your changes?', 'परिवर्तनहरू हटाउने?');
+  String get discardChangesBody => t('You have changes that are not saved yet.',
+      'तपाईंका केही परिवर्तन अझै सेभ भएका छैनन्।');
+  String get discard => t('Discard', 'हटाउनुहोस्');
+  String get undo => t('Undo', 'पूर्ववत्');
+  String get keepEditing => t('Keep editing', 'सम्पादन जारी राख्नुहोस्');
   String get confirm => t('Confirm', 'पुष्टि गर्नुहोस्');
   String get continueLabel => t('Continue', 'जारी राख्नुहोस्');
   String get done => t('Done', 'सकियो');
@@ -43,14 +52,26 @@ class CommonStrings extends LocalizedStrings {
   String get theme => t('Appearance', 'देखावट');
   String get themeLight => t('Light', 'उज्यालो');
   String get themeDark => t('Dark', 'अँध्यारो');
-  String get themeSystem => t('System', 'प्रणाली');
+  String get themeSystem => t('Auto', 'स्वतः');
   String get switchLanguage => t('Change language', 'भाषा बदल्नुहोस्');
 
   // States
   String get loading => t('Loading…', 'लोड हुँदैछ…');
   String get offlineBanner => t("You're offline — showing saved data",
       'तपाईं अफलाइन हुनुहुन्छ — सेभ गरिएको डेटा देखाइँदैछ');
-  String get emptyTitle => t('Nothing here yet', 'अहिले केही छैन');
+  String get chiyaTitle => t('Pouring your chiya', 'चिया खन्याउँदैछौं');
+  String get chiyaBody => t('Still loading. It will be here before it cools.',
+      'लोड हुँदैछ। चिया सेलाउनुअघि आइपुग्छ।');
+  String get chiyaSlowTitle =>
+      t('Taking longer than usual', 'सामान्यभन्दा बढी समय लाग्दैछ');
+  String get chiyaSlowBody => t(
+      'Your internet may be slow. You can wait, try again or go back.',
+      'इन्टरनेट ढिलो हुन सक्छ। पर्खनुहोस्, फेरि प्रयास गर्नुहोस् वा फर्कनुहोस्।');
+  String get offlineTitle => t('No internet', 'इन्टरनेट छैन');
+  String get offlineBody => t(
+      'The line got cut. This page loads by itself when you are back online.',
+      'लाइन काटियो। इन्टरनेट आएपछि यो पेज आफैं लोड हुन्छ।');
+  String get backOnline => t('You are back online', 'इन्टरनेट फेरि आयो');
   String get errorTitle => t("Something didn't load", 'केही लोड भएन');
   String get notFoundTitle => t('Page not found', 'पृष्ठ फेला परेन');
   String get notFoundBody => t(
@@ -71,6 +92,11 @@ class CommonStrings extends LocalizedStrings {
       'Your session has expired. Please log in again.',
       'तपाईंको सत्र सकियो। कृपया फेरि लग इन गर्नुहोस्।');
   String get errNotFound => t("We couldn't find that.", 'त्यो फेला परेन।');
+  String get errProfileMissing => t(
+      'We could not load your profile. Please log in again.',
+      'तपाईंको प्रोफाइल लोड भएन। फेरि लग इन गर्नुहोस्।');
+  String get errOrderTaken => t('Another rider already took this order.',
+      'यो अर्डर अर्को राइडरले लिइसक्नुभयो।');
   String get errDuplicate => t('This already exists.', 'यो पहिले नै छ।');
   String get errInvalidLogin =>
       t('Email or password is incorrect.', 'इमेल वा पासवर्ड मिलेन।');
@@ -121,6 +147,10 @@ class CommonStrings extends LocalizedStrings {
   String maxLength(String field, int n) => t(
       '$field must be at most $n characters',
       '$field बढीमा $n अक्षरको हुनुपर्छ');
+  String maxWords(String field, int n) =>
+      t('$field must be at most $n words', '$field बढीमा $n शब्दको हुनुपर्छ');
+  String wordCount(int n, int max) => t('$n/$max words', '$n/$max शब्द');
+  String letterCount(int n, int max) => t('$n/$max letters', '$n/$max अक्षर');
   String get invalidNumber => t('Enter a valid number', 'मान्य अंक लेख्नुहोस्');
   String get priceMustBePositive =>
       t('Price must be more than 0', 'मूल्य ० भन्दा बढी हुनुपर्छ');
@@ -147,6 +177,7 @@ class CommonStrings extends LocalizedStrings {
   String get statusConfirmed => t('Accepted', 'स्वीकार गरियो');
   String get statusPreparing => t('Preparing', 'तयार हुँदैछ');
   String get statusReady => t('Ready for pickup', 'लैजान तयार');
+  String get statusAssigned => t('Rider assigned', 'राइडर तोकियो');
   String get statusPickedUp => t('On the way', 'बाटोमा');
   String get statusDelivered => t('Delivered', 'डेलिभर भयो');
   String get statusCancelled => t('Cancelled', 'रद्द भयो');
@@ -158,5 +189,45 @@ class CommonStrings extends LocalizedStrings {
   String get yesterday => t('Yesterday', 'हिजो');
   String daysAgo(int n) => t('${n}d ago', '$n दिन अघि');
   String minutesShort(int n) => t('$n min', '$n मिनेट');
+  String hoursMinutes(int h, int m) =>
+      m == 0 ? t('$h hr', '$h घण्टा') : t('$h hr $m min', '$h घण्टा $m मिनेट');
+  String daysShort(int n) => t(n == 1 ? '1 day' : '$n days', '$n दिन');
   String get currency => t('Rs', 'रु');
+
+  String get mapPin => t('Map pin', 'नक्सामा पिन');
+  String get mapPinHint => t('Optional — helps the rider find the exact spot.',
+      'ऐच्छिक — राइडरलाई ठ्याक्कै ठाउँ भेट्टाउन मद्दत गर्छ।');
+  String get addMapPin => t('Pin on map', 'नक्सामा पिन गर्नुहोस्');
+  String get changeMapPin => t('Change pin', 'पिन बदल्नुहोस्');
+  String get pickerTitle => t('Set the pin', 'पिन राख्नुहोस्');
+  String get pickerHint => t('Move the map until the pin sits on the spot.',
+      'पिन ठीक ठाउँमा नपरेसम्म नक्सा सार्नुहोस्।');
+  String get useMyLocation =>
+      t('Use my location', 'मेरो लोकेसन प्रयोग गर्नुहोस्');
+  String get confirmMapPin => t('Use this spot', 'यही ठाउँ राख्नुहोस्');
+  String get searchPlace => t('Search a place', 'ठाउँ खोज्नुहोस्');
+  String get searchPlaceHint =>
+      t('Shop, school, tole or landmark', 'पसल, स्कूल, टोल वा चिनिने ठाउँ');
+  String get clearSearch => t('Clear search', 'खोज हटाउनुहोस्');
+  String get noPlacesFound => t(
+      'No places found. Try another name or move the map.',
+      'कुनै ठाउँ भेटिएन। अर्को नाम खोज्नुहोस् वा नक्सा सार्नुहोस्।');
+  String get placeSearchFailed => t(
+      "Search isn't working right now. Move the map instead.",
+      'अहिले खोज चलेन। नक्सा आफैं सार्नुहोस्।');
+  String get locationUnavailable => t(
+      'Turn on location and allow access, or move the map yourself.',
+      'लोकेसन खोलेर अनुमति दिनुहोस्, वा नक्सा आफैं सार्नुहोस्।');
+
+  String get updateTitle => t('Update needed', 'अपडेट आवश्यक छ');
+  String get updateBody => t(
+      'This version of Khaja Attariya is no longer supported. Install the latest version to keep ordering.',
+      'Khaja Attariya को यो संस्करण अब चल्दैन। अर्डर गरिरहन नयाँ संस्करण इन्स्टल गर्नुहोस्।');
+  String updateVersions(String current, String required) => t(
+      'Your version $current · needed $required or newer',
+      'तपाईंको संस्करण $current · $required वा नयाँ चाहिन्छ');
+  String get updateButton => t('Download update', 'अपडेट डाउनलोड गर्नुहोस्');
+  String get updateNoLink => t(
+      'Ask the Khaja Attariya team for the latest version.',
+      'नयाँ संस्करणका लागि Khaja Attariya टिमलाई सोध्नुहोस्।');
 }

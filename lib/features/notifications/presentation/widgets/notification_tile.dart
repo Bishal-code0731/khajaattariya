@@ -80,8 +80,6 @@ class NotificationTile extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 n.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
                                 style: n.isRead
                                     ? context.text.body
                                     : context.text.label
@@ -96,8 +94,6 @@ class NotificationTile extends StatelessWidget {
                         const SizedBox(height: AppSpacing.xxs),
                         Text(
                           n.body,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
                           style: n.isRead
                               ? context.text.caption
                               : context.text.secondary,

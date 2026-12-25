@@ -49,9 +49,7 @@ class MessageBubble extends StatelessWidget {
                       Flexible(
                         child: Text(sender,
                             style:
-                                context.text.overline.copyWith(color: p.brand),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
+                                context.text.overline.copyWith(color: p.brand)),
                       ),
                     ],
                   ),

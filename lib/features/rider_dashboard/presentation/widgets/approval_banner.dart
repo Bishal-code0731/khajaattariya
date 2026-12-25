@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-
 import '../../../../core/l10n/s.dart';
+import '../../../../core/router/navigation_extensions.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../rider/domain/models/rider_model.dart';
-import 'rider_chip.dart';
 
-/// Where the rider stands with the team: not registered, waiting, changes needed, or approved.
 enum RiderApprovalState { notRegistered, pending, rejected, approved }
 
 RiderApprovalState approvalStateOf(RiderModel? rider) {
@@ -20,119 +19,95 @@ RiderApprovalState approvalStateOf(RiderModel? rider) {
       : RiderApprovalState.rejected;
 }
 
+/// Where the rider's registration stands and what to do about it.
 class ApprovalBanner extends StatelessWidget {
-  const ApprovalBanner(
-      {super.key,
-      required this.rider,
-      this.onAction,
-      this.actionLabel,
-      this.showApproved = false});
+  const ApprovalBanner({super.key, required this.rider, this.onOpenVehicle});
 
   final RiderModel? rider;
-  final VoidCallback? onAction;
-  final String? actionLabel;
-  final bool showApproved;
+
+  /// Opens the vehicle page; left out when the banner is already on it.
+  final VoidCallback? onOpenVehicle;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    final text = context.text;
     final r = context.s.rider;
     final state = approvalStateOf(rider);
-    if (state == RiderApprovalState.approved && !showApproved) {
-      return const SizedBox.shrink();
-    }
+    final note = rider?.approvalNote?.trim() ?? '';
+    final rejected = state == RiderApprovalState.rejected;
+    final waiting = rejected || state == RiderApprovalState.pending;
 
-    final (tone, icon, title, body) = switch (state) {
+    final (color, icon, title, body) = switch (state) {
       RiderApprovalState.notRegistered => (
-          RiderTone.info,
+          p.brandSoft,
           Icons.two_wheeler_rounded,
           r.notRegisteredTitle,
           r.notRegisteredBody
         ),
       RiderApprovalState.pending => (
-          RiderTone.warning,
+          p.accentSoft,
           Icons.hourglass_top_rounded,
           r.approvalPendingTitle,
           r.approvalPendingBody
         ),
       RiderApprovalState.rejected => (
-          RiderTone.error,
+          p.errorSoft,
           Icons.error_outline_rounded,
           r.approvalRejectedTitle,
           r.approvalRejectedBody
         ),
       RiderApprovalState.approved => (
-          RiderTone.success,
-          Icons.verified_rounded,
+          p.brandSoft,
+          Icons.check_rounded,
           r.approvedTitle,
           r.approvedBody
         ),
     };
-    final c = riderToneColors(context, tone);
-    final p = context.palette;
-    final note = rider?.approvalNote?.trim() ?? '';
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: c.bg,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      ),
+      decoration:
+          BoxDecoration(color: color, borderRadius: BorderRadius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: c.fg, size: 24),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: AppTypography.headingSmall
-                            .copyWith(color: p.textPrimary)),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(body,
-                        style: AppTypography.bodyMedium
-                            .copyWith(color: p.textSecondary)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (state == RiderApprovalState.rejected && note.isNotEmpty) ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: p.textPrimary),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(child: Text(title, style: text.h2)),
+          ]),
+          const SizedBox(height: AppSpacing.xs),
+          Text(body, style: text.bodyLarge),
+          if (rejected) ...[
             const SizedBox(height: AppSpacing.md),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: p.surface,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(r.adminNote,
-                      style: AppTypography.labelSmall
-                          .copyWith(color: p.textSecondary)),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(note,
-                      style: AppTypography.bodyMedium
-                          .copyWith(color: p.textPrimary)),
-                ],
-              ),
-            ),
+            Text(r.adminNote, style: text.label),
+            Text('“$note”', style: text.bodyLarge),
           ],
-          if (onAction != null && actionLabel != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: actionLabel!,
-              onPressed: onAction,
-              variant: AppButtonVariant.outline,
-              size: AppButtonSize.medium,
-              expand: false,
-              trailingIcon: Icons.arrow_forward_rounded,
+          if (onOpenVehicle != null || waiting) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                if (onOpenVehicle != null)
+                  AppButton(
+                    label: state == RiderApprovalState.notRegistered
+                        ? r.registerNow
+                        : r.viewDetails,
+                    onPressed: onOpenVehicle,
+                    size: AppButtonSize.medium,
+                    expand: false,
+                  ),
+                if (waiting)
+                  AppButton(
+                    label: context.s.ops.contactSupport,
+                    onPressed: () => context.pushOnce(RouteNames.support),
+                    variant: AppButtonVariant.text,
+                    size: AppButtonSize.medium,
+                    expand: false,
+                  ),
+              ],
             ),
           ],
         ],

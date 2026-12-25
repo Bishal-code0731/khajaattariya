@@ -13,23 +13,18 @@ class AppSpacing {
   static const double xxl = 32;
   static const double xxxl = 48;
 
-  static const double screenHorizontal = 16;
+  static const double screenHorizontal = 20;
   static const double maxContentWidth = 1200; // dashboards on web
+  static const double widePageWidth = 1366; // customer pages on a laptop
   static const double maxFormWidth = 480; // auth / forms on wide screens
   static const double minTouchTarget = 48;
 
   static const double radiusXs = 6;
   static const double radiusSm = 8;
-  static const double radiusMd = 12;
+  static const double radiusMd = 14;
   static const double radiusLg = 16;
   static const double radiusXl = 24;
   static const double radiusFull = 999;
-
-  // Fixed media sizes
-  static const double menuItemImageSize = 96;
-  static const double restaurantCardImageAspect = 16 / 9;
-  static const double categoryIconSize = 64;
-  static const double restaurantCardHeight = 200; // legacy
 }
 
 /// Soft, low shadows (light mode only — dark mode separates with borders).

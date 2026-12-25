@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/l10n/s.dart';
 import '../../core/theme/app_palette.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_text_styles.dart';
 import 'app_logo_painter.dart';
 
 class AppLogoMark extends StatelessWidget {
@@ -50,14 +50,14 @@ class AppLogo extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(c.appName,
-                style: AppTypography.headingMedium.copyWith(
+                style: context.text.h2.copyWith(
                     color: textColor,
                     fontSize: size * 0.48,
                     fontWeight: FontWeight.w800,
                     height: 1.1)),
             if (showTagline)
               Text(c.tagline,
-                  style: AppTypography.bodySmall.copyWith(
+                  style: context.text.caption.copyWith(
                       color: onBrand
                           ? Colors.white.withValues(alpha: 0.85)
                           : p.textSecondary)),

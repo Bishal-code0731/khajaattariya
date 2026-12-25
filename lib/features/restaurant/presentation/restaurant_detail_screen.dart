@@ -13,6 +13,7 @@ import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/offline_banner.dart';
+import '../../../shared/scenes/chiya_loader.dart';
 import '../../../shared/widgets/shimmer_loader.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../cart/application/cart_notifier.dart';
@@ -30,6 +31,7 @@ import 'widgets/restaurant_hero_app_bar.dart';
 import 'widgets/restaurant_info_header.dart';
 import 'widgets/restaurant_info_section.dart';
 import 'widgets/restaurant_reviews_section.dart';
+import '../../cart/presentation/widgets/item_options_sheet.dart';
 
 class RestaurantDetailScreen extends ConsumerStatefulWidget {
   const RestaurantDetailScreen({super.key, required this.restaurantId});
@@ -69,12 +71,10 @@ class _RestaurantDetailScreenState
   }
 
   double _heroHeight(BuildContext context) =>
-      MediaQuery.sizeOf(context).width >= 600 ? 280 : 220;
+      MediaQuery.sizeOf(context).width >= 600 ? 240 : 176;
 
   double _barExtent(BuildContext context) =>
-      40 +
-      16 * (MediaQuery.textScalerOf(context).scale(14) / 14) +
-      AppSpacing.sm;
+      26 + 26 * (MediaQuery.textScalerOf(context).scale(16) / 16);
 
   double _pinnedExtent(BuildContext context) =>
       kToolbarHeight + MediaQuery.paddingOf(context).top + _barExtent(context);
@@ -133,7 +133,7 @@ class _RestaurantDetailScreenState
       return;
     }
     if (!item.isAvailable) return;
-    ref.read(cartNotifierProvider.notifier).addItem(item);
+    addFoodToCart(context, ref, item);
   }
 
   Widget _boxed(Widget child) => Align(
@@ -152,7 +152,11 @@ class _RestaurantDetailScreenState
     if (restaurant == null) {
       Widget body;
       if (async.isLoading) {
-        body = const AppShimmerCardList(count: 5);
+        body = ChiyaLoader(
+          skeleton: const AppShimmerCardList(count: 5),
+          onRetry: () =>
+              ref.invalidate(restaurantByIdProvider(widget.restaurantId)),
+        );
       } else if (async.hasError) {
         body = AppErrorState(
           error: async.error,
@@ -225,7 +229,11 @@ class _RestaurantDetailScreenState
     final menuSlivers = <Widget>[];
     if (items == null && menuAsync.isLoading) {
       menuSlivers.add(SliverToBoxAdapter(
-          child: _boxed(const AppShimmerCardList(count: 4, shrinkWrap: true))));
+          child: _boxed(ChiyaLoader(
+        skeleton: const AppShimmerCardList(count: 4, shrinkWrap: true),
+        onRetry: () =>
+            ref.read(menuItemsProvider(restaurant.id).notifier).refresh(),
+      ))));
     } else if (items == null) {
       menuSlivers.add(SliverToBoxAdapter(
         child: _boxed(AppErrorState(
@@ -272,7 +280,7 @@ class _RestaurantDetailScreenState
     }
 
     return Scaffold(
-      backgroundColor: p.surface,
+      backgroundColor: p.background,
       body: Column(
         children: [
           const OfflineBanner(),
@@ -298,7 +306,7 @@ class _RestaurantDetailScreenState
                   pinned: true,
                   delegate: MenuSectionBarDelegate(
                     extent: _barExtent(context),
-                    background: p.surface,
+                    background: p.background,
                     border: p.border,
                     child: _boxed(MenuSectionBar(
                       targets: targets,
@@ -352,16 +360,8 @@ class _MenuSectionView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
               AppSpacing.xl, AppSpacing.screenHorizontal, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                  child: Semantics(
-                      header: true,
-                      child: Text(section.title, style: context.text.h2))),
-              Text('${section.items.length}', style: context.text.hint),
-            ],
-          ),
+          child: Semantics(
+              header: true, child: Text(section.title, style: context.text.h2)),
         ),
         for (var i = 0; i < section.items.length; i++) ...[
           if (i > 0)

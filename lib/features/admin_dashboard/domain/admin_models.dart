@@ -1,5 +1,6 @@
-/// Read models for the admin console.
 library;
+
+import '../../orders/domain/models/order_model.dart';
 
 DateTime _date(Object? v) => v is String ? DateTime.parse(v) : DateTime.now();
 double _num(Object? v) => (v as num?)?.toDouble() ?? 0;
@@ -14,8 +15,10 @@ class AdminUser {
     required this.role,
     required this.isActive,
     required this.createdAt,
+    this.failedDeliveries = 0,
   });
 
+  final int failedDeliveries;
   final String id;
   final String fullName;
   final String? phone;
@@ -30,6 +33,7 @@ class AdminUser {
         role: m['role'] as String? ?? 'customer',
         isActive: m['is_active'] as bool? ?? true,
         createdAt: _date(m['created_at']),
+        failedDeliveries: (m['failed_deliveries'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -49,6 +53,7 @@ class AdminRestaurant {
     required this.isFeatured,
     required this.approvalNote,
     required this.createdAt,
+    this.isOpen = true,
   });
 
   final String id;
@@ -61,13 +66,15 @@ class AdminRestaurant {
   final bool isApproved;
   final bool isActive;
   final bool isFeatured;
+
+  /// Taking orders now, as the owner set it.
+  final bool isOpen;
   final String? approvalNote;
   final DateTime createdAt;
 
   bool get isRejected =>
       !isApproved && (approvalNote?.trim().isNotEmpty ?? false);
 
-  /// Pending = never reviewed.
   RestaurantQueue get queue {
     if (!isApproved && !isRejected) return RestaurantQueue.pending;
     if (isApproved && isActive) return RestaurantQueue.active;
@@ -87,6 +94,7 @@ class AdminRestaurant {
       isApproved: m['is_approved'] as bool? ?? false,
       isActive: m['is_active'] as bool? ?? true,
       isFeatured: m['is_featured'] as bool? ?? false,
+      isOpen: m['is_open'] as bool? ?? true,
       approvalNote: m['approval_note'] as String?,
       createdAt: _date(m['created_at']),
     );
@@ -106,13 +114,31 @@ class AdminOrder {
 
   final String id;
 
-  /// Raw database status (`picked_up`, …) — map with OrderStatus.fromString.
   final String status;
   final String? restaurantName;
   final String? customerName;
   final double totalAmount;
   final String paymentMethod;
   final DateTime createdAt;
+
+  OrderStatus get step => OrderStatus.fromString(status);
+
+  bool get isRunning =>
+      step != OrderStatus.delivered && step != OrderStatus.cancelled;
+
+  bool get needsRider => step == OrderStatus.ready;
+
+  /// Has taken longer than it should at this step. Minutes count from when
+  /// the order was placed.
+  bool isLateAt(DateTime now) {
+    final minutes = now.difference(createdAt).inMinutes;
+    return switch (step) {
+      OrderStatus.pending => minutes >= 10,
+      OrderStatus.ready => minutes >= 15,
+      OrderStatus.delivered || OrderStatus.cancelled => false,
+      _ => minutes >= 60,
+    };
+  }
 
   factory AdminOrder.fromMap(Map<String, dynamic> m) => AdminOrder(
         id: m['id'] as String,
@@ -147,7 +173,7 @@ class AdminCoupon {
   final String id;
   final String code;
   final String? description;
-  final String discountType; // percent | fixed
+  final String discountType;
   final double discountValue;
   final double minOrderAmount;
   final double? maxDiscount;
@@ -189,7 +215,6 @@ class AdminCoupon {
       );
 }
 
-/// What the coupon form submits.
 class CouponDraft {
   const CouponDraft({
     required this.code,
@@ -239,16 +264,20 @@ class AdminRefund {
     required this.customerName,
     required this.orderTotal,
     required this.createdAt,
+    this.processedAt,
   });
 
   final String id;
   final String? orderId;
   final double amount;
   final String? reason;
-  final String status; // pending | approved | rejected | processed
+  final String status;
   final String? customerName;
   final double? orderTotal;
   final DateTime createdAt;
+
+  /// When the money was sent back.
+  final DateTime? processedAt;
 
   factory AdminRefund.fromMap(Map<String, dynamic> m) {
     final order = _map(m['orders']);
@@ -261,6 +290,9 @@ class AdminRefund {
       customerName: _map(order['profiles'])['full_name'] as String?,
       orderTotal: (order['total_amount'] as num?)?.toDouble(),
       createdAt: _date(m['created_at']),
+      processedAt: m['processed_at'] is String
+          ? DateTime.parse(m['processed_at'] as String)
+          : null,
     );
   }
 }
@@ -283,7 +315,7 @@ class AdminSettlement {
   final String? riderName;
   final String? riderPhone;
   final double amount;
-  final String status; // pending | confirmed | rejected
+  final String status;
   final String? note;
   final DateTime createdAt;
   final DateTime? confirmedAt;
@@ -333,7 +365,6 @@ class AdminAuditEntry {
       );
 }
 
-/// Counts for the overview tiles and navigation badges.
 class AdminOverview {
   const AdminOverview({
     required this.ordersToday,
@@ -360,4 +391,45 @@ class AdminOverview {
   final double pendingSettlementAmount;
 
   int get pendingApprovals => pendingRestaurants + pendingRiders;
+
+  factory AdminOverview.fromServer(Map<String, dynamic> m) {
+    int i(String k) => (m[k] as num?)?.toInt() ?? 0;
+    double d(String k) => (m[k] as num?)?.toDouble() ?? 0;
+    return AdminOverview(
+      ordersToday: i('orders_today'),
+      deliveredToday: i('delivered_today'),
+      deliveredValueToday: d('delivered_value_today'),
+      activeRestaurants: i('active_restaurants'),
+      pendingRestaurants: i('pending_restaurants'),
+      pendingRiders: i('pending_riders'),
+      openTickets: i('open_tickets'),
+      pendingRefunds: i('pending_refunds'),
+      pendingSettlements: i('pending_settlements'),
+      pendingSettlementAmount: d('pending_settlement_amount'),
+    );
+  }
 }
+
+class AdminUserCounts {
+  const AdminUserCounts(this.total, this.byRole);
+
+  final int total;
+  final Map<String, int> byRole;
+
+  int of(String role) => byRole[role] ?? 0;
+
+  factory AdminUserCounts.fromServer(Map<String, dynamic> m) => AdminUserCounts(
+        (m['total'] as num?)?.toInt() ?? 0,
+        {
+          for (final role in const ['customer', 'restaurant', 'rider', 'admin'])
+            role: (m[role] as num?)?.toInt() ?? 0,
+        },
+      );
+}
+
+typedef AdminUserQuery = ({String search, String? role});
+
+const adminUserPageSize = 100;
+
+String adminUserSearchPattern(String search) =>
+    search.replaceAll(RegExp(r'''[%_,()*\\."']'''), ' ').trim();

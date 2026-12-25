@@ -5,6 +5,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_network_image.dart';
+import '../../../../shared/widgets/dish_art.dart';
 import '../../../../shared/widgets/rating_badge.dart';
 import '../../domain/models/favorite_model.dart';
 
@@ -34,6 +35,8 @@ class FavoriteRestaurantCard extends StatelessWidget {
         children: [
           AppNetworkImage(
             url: favorite.restaurantImageUrl,
+            dish: DishKind.forRestaurant(
+                name: favorite.restaurantName, cuisine: favorite.cuisineType),
             width: 96,
             height: 96,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -45,16 +48,10 @@ class FavoriteRestaurantCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(favorite.restaurantName,
-                    style: context.text.h3,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
+                Text(favorite.restaurantName, style: context.text.h3),
                 if (favorite.cuisineType.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.xxs),
-                  Text(favorite.cuisineType,
-                      style: context.text.caption,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                  Text(favorite.cuisineType, style: context.text.caption),
                 ],
                 const SizedBox(height: AppSpacing.sm),
                 Row(
@@ -68,9 +65,7 @@ class FavoriteRestaurantCard extends StatelessWidget {
                       const SizedBox(width: AppSpacing.xxs),
                       Flexible(
                         child: Text(a.deliveryMinutes(minutes),
-                            style: context.text.caption,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
+                            style: context.text.caption),
                       ),
                     ],
                   ],

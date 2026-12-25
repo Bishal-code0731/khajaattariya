@@ -54,10 +54,7 @@ class DayHoursRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(day,
-                  style: context.text.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
+              Text(day, style: context.text.label),
               Text(hours.isOpen ? s.open : s.closedAllDay,
                   style: context.text.caption.copyWith(
                       color: hours.isOpen ? p.success : p.textSecondary)),
@@ -193,10 +190,7 @@ class _TimeButton extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(label,
-                            style: context.text.caption,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
+                        Text(label, style: context.text.caption),
                         Text(time, style: context.text.label),
                       ],
                     ),

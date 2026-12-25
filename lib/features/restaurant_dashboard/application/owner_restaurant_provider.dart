@@ -1,43 +1,36 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../main.dart';
+import '../data/supabase/supabase_owner_restaurant_repository.dart';
 import '../domain/models/owner_restaurant.dart';
+import '../domain/repositories/owner_restaurant_repository.dart';
 
-/// The restaurant owned by [ownerId], or null when the owner hasn't registered one yet.
-final ownerRestaurantProvider = FutureProvider.autoDispose
-    .family<OwnerRestaurant?, String>((ref, ownerId) async {
-  final rows = await supabase
-      .from('restaurants')
-      .select(OwnerRestaurant.columns)
-      .eq('owner_id', ownerId)
-      .order('created_at', ascending: false)
-      .limit(1);
-  return rows.isEmpty ? null : OwnerRestaurant.fromMap(rows.first);
+final ownerRestaurantRepositoryProvider = Provider<OwnerRestaurantRepository>(
+  (ref) => const SupabaseOwnerRestaurantRepository(),
+);
+
+final ownerRestaurantProvider =
+    FutureProvider.autoDispose.family<OwnerRestaurant?, String>((ref, ownerId) {
+  return ref.watch(ownerRestaurantRepositoryProvider).fetchForOwner(ownerId);
 });
 
-/// Owner-side writes to the `restaurants` row.
 class OwnerRestaurantActions {
-  const OwnerRestaurantActions();
+  const OwnerRestaurantActions(this._repository);
 
-  Future<void> setOpen(String restaurantId, bool isOpen) async {
-    final updated = await supabase
-        .from('restaurants')
-        .update({'is_open': isOpen})
-        .eq('id', restaurantId)
-        .select('id');
-    if (updated.isEmpty) throw StateError('restaurant row not updated');
-  }
+  final OwnerRestaurantRepository _repository;
+
+  Future<void> setOpen(String restaurantId, bool isOpen) =>
+      _repository.setOpen(restaurantId, isOpen);
+
+  Future<void> setBusy(String restaurantId, int extraMinutes) =>
+      _repository.setBusy(restaurantId, extraMinutes);
+
+  Future<void> setOffer(String restaurantId, String? offer) =>
+      _repository.setOffer(restaurantId, offer);
 
   Future<void> updateDetails(
-      String restaurantId, RestaurantDetailsInput input) async {
-    final updated = await supabase
-        .from('restaurants')
-        .update(input.toMap())
-        .eq('id', restaurantId)
-        .select('id');
-    if (updated.isEmpty) throw StateError('restaurant row not updated');
-  }
+          String restaurantId, RestaurantDetailsInput input) =>
+      _repository.updateDetails(restaurantId, input);
 }
 
 final ownerRestaurantActionsProvider = Provider<OwnerRestaurantActions>(
-  (ref) => const OwnerRestaurantActions(),
+  (ref) => OwnerRestaurantActions(ref.watch(ownerRestaurantRepositoryProvider)),
 );

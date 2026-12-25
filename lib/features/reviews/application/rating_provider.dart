@@ -1,22 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../../../main.dart';
+import '../data/supabase/supabase_rating_repository.dart';
 import '../domain/models/rating_model.dart';
+import '../domain/repositories/rating_repository.dart';
 
 part 'rating_provider.g.dart';
 
-/// All reviews for a restaurant, most recent first.
+final ratingRepositoryProvider =
+    Provider<RatingRepository>((ref) => SupabaseRatingRepository());
+
 @Riverpod(keepAlive: true)
 Future<List<RatingModel>> restaurantRatings(
-    Ref ref, String restaurantId) async {
-  final data = await supabase
-      .from('ratings')
-      .select('*, profiles!customer_id(full_name)')
-      .eq('restaurant_id', restaurantId)
-      .order('created_at', ascending: false);
-  return (data as List)
-      .map((m) => RatingModel.fromMap(m as Map<String, dynamic>))
-      .toList();
+    Ref ref, String restaurantId, int limit) {
+  return ref
+      .watch(ratingRepositoryProvider)
+      .restaurantRatings(restaurantId, limit);
 }
 
 @Riverpod(keepAlive: true)
@@ -33,13 +31,13 @@ class RatingNotifier extends _$RatingNotifier {
   }) async {
     state = const AsyncValue.loading();
     try {
-      await supabase.from('ratings').insert({
-        'order_id': orderId,
-        'customer_id': customerId,
-        'restaurant_id': restaurantId,
-        'rating': rating,
-        'review': review,
-      });
+      await ref.read(ratingRepositoryProvider).submitRating(
+            orderId: orderId,
+            customerId: customerId,
+            restaurantId: restaurantId,
+            rating: rating,
+            review: review,
+          );
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {

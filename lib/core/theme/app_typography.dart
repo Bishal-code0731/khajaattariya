@@ -1,40 +1,35 @@
 import 'package:flutter/material.dart';
 
-/// Type scale (Mukta — Latin + Devanagari).
+/// Type scale (Mukta — Latin + Devanagari): 34 the one big number, 26 page title,
+/// 20 section, 16 names, prices and text, 14 details, 13 small labels.
 class AppTypography {
   AppTypography._();
 
   static const String fontFamily = 'Mukta';
 
-  // Display / headings
-  static const TextStyle displayLarge = TextStyle(
+  /// The one big number of a page, such as today's sales.
+  static const TextStyle display = TextStyle(
       fontFamily: fontFamily,
       fontSize: 34,
-      fontWeight: FontWeight.w800,
-      height: 1.15,
-      letterSpacing: -0.6);
-  static const TextStyle displayMedium = TextStyle(
-      fontFamily: fontFamily,
-      fontSize: 28,
-      fontWeight: FontWeight.w800,
-      height: 1.2,
-      letterSpacing: -0.4);
+      fontWeight: FontWeight.w700,
+      height: 1.2);
+
+  // Headings
   static const TextStyle headingLarge = TextStyle(
       fontFamily: fontFamily,
-      fontSize: 22,
+      fontSize: 26,
       fontWeight: FontWeight.w700,
-      height: 1.3,
-      letterSpacing: -0.2);
+      height: 1.25);
   static const TextStyle headingMedium = TextStyle(
       fontFamily: fontFamily,
-      fontSize: 18,
+      fontSize: 20,
       fontWeight: FontWeight.w700,
-      height: 1.3);
+      height: 1.35);
   static const TextStyle headingSmall = TextStyle(
       fontFamily: fontFamily,
       fontSize: 16,
       fontWeight: FontWeight.w600,
-      height: 1.35);
+      height: 1.5);
 
   // Body
   static const TextStyle bodyLarge = TextStyle(
@@ -49,7 +44,7 @@ class AppTypography {
       height: 1.5);
   static const TextStyle bodySmall = TextStyle(
       fontFamily: fontFamily,
-      fontSize: 12.5,
+      fontSize: 13,
       fontWeight: FontWeight.w400,
       height: 1.45);
 
@@ -63,53 +58,56 @@ class AppTypography {
       fontFamily: fontFamily,
       fontSize: 14,
       fontWeight: FontWeight.w600,
-      height: 1.3);
+      height: 1.35);
   static const TextStyle labelSmall = TextStyle(
       fontFamily: fontFamily,
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: FontWeight.w600,
-      height: 1.3,
-      letterSpacing: 0.2);
+      height: 1.35);
 
   // Money
   static const TextStyle priceLarge = TextStyle(
       fontFamily: fontFamily,
-      fontSize: 22,
-      fontWeight: FontWeight.w800,
-      height: 1.2,
+      fontSize: 20,
+      fontWeight: FontWeight.w700,
+      height: 1.35,
       fontFeatures: [FontFeature.tabularFigures()]);
   static const TextStyle priceMedium = TextStyle(
       fontFamily: fontFamily,
       fontSize: 16,
-      fontWeight: FontWeight.w700,
-      height: 1.25,
-      fontFeatures: [FontFeature.tabularFigures()]);
-  static const TextStyle priceSmall = TextStyle(
-      fontFamily: fontFamily,
-      fontSize: 13.5,
       fontWeight: FontWeight.w600,
-      height: 1.25,
+      height: 1.5,
       fontFeatures: [FontFeature.tabularFigures()]);
 
-  static const TextStyle bodyMediumDark = bodyMedium;
-  static const TextStyle bodySmallDark = bodySmall;
+  /// Devanagari has marks above and below the line, so it needs more room.
+  static TextStyle forLanguage(TextStyle style, {required bool nepali}) =>
+      nepali
+          ? style.copyWith(height: (style.fontSize ?? 16) > 16 ? 1.4 : 1.6)
+          : style;
 
   /// Material TextTheme built from this scale (used by AppTheme).
-  static TextTheme textTheme(Color primary, Color secondary) => TextTheme(
-        displayLarge: displayLarge.copyWith(color: primary),
-        displayMedium: displayMedium.copyWith(color: primary),
-        displaySmall: headingLarge.copyWith(color: primary),
-        headlineLarge: displayMedium.copyWith(color: primary),
-        headlineMedium: headingLarge.copyWith(color: primary),
-        headlineSmall: headingMedium.copyWith(color: primary),
-        titleLarge: headingMedium.copyWith(color: primary),
-        titleMedium: headingSmall.copyWith(color: primary),
-        titleSmall: labelMedium.copyWith(color: primary),
-        bodyLarge: bodyLarge.copyWith(color: primary),
-        bodyMedium: bodyMedium.copyWith(color: primary),
-        bodySmall: bodySmall.copyWith(color: secondary),
-        labelLarge: labelLarge.copyWith(color: primary),
-        labelMedium: labelMedium.copyWith(color: primary),
-        labelSmall: labelSmall.copyWith(color: secondary),
-      );
+  static TextTheme textTheme(Color primary, Color secondary,
+      {bool nepali = false}) {
+    TextStyle style(TextStyle s, Color color) =>
+        forLanguage(s, nepali: nepali).copyWith(color: color);
+    final title = style(headingLarge, primary);
+    final section = style(headingMedium, primary);
+    return TextTheme(
+      displayLarge: title,
+      displayMedium: title,
+      displaySmall: title,
+      headlineLarge: title,
+      headlineMedium: title,
+      headlineSmall: section,
+      titleLarge: section,
+      titleMedium: style(headingSmall, primary),
+      titleSmall: style(labelMedium, primary),
+      bodyLarge: style(bodyLarge, primary),
+      bodyMedium: style(bodyMedium, primary),
+      bodySmall: style(bodySmall, secondary),
+      labelLarge: style(labelLarge, primary),
+      labelMedium: style(labelMedium, primary),
+      labelSmall: style(labelSmall, secondary),
+    );
+  }
 }

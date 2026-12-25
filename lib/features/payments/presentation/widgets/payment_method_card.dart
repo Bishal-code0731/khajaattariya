@@ -4,7 +4,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/theme/app_typography.dart';
 
 /// The ways a customer can pay in the app (Stripe was removed).
 enum PaymentMethod { cash, khalti, esewa }
@@ -102,10 +101,7 @@ class PaymentMethodCard extends StatelessWidget {
                           Row(
                             children: [
                               Flexible(
-                                child: Text(title,
-                                    style: text.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
+                                child: Text(title, style: text.label),
                               ),
                               if (!enabled) ...[
                                 const SizedBox(width: AppSpacing.sm),
@@ -119,8 +115,7 @@ class PaymentMethodCard extends StatelessWidget {
                                         AppSpacing.radiusXs),
                                   ),
                                   child: Text(o.comingSoon,
-                                      style: AppTypography.labelSmall
-                                          .copyWith(color: p.textSecondary)),
+                                      style: context.text.overline),
                                 ),
                               ],
                             ],

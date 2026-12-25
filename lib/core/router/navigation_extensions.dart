@@ -11,7 +11,7 @@ extension SafeNavigation on BuildContext {
   void safeBack([String fallback = RouteNames.home]) {
     if (!mounted) return;
     if (canPop()) {
-      pop();
+      Navigator.of(this).maybePop();
     } else {
       AppLogger.nav('safeBack: nothing to pop, falling back to $fallback');
       go(fallback);

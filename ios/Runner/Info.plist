@@ -28,6 +28,8 @@
 	<string>Khaja Attariya needs access to your photos to set a profile picture.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Khaja Attariya needs camera access for your profile picture.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Khaja Attariya uses Face ID so you can log in and confirm payments without typing your password.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Khaja Attariya uses your location to share your position with customers while delivering an order.</string>
 	<key>UILaunchStoryboardName</key>
@@ -51,6 +53,8 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

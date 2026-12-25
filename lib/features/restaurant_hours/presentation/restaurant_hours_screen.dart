@@ -4,6 +4,7 @@ import '../../../core/l10n/s.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/unsaved_changes_guard.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_snackbar.dart';
@@ -30,6 +31,7 @@ class _RestaurantHoursScreenState extends ConsumerState<RestaurantHoursScreen> {
   List<RestaurantHoursModel>? _hours;
   bool _dirty = false;
   bool _saving = false;
+  bool _neverSaved = false;
 
   /// Always 7 rows (weekday 1 = Monday … 7 = Sunday); missing days get 09:00–22:00 defaults.
   List<RestaurantHoursModel> _complete(List<RestaurantHoursModel> fromDb) {
@@ -48,9 +50,9 @@ class _RestaurantHoursScreenState extends ConsumerState<RestaurantHoursScreen> {
     ];
   }
 
-  // 24h "HH:mm" strings compare correctly as text.
+  // Closing earlier than opening means the restaurant closes after midnight.
   static bool _valid(RestaurantHoursModel h) =>
-      !h.isOpen || (h.openTime ?? '').compareTo(h.closeTime ?? '') < 0;
+      !h.isOpen || h.openTime != h.closeTime;
 
   void _update(int index, RestaurantHoursModel value) => setState(() {
         _hours![index] = value;
@@ -90,7 +92,10 @@ class _RestaurantHoursScreenState extends ConsumerState<RestaurantHoursScreen> {
     if (!mounted) return;
     setState(() {
       _saving = false;
-      if (ok) _dirty = false;
+      if (ok) {
+        _dirty = false;
+        _neverSaved = false;
+      }
     });
     if (ok) {
       AppSnackbar.success(context, s.hoursSaved);
@@ -101,8 +106,10 @@ class _RestaurantHoursScreenState extends ConsumerState<RestaurantHoursScreen> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BusyOverlay(busy: _saving, child: _buildBusyContent(context));
+  Widget build(BuildContext context) => BusyOverlay(
+      busy: _saving,
+      child: UnsavedChangesGuard(
+          dirty: _dirty, child: _buildBusyContent(context)));
 
   Widget _buildBusyContent(BuildContext context) {
     final s = context.s.restaurant;
@@ -110,6 +117,7 @@ class _RestaurantHoursScreenState extends ConsumerState<RestaurantHoursScreen> {
     final hoursAsync = ref.watch(restaurantHoursProvider(widget.restaurantId));
     if (_hours == null && hoursAsync.hasValue) {
       _hours = _complete(hoursAsync.value!);
+      _neverSaved = hoursAsync.value!.isEmpty;
     }
 
     Widget body;
@@ -133,6 +141,28 @@ class _RestaurantHoursScreenState extends ConsumerState<RestaurantHoursScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_neverSaved) ...[
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: p.warningSoft,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.schedule_rounded, color: p.warning),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(s.hoursNotSaved,
+                              style: context.text.secondary
+                                  .copyWith(color: p.textPrimary)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
                 Align(
                   alignment: Alignment.centerLeft,
                   child: AppButton(
@@ -169,7 +199,10 @@ class _RestaurantHoursScreenState extends ConsumerState<RestaurantHoursScreen> {
     }
 
     return Scaffold(
-      appBar: AppTopBar(title: s.hoursTitle, subtitle: s.hoursSubtitle),
+      appBar: AppTopBar(
+          showLanguageToggle: true,
+          title: s.hoursTitle,
+          subtitle: s.hoursSubtitle),
       body: body,
       bottomNavigationBar: _hours == null
           ? null

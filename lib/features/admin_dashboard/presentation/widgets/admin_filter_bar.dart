@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text_styles.dart';
 
 class AdminFilterOption<T> {
   const AdminFilterOption(this.value, this.label, {this.count});
@@ -47,12 +47,12 @@ class AdminFilterBar<T> extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(o.label,
-                      style: AppTypography.labelMedium.copyWith(
+                      style: context.text.label.copyWith(
                           color: isSelected ? p.onBrandSoft : p.textPrimary)),
                   if (o.count != null) ...[
                     const SizedBox(width: 6),
                     Text('${o.count}',
-                        style: AppTypography.labelSmall.copyWith(
+                        style: context.text.overline.copyWith(
                             color:
                                 isSelected ? p.onBrandSoft : p.textSecondary)),
                   ],

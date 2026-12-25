@@ -4,7 +4,6 @@ import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_network_image.dart';
@@ -43,6 +42,7 @@ class OrderRestaurantCard extends StatelessWidget {
         children: [
           AppNetworkImage(
             url: order.restaurantImageUrl,
+            dish: OrderLabels.dish(order),
             width: 48,
             height: 48,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -52,10 +52,7 @@ class OrderRestaurantCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(OrderLabels.restaurant(context, order),
-                    style: text.h3,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
+                Text(OrderLabels.restaurant(context, order), style: text.h3),
                 if (phone.isNotEmpty)
                   Text(AppFormat.phone(phone), style: text.caption),
               ],
@@ -181,7 +178,7 @@ class OrderDeliveryPaymentCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppSpacing.radiusXs),
               ),
               child: Text(OrderLabels.paymentStatus(context, order),
-                  style: AppTypography.labelSmall.copyWith(color: fg)),
+                  style: context.text.overline.copyWith(color: fg)),
             ),
           ),
           Padding(

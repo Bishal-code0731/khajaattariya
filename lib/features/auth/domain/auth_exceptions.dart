@@ -15,6 +15,25 @@ class AccountDisabledException implements Exception {
   String toString() => 'AccountDisabledException';
 }
 
+enum AccountDeletionBlock { activeOrders, cashInHand, adminAccount }
+
+class AccountDeletionBlockedException implements Exception {
+  const AccountDeletionBlockedException(this.reason);
+  final AccountDeletionBlock reason;
+
+  @override
+  String toString() => 'AccountDeletionBlockedException(${reason.name})';
+}
+
+/// The server no longer trusts this phone's device key (removed, replaced or
+/// the fingerprints on the phone changed). Biometric login must be set up again.
+class DeviceNotTrustedException implements Exception {
+  const DeviceNotTrustedException();
+
+  @override
+  String toString() => 'DeviceNotTrustedException';
+}
+
 /// Login with an email that was never verified.
 class EmailNotVerifiedException implements Exception {
   const EmailNotVerifiedException(this.email);

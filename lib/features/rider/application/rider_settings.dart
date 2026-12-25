@@ -24,7 +24,7 @@ class RiderSettings {
   double estimatedEarning(double deliveryFee) {
     final share = riderSharePercent;
     if (share == null) return deliveryFee;
-    return (deliveryFee * share / 100).roundToDouble();
+    return (deliveryFee * share).roundToDouble() / 100;
   }
 
   /// Would taking a cash order of [orderTotal] push the rider over the limit?

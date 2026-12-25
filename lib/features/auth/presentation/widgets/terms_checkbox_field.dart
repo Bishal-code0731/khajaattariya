@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/s.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -25,7 +27,6 @@ class _TermsCheckbox extends StatelessWidget {
     final checked = state.value ?? false;
     void toggle() {
       state.didChange(!checked);
-      // Clear a shown error as soon as the box is ticked.
       if (state.hasError) state.validate();
     }
 
@@ -57,6 +58,19 @@ class _TermsCheckbox extends StatelessWidget {
               ),
             ),
           ),
+        ),
+        Wrap(
+          spacing: AppSpacing.xs,
+          children: [
+            TextButton(
+              onPressed: () => context.push('${RouteNames.legal}/terms'),
+              child: Text(context.s.ops.termsTitle),
+            ),
+            TextButton(
+              onPressed: () => context.push('${RouteNames.legal}/privacy'),
+              child: Text(context.s.ops.privacyTitle),
+            ),
+          ],
         ),
         if (state.hasError)
           Padding(

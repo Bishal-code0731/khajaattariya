@@ -1,89 +1,67 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../main.dart';
+import '../../../core/utils/app_logger.dart';
+import '../data/supabase/supabase_menu_item_repository.dart';
 import '../domain/models/owner_menu_item.dart';
+import '../domain/repositories/menu_item_repository.dart';
+import '../domain/repositories/restaurant_media_repository.dart';
+import 'restaurant_media_upload.dart';
+
+export '../domain/repositories/menu_item_repository.dart'
+    show MenuItemInUseException;
+
+final menuItemRepositoryProvider = Provider<MenuItemRepository>(
+  (ref) => const SupabaseMenuItemRepository(),
+);
 
 /// Every dish of a restaurant, hidden ones included (owner view).
 final ownerMenuItemsProvider = FutureProvider.autoDispose
-    .family<List<OwnerMenuItem>, String>((ref, restaurantId) async {
-  final data = await supabase
-      .from('menu_items')
-      .select()
-      .eq('restaurant_id', restaurantId)
-      .order('sort_order', ascending: true)
-      .order('name', ascending: true);
-  return (data as List)
-      .map((m) => OwnerMenuItem.fromMap(m as Map<String, dynamic>))
-      .toList();
+    .family<List<OwnerMenuItem>, String>((ref, restaurantId) {
+  return ref.watch(menuItemRepositoryProvider).fetchOwnerItems(restaurantId);
 });
 
 /// Active food categories (admin-managed) for the dish form's picker.
 final menuCategoriesProvider =
-    FutureProvider.autoDispose<List<MenuCategory>>((ref) async {
-  final data = await supabase
-      .from('categories')
-      .select('id, name')
-      .eq('is_active', true)
-      .order('sort_order', ascending: true);
-  return (data as List)
-      .map((m) => MenuCategory.fromMap(m as Map<String, dynamic>))
-      .toList();
+    FutureProvider.autoDispose<List<MenuCategory>>((ref) {
+  return ref.watch(menuItemRepositoryProvider).fetchCategories();
 });
 
-/// Thrown when a dish can't be deleted because past orders point at it.
-class MenuItemInUseException implements Exception {
-  const MenuItemInUseException();
-}
-
-/// Owner writes to `menu_items`.
+/// Owner writes to the restaurant's dishes.
 class MenuItemActions {
-  const MenuItemActions();
+  const MenuItemActions(this._repository, this._media);
 
-  Future<void> create(String restaurantId, MenuItemInput input) async {
-    await supabase.from('menu_items').insert({
-      ...input.toMap(),
-      'restaurant_id': restaurantId,
-      'is_available': true,
-    });
-  }
+  final MenuItemRepository _repository;
+  final RestaurantMediaRepository _media;
+
+  Future<void> create(String restaurantId, MenuItemInput input) =>
+      _repository.create(restaurantId, input);
 
   /// Leaves `is_available` alone: editing a hidden dish must not re-list it.
-  Future<void> update(String itemId, MenuItemInput input) async {
-    final updated = await supabase
-        .from('menu_items')
-        .update(input.toMap())
-        .eq('id', itemId)
-        .select('id');
-    if (updated.isEmpty) throw StateError('menu item not updated');
+  Future<void> update(String itemId, MenuItemInput input) =>
+      _repository.update(itemId, input);
+
+  Future<void> setAvailable(String itemId, bool isAvailable) =>
+      _repository.setAvailable(itemId, isAvailable);
+
+  Future<void> delete(String itemId, {String? imageUrl}) async {
+    await _repository.delete(itemId);
+    await discardPhotos([imageUrl]);
   }
 
-  Future<void> setAvailable(String itemId, bool isAvailable) async {
-    final updated = await supabase
-        .from('menu_items')
-        .update({'is_available': isAvailable})
-        .eq('id', itemId)
-        .select('id');
-    if (updated.isEmpty) throw StateError('menu item not updated');
-  }
-
-  Future<void> delete(String itemId) async {
+  Future<void> discardPhotos(Iterable<String?> urls, {String? keep}) async {
+    final kept = RestaurantMediaPaths.menuItemFromUrl(keep);
+    final paths = {
+      for (final url in urls) RestaurantMediaPaths.menuItemFromUrl(url),
+    }.whereType<String>().where((p) => p != kept).toList();
+    if (paths.isEmpty) return;
     try {
-      final deleted = await supabase
-          .from('menu_items')
-          .delete()
-          .eq('id', itemId)
-          .select('id');
-      if (deleted.isEmpty) throw StateError('menu item not deleted');
+      await _media.remove(paths);
     } catch (e) {
-      if (_isForeignKeyViolation(e)) throw const MenuItemInUseException();
-      rethrow;
+      AppLogger.warning('menu', 'old dish photos not removed: $e');
     }
-  }
-
-  static bool _isForeignKeyViolation(Object e) {
-    final text = e.toString().toLowerCase();
-    return text.contains('23503') || text.contains('foreign key');
   }
 }
 
-final menuItemActionsProvider =
-    Provider<MenuItemActions>((ref) => const MenuItemActions());
+final menuItemActionsProvider = Provider<MenuItemActions>(
+  (ref) => MenuItemActions(ref.watch(menuItemRepositoryProvider),
+      ref.watch(restaurantMediaRepositoryProvider)),
+);

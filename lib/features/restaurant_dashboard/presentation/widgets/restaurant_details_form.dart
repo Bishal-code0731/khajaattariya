@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/l10n/strings/restaurant_strings.dart';
@@ -8,12 +9,14 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/location_pin_picker.dart';
 import '../../application/restaurant_media_upload.dart';
 import '../../domain/models/owner_restaurant.dart';
 import 'photo_upload_field.dart';
 import '../../../../shared/widgets/busy_overlay.dart';
+import '../../../../shared/widgets/unsaved_changes_guard.dart';
 
-/// Restaurant name, cuisine, address, phone, delivery time, logo and (when editing) the offer line.
+/// Restaurant name, cuisine, address, phone, delivery time and logo.
 class RestaurantDetailsForm extends StatefulWidget {
   const RestaurantDetailsForm({
     super.key,
@@ -21,13 +24,11 @@ class RestaurantDetailsForm extends StatefulWidget {
     required this.submitLabel,
     required this.onSubmit,
     this.initial,
-    this.showOffer = false,
   });
 
   final String ownerId;
   final String submitLabel;
   final OwnerRestaurant? initial;
-  final bool showOffer;
 
   /// Returns true when saved; the form shows the loading state meanwhile.
   final Future<bool> Function(RestaurantDetailsInput input) onSubmit;
@@ -43,9 +44,10 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
   late final TextEditingController _address;
   late final TextEditingController _phone;
   late final TextEditingController _deliveryTime;
-  late final TextEditingController _offer;
   String? _imageUrl;
+  LatLng? _pin;
   bool _submitting = false;
+  bool _dirty = false;
 
   @override
   void initState() {
@@ -56,20 +58,15 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
     _address = TextEditingController(text: r?.address ?? '');
     _phone = TextEditingController(text: r?.phone ?? '');
     _deliveryTime = TextEditingController(text: '${r?.deliveryTimeMin ?? 30}');
-    _offer = TextEditingController(text: r?.offer ?? '');
     _imageUrl = r?.imageUrl;
+    if (r?.latitude != null && r?.longitude != null) {
+      _pin = LatLng(r!.latitude!, r.longitude!);
+    }
   }
 
   @override
   void dispose() {
-    for (final c in [
-      _name,
-      _cuisine,
-      _address,
-      _phone,
-      _deliveryTime,
-      _offer
-    ]) {
+    for (final c in [_name, _cuisine, _address, _phone, _deliveryTime]) {
       c.dispose();
     }
     super.dispose();
@@ -92,8 +89,6 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
     setState(() => _cuisine.text = parts.join(', '));
   }
 
-  static String? _nullIfEmpty(String v) => v.trim().isEmpty ? null : v.trim();
-
   Future<void> _submit() async {
     if (_submitting) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -106,16 +101,29 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
       phone: _phone.text.trim().replaceAll(RegExp(r'[\s-]'), ''),
       deliveryTimeMin: int.parse(_deliveryTime.text.trim()),
       imageUrl: _imageUrl,
-      offer:
-          widget.showOffer ? _nullIfEmpty(_offer.text) : widget.initial?.offer,
+      latitude: _pin?.latitude,
+      longitude: _pin?.longitude,
     );
-    await widget.onSubmit(input);
-    if (mounted) setState(() => _submitting = false);
+    final saved = await widget.onSubmit(input);
+    if (!mounted) return;
+    setState(() {
+      _submitting = false;
+      if (saved) _dirty = false;
+    });
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BusyOverlay(busy: _submitting, child: _buildBusyContent(context));
+  Widget build(BuildContext context) => BusyOverlay(
+        busy: _submitting,
+        child: UnsavedChangesGuard(
+          dirty: _dirty && widget.initial != null,
+          child: _buildBusyContent(context),
+        ),
+      );
+
+  void _touch() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
 
   Widget _buildBusyContent(BuildContext context) {
     final s = context.s.restaurant;
@@ -125,6 +133,7 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
 
     return Form(
       key: _formKey,
+      onChanged: _touch,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -134,7 +143,10 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
             helper: s.photoHelper,
             url: _imageUrl,
             storagePath: () => RestaurantMediaPaths.logo(widget.ownerId),
-            onChanged: (url) => setState(() => _imageUrl = url),
+            onChanged: (url) => setState(() {
+              _imageUrl = url;
+              _dirty = true;
+            }),
           ),
           gap,
           AppTextField(
@@ -167,6 +179,14 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
             maxLines: 2,
             minLines: 1,
             validator: v.address,
+          ),
+          gap,
+          LocationPinField(
+            value: _pin,
+            onChanged: (pin) => setState(() {
+              _pin = pin;
+              _dirty = true;
+            }),
           ),
           gap,
           LayoutBuilder(builder: (context, constraints) {
@@ -203,18 +223,6 @@ class _RestaurantDetailsFormState extends State<RestaurantDetailsForm> {
               ],
             );
           }),
-          if (widget.showOffer) ...[
-            gap,
-            AppTextField(
-              label: s.fieldOffer,
-              hint: s.hintOffer,
-              helper: s.offerHelper,
-              controller: _offer,
-              prefixIcon: Icons.local_offer_outlined,
-              maxLength: 60,
-              validator: v.text(s.offerField, max: 60, optional: true),
-            ),
-          ],
           const SizedBox(height: AppSpacing.xl),
           AppButton(
             label: widget.submitLabel,

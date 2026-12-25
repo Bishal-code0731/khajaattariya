@@ -6,6 +6,9 @@ class AccountStrings extends LocalizedStrings {
 
   // Account hub
   String get accountTitle => t('Account', 'खाता');
+  String get edit => t('Edit', 'सम्पादन');
+  String get help => t('Help', 'सहायता');
+  String get termsAndPrivacy => t('Terms and privacy', 'सर्त र गोपनीयता');
   String get editProfile => t('Edit profile', 'प्रोफाइल सम्पादन');
   String get changePhoto => t('Change photo', 'फोटो बदल्नुहोस्');
   String get photoUpdated =>
@@ -19,29 +22,13 @@ class AccountStrings extends LocalizedStrings {
       t("Email can't be changed here", 'इमेल यहाँबाट बदल्न मिल्दैन');
   String get uploadingPhoto => t('Uploading photo…', 'फोटो अपलोड हुँदैछ…');
 
-  String get sectionOrders => t('Orders & places', 'अर्डर र ठेगाना');
-  String get sectionActivity => t('Activity', 'गतिविधि');
-  String get sectionSettings => t('Settings', 'सेटिङ');
-  String get sectionWork => t('Your workspace', 'तपाईंको कार्यस्थल');
-
   String get myOrders => t('My orders', 'मेरा अर्डरहरू');
-  String get myOrdersSub => t('Track and reorder', 'ट्र्याक र फेरि अर्डर');
   String get savedAddresses => t('Saved addresses', 'सेभ गरिएका ठेगाना');
-  String get savedAddressesSub => t('Home, work and more', 'घर, काम र अन्य');
   String get savedRestaurants =>
       t('Saved restaurants', 'सेभ गरिएका रेस्टुरेन्ट');
-  String get savedRestaurantsSub =>
-      t('Your favourite places', 'तपाईंका मनपर्ने ठाउँ');
-  String get notifications => t('Notifications', 'सूचनाहरू');
-  String get notificationsSub =>
-      t('Order updates and news', 'अर्डर अपडेट र खबर');
-  String get helpSupport => t('Help & support', 'सहायता');
-  String get helpSupportSub =>
-      t('Ask us about an order or account', 'अर्डर वा खाताबारे सोध्नुहोस्');
+  String get notifications => t('Notifications', 'सूचना');
   String get backToDashboard =>
       t('Back to dashboard', 'ड्यासबोर्डमा फर्कनुहोस्');
-  String get backToDashboardSub =>
-      t('Return to your work screen', 'आफ्नो काम गर्ने स्क्रिनमा फर्कनुहोस्');
   String get about => t('About', 'बारेमा');
   String version(String v) => t('Version $v', 'संस्करण $v');
   String get aboutBody => t(
@@ -52,10 +39,25 @@ class AccountStrings extends LocalizedStrings {
   String get logoutMessage => t(
       "You'll need to log in again to order or see your account.",
       'अर्डर गर्न वा खाता हेर्न फेरि लग इन गर्नुपर्नेछ।');
-  String get chooseLanguage => t('Choose language', 'भाषा छान्नुहोस्');
-  String get chooseAppearance => t('Choose appearance', 'देखावट छान्नुहोस्');
-  String get themeSystemHint =>
-      t('Match your phone setting', 'फोनको सेटिङ अनुसार');
+  String get deleteAccount => t('Delete account', 'खाता मेटाउनुहोस्');
+  String get deleteAccountTitle =>
+      t('Delete your account?', 'तपाईंको खाता मेटाउने?');
+  String get deleteAccountMessage => t(
+      'Your name, phone, photo, addresses, favourites, notifications and help tickets will be removed and you will be logged out. Past orders and payments are kept without your details, as the law requires. This cannot be undone.',
+      'तपाईंको नाम, फोन, फोटो, ठेगाना, मनपर्ने, सूचना र सहायता टिकट हटाइनेछ र तपाईं लग आउट हुनुहुनेछ। कानुनले माग्ने भएकाले पुराना अर्डर र भुक्तानी तपाईंको विवरणबिना राखिन्छ। यो फिर्ता गर्न सकिँदैन।');
+  String get deleteAccountConfirm =>
+      t('Delete my account', 'मेरो खाता मेटाउनुहोस्');
+  String get accountDeleted =>
+      t('Your account has been deleted', 'तपाईंको खाता मेटाइयो');
+  String get deleteBlockedActiveOrders => t(
+      'You have an order in progress. Delete your account once it is delivered or cancelled.',
+      'तपाईंको एउटा अर्डर चलिरहेको छ। डेलिभर वा रद्द भएपछि खाता मेटाउनुहोस्।');
+  String get deleteBlockedCash => t(
+      'You are still holding cash from deliveries. Settle it with us first.',
+      'डेलिभरीको नगद अझै तपाईंसँग छ। पहिले हामीसँग हिसाब मिलाउनुहोस्।');
+  String get deleteBlockedAdmin => t(
+      'Admin accounts can’t be deleted from the app.',
+      'एडमिन खाता एपबाट मेटाउन मिल्दैन।');
 
   // Roles
   String get roleCustomer => t('Customer', 'ग्राहक');

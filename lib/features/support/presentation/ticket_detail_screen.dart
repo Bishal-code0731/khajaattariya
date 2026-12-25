@@ -14,6 +14,7 @@ import '../application/support_provider.dart';
 import '../domain/models/ticket_model.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/ticket_status_chip.dart';
+import '../../../core/utils/word_limit.dart';
 
 /// One support request as a conversation, with a reply box while the request is still open.
 class TicketDetailScreen extends ConsumerStatefulWidget {
@@ -72,12 +73,15 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
             .firstOrNull;
     final repliesAsync = ref.watch(ticketRepliesProvider(widget.ticketId));
     final finished = ticket != null && ticketIsFinished(ticket.status);
+    // A long subject has no room in the bar, so it goes under it.
+    final long = ticket != null && ticket.subject.length > 50;
 
     return Scaffold(
-      appBar: AppTopBar(title: ticket?.subject ?? a.ticketTitle),
+      appBar: AppTopBar(
+          title: ticket == null || long ? a.ticketTitle : ticket.subject),
       body: Column(
         children: [
-          if (ticket != null) _TicketHeader(ticket: ticket),
+          if (ticket != null) _TicketHeader(ticket: ticket, showSubject: long),
           Expanded(
             child: repliesAsync.when(
               skipLoadingOnReload: true,
@@ -146,9 +150,10 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
 }
 
 class _TicketHeader extends StatelessWidget {
-  const _TicketHeader({required this.ticket});
+  const _TicketHeader({required this.ticket, required this.showSubject});
 
   final TicketModel ticket;
+  final bool showSubject;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +170,10 @@ class _TicketHeader extends StatelessWidget {
         runSpacing: AppSpacing.xs,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          if (showSubject)
+            SizedBox(
+                width: double.infinity,
+                child: Text(ticket.subject, style: context.text.h3)),
           TicketStatusChip(status: ticket.status),
           Text(
               context.s.account
@@ -268,13 +277,24 @@ class _Composer extends StatelessWidget {
                       enabled: !sending,
                       minLines: 1,
                       maxLines: 5,
-                      maxLength: 5000,
+                      maxLength: noteLetters,
+                      inputFormatters: const [WordLimitFormatter(noteWords)],
+                      // Counts only when the message gets long.
+                      buildCounter: (context,
+                              {required currentLength,
+                              required isFocused,
+                              required maxLength}) =>
+                          countWords(controller.text) < noteWords * .75
+                              ? null
+                              : Text(
+                                  wordCounter(context.s.common, controller.text,
+                                      noteWords, maxLength),
+                                  style: context.text.caption),
                       keyboardType: TextInputType.multiline,
                       textCapitalization: TextCapitalization.sentences,
                       style: context.text.body,
                       decoration: InputDecoration(
                         hintText: a.replyHint,
-                        counterText: '',
                         isDense: true,
                       ),
                     ),

@@ -1,0 +1,53 @@
+# Privacy Policy
+! DRAFT for legal review. Not yet approved by the owner's lawyer. Version 1.
+
+This policy explains what personal information Khaja Attariya ("we", [Company legal name], Kailali, Nepal) collects, why, and the choices you have. We follow the Individual Privacy Act, 2075 and other laws of Nepal.
+
+## 1. What we collect
+- Account details: name, phone number, email address, profile photo if you add one, and your account type (customer, restaurant or rider).
+- Delivery addresses you save, including an optional map pin and landmark.
+- Orders: what you ordered, from where, when, the amount, payment method and status, ratings and reviews you write.
+- Payments: payment status and the reference from Khalti or eSewa. We never see or store your wallet PIN or password.
+- Riders: vehicle type and number, and your location while you are delivering an order.
+- Support messages you send us.
+- Device information needed to send notifications (a push token) and basic error logs.
+
+## 2. Why we use it
+- To take, prepare, deliver and track your orders.
+- To let the people on an order reach each other: the restaurant and your rider see your name, phone and delivery address for that order; you see your rider's name, phone and vehicle while your food is on the way.
+- To confirm payments, handle refunds and pay restaurants and riders.
+- To keep the service safe: approving partners, preventing fraud and misuse of cash on delivery.
+- To send order updates and important account messages.
+- To answer support requests.
+
+## 3. What others can see
+- Reviews show your first name only.
+- We do not sell your personal information and do not share it for advertising.
+- We share information with service providers who run parts of the service for us (database and hosting, push notifications, payment providers) only as needed to provide it, and with authorities when the law requires it.
+
+## 4. Location
+- Rider location is shared only while an order is out for delivery, about every 25 seconds, so the customer can follow it. Old tracking points are deleted a few days after delivery.
+- Customers can add a map pin to an address; it is used only for delivery.
+
+## 5. How long we keep it
+- Order and payment records are kept as long as the law requires for accounting.
+- Read notifications are deleted after 30 days, others after 120 days. Delivery tracking is deleted 3 days after an order ends.
+- When you ask us to delete your account, we delete or anonymise your personal information except what we must keep by law.
+
+## 6. Your choices and rights
+- You can view and edit your profile and saved addresses in the app.
+- You can turn off notifications in your phone settings.
+- You can ask us for a copy of your information, to correct it, or to delete your account, through Help & support.
+
+## 7. Security
+- Access to data is controlled per role on our servers; for example, other customers can never see your orders.
+- Payments are confirmed directly with the payment provider. No system is perfectly secure; tell us at once if you think your account has been misused.
+
+## 8. Children
+The service is not meant for children under 16.
+
+## 9. Changes
+We will tell you in the app before important changes to this policy take effect.
+
+## 10. Contact
+Use Help & support in the app, or contact [support phone] / [support email].

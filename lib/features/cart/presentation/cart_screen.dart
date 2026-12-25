@@ -6,12 +6,9 @@ import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_card.dart';
-import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/app_top_bar.dart';
@@ -24,12 +21,17 @@ import '../../orders/application/order_provider.dart';
 import '../../payments/application/coupon_provider.dart';
 import '../../payments/domain/models/coupon_model.dart';
 import '../application/cart_notifier.dart';
-import '../domain/delivery_fee_estimate.dart';
-import 'widgets/bill_details_card.dart';
-import 'widgets/cart_group_card.dart';
-import 'widgets/coupon_card.dart';
-import 'widgets/delivery_address_card.dart';
+import '../application/delivery_fee_provider.dart';
+import 'widgets/bill_details.dart';
+import 'widgets/cart_group.dart';
+import 'widgets/cart_line.dart';
+import 'widgets/coupon_line.dart';
+import 'widgets/delivery_address_line.dart';
+import 'widgets/empty_cart_dialog.dart';
 import '../../../shared/widgets/busy_overlay.dart';
+import '../../../core/utils/word_limit.dart';
+
+const double _pageWidth = 640;
 
 class CartScreen extends ConsumerStatefulWidget {
   const CartScreen({super.key});
@@ -49,7 +51,21 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
   /// The user chose "Type a different address".
   bool _typeOwnAddress = false;
+  bool _noteOpen = false;
+  bool _couponOpen = false;
   bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _couponCtrl.addListener(_clearCouponError);
+  }
+
+  void _clearCouponError() {
+    if (ref.read(couponValidationProvider).hasError) {
+      ref.read(couponValidationProvider.notifier).clear();
+    }
+  }
 
   @override
   void dispose() {
@@ -72,15 +88,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   }
 
   Future<void> _confirmClear() async {
-    final s = context.s.customer;
-    final ok = await AppDialog.confirm(
-      context,
-      title: s.clearCartTitle,
-      message: s.clearCartBody,
-      confirmLabel: s.clearCart,
-      destructive: true,
-      icon: Icons.remove_shopping_cart_outlined,
-    );
+    final ok = await confirmEmptyCart(context, ref.read(cartNotifierProvider));
     if (!ok || !mounted) return;
     ref.read(cartNotifierProvider.notifier).clearCart();
     ref.read(couponValidationProvider.notifier).clear();
@@ -123,7 +131,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         ref.read(addressListProvider(user.id)).valueOrNull ?? const []);
     String address;
     if (selected != null) {
-      address = DeliveryAddressCard.addressText(context, selected);
+      address = DeliveryAddressLine.addressText(context, selected);
       if (context.validators.address(address) != null) {
         // Saved address is unusable — let the user fix it as text.
         setState(() {
@@ -138,60 +146,42 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       address = _addressCtrl.text.trim();
     }
     // Validates the typed address (when shown) and the note.
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final wrong = _formKey.currentState?.validateGranularly() ?? const {};
+    if (wrong.isNotEmpty) {
+      await Scrollable.ensureVisible(wrong.first.context,
+          alignment: 0.3, duration: AppMotion.normal, curve: AppMotion.curve);
+      return;
+    }
 
     setState(() => _submitting = true);
+    final cartNotifier = ref.read(cartNotifierProvider.notifier);
+    final couponNotifier = ref.read(couponValidationProvider.notifier);
     try {
       final cart = ref.read(cartNotifierProvider);
       final orders = await ref.read(placeOrderProvider.notifier).placeOrder(
             cart: cart,
             customerId: user.id,
             deliveryAddress: address,
+            deliveryLat: selected?.latitude,
+            deliveryLng: selected?.longitude,
+            couponId: coupon?.id,
             notes:
                 _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
           );
-      if (!mounted) return;
       if (orders == null || orders.isEmpty) {
-        final err = ref.read(placeOrderProvider).error;
-        AppSnackbar.error(context, err);
+        if (mounted) {
+          AppSnackbar.error(context, ref.read(placeOrderProvider).error);
+        }
         return;
       }
 
-      // Server-computed totals.
-      final rawTotal = orders.fold<double>(0, (s, o) => s + o.totalAmount);
-      final discountPerOrder = <String, double>{
-        for (final o in orders)
-          o.id: discount > 0 && rawTotal > 0
-              ? discount * o.totalAmount / rawTotal
-              : 0,
-      };
-      final orderAmounts = <String, double>{
-        for (final o in orders)
-          o.id: o.totalAmount - (discountPerOrder[o.id] ?? 0),
-      };
-
-      if (coupon != null) {
-        try {
-          await ref
-              .read(couponValidationProvider.notifier)
-              .recordUsageForOrders(
-                couponId: coupon.id,
-                customerId: user.id,
-                discountPerOrder: discountPerOrder,
-              );
-        } catch (e, st) {
-          AppLogger.error('cart.recordUsage', e, st);
-        }
-      }
-
+      // The order exists now, so empty the cart even if this screen is gone.
+      cartNotifier.clearCart();
+      couponNotifier.clear();
       if (!mounted) return;
-      final finalTotal = orderAmounts.values.fold<double>(0, (a, b) => a + b);
-      ref.read(cartNotifierProvider.notifier).clearCart();
-      ref.read(couponValidationProvider.notifier).clear();
-      AppSnackbar.success(
-          context,
-          context.s.customer
-              .orderPlaced(AppFormat.money(context, finalTotal.round())));
+      final orderAmounts = <String, double>{
+        for (final o in orders) o.id: o.totalAmount,
+      };
       context.push(RouteNames.payment, extra: {'orderAmounts': orderAmounts});
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -209,14 +199,21 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final authAsync = ref.watch(authStateProvider);
     final user = authAsync.valueOrNull;
     final placing = ref.watch(placeOrderProvider).isLoading || _submitting;
+    ref.listen(cartNotifierProvider, (_, next) {
+      ref
+          .read(couponValidationProvider.notifier)
+          .checkMinimum(next.totalAmount);
+    });
     final couponState = ref.watch(couponValidationProvider);
     final appliedCoupon = couponState.valueOrNull;
 
     final subtotal = cart.totalAmount;
     final discount = appliedCoupon?.calculateDiscount(subtotal) ?? 0;
-    final bill = BillDetailsCard(
+    final bill = BillDetails(
       subtotal: subtotal.round(),
-      deliveryFee: (cart.groups.length * kEstimatedDeliveryFeePerOrder).round(),
+      deliveryFee:
+          (cart.groups.length * ref.watch(estimatedDeliveryFeeProvider))
+              .round(),
       discount: discount.round(),
       orderCount: cart.groups.length,
     );
@@ -249,71 +246,74 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     } else {
       final saved = _savedAddresses(user?.id);
       final selected = _selectedAddress(saved);
+      final line = Divider(height: 1, color: p.border);
       body = Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
-              AppSpacing.md, AppSpacing.screenHorizontal, AppSpacing.xxl),
-          children: [
-            if (cart.groups.length > 1) ...[
-              AppCard(
-                color: p.infoSoft,
-                borderColor: p.info.withValues(alpha: 0.3),
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.info_outline_rounded, size: 18, color: p.info),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                        child: Text(s.multiRestaurantNote(cart.groups.length),
-                            style: context.text.body)),
-                  ],
+        // Not a lazy list: every field must exist when the form is checked.
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal, 0,
+              AppSpacing.screenHorizontal, AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (cart.groups.length > 1) ...[
+                Text(s.multiRestaurantNote(cart.groups.length),
+                    style: context.text.secondary),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              for (final group in cart.groups)
+                CartGroup(key: ValueKey(group.restaurantId), group: group),
+              line,
+              DeliveryAddressLine(
+                userId: user?.id,
+                controller: _addressCtrl,
+                selectedId: selected?.id,
+                onChoice: (choice) => setState(() {
+                  _typeOwnAddress = choice.typeAnother;
+                  _pickedAddressId = choice.address?.id;
+                }),
+              ),
+              line,
+              if (_noteOpen)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: AppTextField(
+                    label: s.addNote,
+                    hint: s.notesHint,
+                    controller: _notesCtrl,
+                    autofocus: true,
+                    maxLines: 3,
+                    minLines: 1,
+                    maxLength: noteLetters,
+                    maxWords: noteWords,
+                    textCapitalization: TextCapitalization.sentences,
+                    validator:
+                        context.validators.note(s.notesField, optional: true),
+                  ),
+                )
+              else
+                CartLine(
+                  icon: Icons.sticky_note_2_outlined,
+                  title: s.addNote,
+                  onTap: () => setState(() => _noteOpen = true),
                 ),
+              line,
+              CouponLine(
+                controller: _couponCtrl,
+                applied: appliedCoupon,
+                estimatedDiscount: discount,
+                isOpen: _couponOpen,
+                isLoading: couponState.isLoading,
+                error: couponState.hasError ? couponState.error : null,
+                onOpen: () => setState(() => _couponOpen = true),
+                onApply: () => _applyCoupon(subtotal),
+                onRemove: _removeCoupon,
               ),
-              const SizedBox(height: AppSpacing.md),
+              line,
+              const SizedBox(height: 14),
+              bill,
             ],
-            for (final group in cart.groups) ...[
-              CartGroupCard(key: ValueKey(group.restaurantId), group: group),
-              const SizedBox(height: AppSpacing.md),
-            ],
-            DeliveryAddressCard(
-              userId: user?.id,
-              controller: _addressCtrl,
-              selectedId: selected?.id,
-              onSelect: (a) => setState(() {
-                _typeOwnAddress = a == null;
-                _pickedAddressId = a?.id;
-              }),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppCard(
-              child: AppTextField(
-                label: s.notesLabel,
-                hint: s.notesHint,
-                controller: _notesCtrl,
-                prefixIcon: Icons.sticky_note_2_outlined,
-                maxLines: 3,
-                minLines: 1,
-                maxLength: 200,
-                textCapitalization: TextCapitalization.sentences,
-                validator: context.validators
-                    .text(s.notesField, max: 200, optional: true),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            CouponCard(
-              controller: _couponCtrl,
-              applied: appliedCoupon,
-              estimatedDiscount: discount,
-              isLoading: couponState.isLoading,
-              error: couponState.hasError ? couponState.error : null,
-              onApply: () => _applyCoupon(subtotal),
-              onRemove: _removeCoupon,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            bill,
-          ],
+          ),
         ),
       );
       bottom = DecoratedBox(
@@ -322,11 +322,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
-                AppSpacing.md, AppSpacing.screenHorizontal, AppSpacing.md),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal, 14,
+                AppSpacing.screenHorizontal, 18),
             child: Center(
+              heightFactor: 1,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
+                constraints: const BoxConstraints(
+                    maxWidth: _pageWidth - 2 * AppSpacing.screenHorizontal),
                 child: AppButton(
                   label: s.placeOrder(AppFormat.money(context, bill.total)),
                   isLoading: placing,
@@ -344,13 +346,19 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       backgroundColor: p.background,
       appBar: AppTopBar(
         title: s.cartTitle,
-        subtitle: cart.isEmpty ? null : s.itemsCount(cart.totalItems),
+        large: true,
+        contentWidth: _pageWidth,
         actions: [
           if (!cart.isEmpty)
-            IconButton(
-              tooltip: s.clearCart,
-              icon: Icon(Icons.delete_sweep_outlined, color: p.error),
-              onPressed: placing ? null : _confirmClear,
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: TextButton(
+                style: TextButton.styleFrom(
+                    foregroundColor: p.textSecondary,
+                    textStyle: context.text.labelLarge),
+                onPressed: placing ? null : _confirmClear,
+                child: Text(s.emptyCart),
+              ),
             ),
         ],
       ),
@@ -361,7 +369,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 640),
+                  constraints: const BoxConstraints(maxWidth: _pageWidth),
                   child: body),
             ),
           ),

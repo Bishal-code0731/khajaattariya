@@ -12,6 +12,36 @@ class UserFacingException implements Exception {
   String toString() => message;
 }
 
+enum AppErrorKind {
+  generic,
+  invalidLogin,
+  codeInvalid,
+  profileMissing,
+  orderTaken
+}
+
+/// A known failure whose text comes from the app's translations.
+class AppError implements Exception {
+  const AppError(this.kind);
+  final AppErrorKind kind;
+  @override
+  String toString() => 'AppError.${kind.name}';
+}
+
+/// True when the phone could not reach the server at all.
+bool isNetworkError(Object? error) {
+  if (error == null || error is UserFacingException) return false;
+  final text = error.toString().toLowerCase();
+  return const [
+    'socketexception',
+    'failed host lookup',
+    'clientexception',
+    'network is unreachable',
+    'xmlhttprequest error',
+    'connection refused',
+  ].any(text.contains);
+}
+
 /// The one way to turn any error into text for the user.
 String userMessage(BuildContext context, Object? error) =>
     userMessageFor(context.s.common, error);
@@ -20,19 +50,20 @@ String userMessageFor(CommonStrings c, Object? error) {
   if (error == null) return c.errGeneric;
   if (error is String) return error.isEmpty ? c.errGeneric : error;
   if (error is UserFacingException) return error.message;
+  if (error is AppError) {
+    return switch (error.kind) {
+      AppErrorKind.generic => c.errGeneric,
+      AppErrorKind.invalidLogin => c.errInvalidLogin,
+      AppErrorKind.codeInvalid => c.errOtpInvalid,
+      AppErrorKind.profileMissing => c.errProfileMissing,
+      AppErrorKind.orderTaken => c.errOrderTaken,
+    };
+  }
   final backend = mapSupabaseError(error, c);
   if (backend != null) return backend;
   if (error is TimeoutException) return c.errTimeout;
 
-  final text = error.toString().toLowerCase();
-  if (text.contains('socketexception') ||
-      text.contains('failed host lookup') ||
-      text.contains('clientexception') ||
-      text.contains('network is unreachable') ||
-      text.contains('xmlhttprequest error') ||
-      text.contains('connection refused')) {
-    return c.errNoInternet;
-  }
+  if (isNetworkError(error)) return c.errNoInternet;
 
   // Plain `Exception('…')` thrown by our own code carries a readable message.
   final raw = error.toString();

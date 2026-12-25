@@ -60,11 +60,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   Future<void> _delete(NotificationModel n) async {
     setState(() => _hiddenIds.add(n.id));
+    final undone = await AppSnackbar.undoable(
+        context, context.s.account.notificationDeleted, context.s.common.undo);
+    if (undone) {
+      if (mounted) setState(() => _hiddenIds.remove(n.id));
+      return;
+    }
     try {
       await _actions.deleteNotification(n.id);
-      if (mounted) {
-        AppSnackbar.success(context, context.s.account.notificationDeleted);
-      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _hiddenIds.remove(n.id));

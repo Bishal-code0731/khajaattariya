@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/scenes/bill_scene.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 
@@ -12,20 +12,23 @@ import '../../../../shared/widgets/app_card.dart';
 class KhaltiWaitingCard extends StatelessWidget {
   const KhaltiWaitingCard({
     super.key,
+    required this.total,
     required this.isChecking,
     required this.onCheck,
     required this.onReopen,
+    required this.onChangeMethod,
     required this.onDebugPidx,
   });
 
+  final String total;
   final bool isChecking;
   final VoidCallback? onCheck;
   final VoidCallback? onReopen;
+  final VoidCallback onChangeMethod;
   final VoidCallback onDebugPidx;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final text = context.text;
     final o = context.s.orders;
     return AppCard(
@@ -34,22 +37,11 @@ class KhaltiWaitingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 20,
-                height: 20,
-                child:
-                    CircularProgressIndicator(strokeWidth: 2.4, color: p.brand),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(o.khaltiWaitingTitle, style: text.h3),
-                ),
-              ),
-            ],
+          WaitingBill(label: o.total, amount: total),
+          const SizedBox(height: AppSpacing.lg),
+          Semantics(
+            liveRegion: true,
+            child: Text(o.khaltiWaitingTitle, style: text.h3),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(o.khaltiWaitingBody, style: text.secondary),
@@ -75,6 +67,13 @@ class KhaltiWaitingCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
+            label: o.payAnotherWay,
+            variant: AppButtonVariant.text,
+            size: AppButtonSize.medium,
+            onPressed: isChecking ? null : onChangeMethod,
           ),
           if (kDebugMode) ...[
             const SizedBox(height: AppSpacing.sm),

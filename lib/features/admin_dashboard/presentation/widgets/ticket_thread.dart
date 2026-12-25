@@ -17,32 +17,14 @@ import '../../../support/domain/models/ticket_model.dart';
 import '../../application/admin_actions.dart';
 import '../../../../core/l10n/strings/admin_strings.dart';
 import 'admin_busy.dart';
-import 'admin_tag.dart';
+import '../../../../core/utils/word_limit.dart';
 
-/// Label, icon and tone for a ticket status (never colour alone).
-(String, IconData, AdminTone) ticketStatusStyle(
-        AdminStrings s, TicketStatus status) =>
+String ticketStatusLabel(AdminStrings s, TicketStatus status) =>
     switch (status) {
-      TicketStatus.open => (
-          s.ticketOpen,
-          Icons.mark_email_unread_rounded,
-          AdminTone.warning
-        ),
-      TicketStatus.inProgress => (
-          s.ticketInProgress,
-          Icons.pending_rounded,
-          AdminTone.info
-        ),
-      TicketStatus.resolved => (
-          s.ticketResolved,
-          Icons.check_circle_rounded,
-          AdminTone.success
-        ),
-      TicketStatus.closed => (
-          s.ticketClosed,
-          Icons.lock_rounded,
-          AdminTone.neutral
-        ),
+      TicketStatus.open => s.ticketOpen,
+      TicketStatus.inProgress => s.ticketInProgress,
+      TicketStatus.resolved => s.ticketResolved,
+      TicketStatus.closed => s.ticketClosed,
     };
 
 class TicketThread extends ConsumerStatefulWidget {
@@ -94,7 +76,6 @@ class _TicketThreadState extends ConsumerState<TicketThread> with AdminBusy {
     final t = widget.ticket;
     final done =
         t.status == TicketStatus.resolved || t.status == TicketStatus.closed;
-    final (label, icon, tone) = ticketStatusStyle(s, t.status);
     final replies = ref.watch(ticketRepliesProvider(t.id));
 
     return Column(
@@ -107,10 +88,7 @@ class _TicketThreadState extends ConsumerState<TicketThread> with AdminBusy {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(t.subject,
-                  style: context.text.h3,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis),
+              Text(t.subject, style: context.text.h3),
               const SizedBox(height: AppSpacing.xs),
               Text(
                   '${s.from(t.customerName ?? s.unknown)} · ${AppFormat.dateTime(context, t.createdAt)}',
@@ -121,7 +99,10 @@ class _TicketThreadState extends ConsumerState<TicketThread> with AdminBusy {
                 runSpacing: AppSpacing.sm,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  AdminTag(label: label, icon: icon, tone: tone),
+                  Text(ticketStatusLabel(s, t.status),
+                      style: t.status == TicketStatus.open
+                          ? context.text.offer
+                          : context.text.labelSecondary),
                   if (t.orderId != null)
                     AppButton(
                       label:
@@ -248,9 +229,10 @@ class _TicketThreadState extends ConsumerState<TicketThread> with AdminBusy {
                   controller: _reply,
                   maxLines: 4,
                   minLines: 1,
-                  maxLength: 2000,
+                  maxLength: noteLetters,
+                  maxWords: noteWords,
                   textCapitalization: TextCapitalization.sentences,
-                  validator: context.validators.text(s.replyLabel, max: 2000),
+                  validator: context.validators.note(s.replyLabel),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Row(
@@ -271,9 +253,7 @@ class _TicketThreadState extends ConsumerState<TicketThread> with AdminBusy {
                                       setState(() => _internal = v ?? false)),
                               Expanded(
                                 child: Text(s.internalNote,
-                                    style: context.text.caption,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis),
+                                    style: context.text.caption),
                               ),
                             ]),
                           ),
@@ -345,17 +325,12 @@ class _Bubble extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
-                    child: Text(author,
-                        style: context.text.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
+                    child: Text(author, style: context.text.label),
                   ),
                   if (internal) ...[
                     const SizedBox(width: AppSpacing.sm),
-                    AdminTag(
-                        label: context.s.admin.internalTag,
-                        icon: Icons.visibility_off_rounded,
-                        tone: AdminTone.warning),
+                    Text(context.s.admin.internalTag,
+                        style: context.text.offer),
                   ],
                 ],
               ),

@@ -1,11 +1,13 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../../payments/domain/models/coupon_model.dart';
 import '../../domain/repositories/offer_repository.dart';
 
 /// Supabase implementation: table `coupons` (RLS: signed-in users read active coupons only).
 class SupabaseOfferRepository implements OfferRepository {
-  const SupabaseOfferRepository(this._client);
+  SupabaseOfferRepository([SupabaseClient? client])
+      : _client = client ?? supabase;
 
   final SupabaseClient _client;
 

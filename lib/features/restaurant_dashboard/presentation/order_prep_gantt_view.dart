@@ -90,12 +90,14 @@ class _Chart extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s.restaurant;
-    final timelinesAsync = ref.watch(orderTimelinesBatchProvider(ids));
+    final timelinesAsync =
+        ref.watch(orderTimelinesBatchProvider(timelineKey(ids)));
     if (!timelinesAsync.hasValue) {
       return timelinesAsync.hasError
           ? AppErrorState(
               error: timelinesAsync.error,
-              onRetry: () => ref.invalidate(orderTimelinesBatchProvider(ids)))
+              onRetry: () =>
+                  ref.invalidate(orderTimelinesBatchProvider(timelineKey(ids))))
           : const AppShimmerCardList(
               count: 3, itemHeight: 40, shrinkWrap: true);
     }

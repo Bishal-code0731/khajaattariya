@@ -3,6 +3,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/supabase/auth_repository_impl.dart';
 import '../domain/models/user_model.dart';
 import '../domain/repositories/auth_repository.dart';
+import '../../cart/application/cart_storage.dart';
+import '../../notifications/application/push_controller.dart';
+import 'biometric_login.dart';
+import 'session_reset.dart';
 
 part 'auth_provider.g.dart';
 
@@ -36,6 +40,16 @@ class AuthNotifier extends _$AuthNotifier {
     );
   }
 
+  Future<void> signInWithDevice(DeviceProof proof) async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(
+      () => ref.read(authRepositoryProvider).finishDeviceLogin(
+            challengeId: proof.challengeId,
+            signature: proof.signature,
+          ),
+    );
+  }
+
   Future<void> signUp({
     required String email,
     required String password,
@@ -60,11 +74,14 @@ class AuthNotifier extends _$AuthNotifier {
   Future<void> signOut() async {
     state = const AsyncValue.loading();
     try {
+      await ref.read(pushControllerProvider.notifier).unregister();
       await ref.read(authRepositoryProvider).signOut();
       state = const AsyncValue.data(null);
     } catch (e, st) {
-      // Without this, a transient failure here (e.g.
       state = AsyncValue.error(e, st);
+    } finally {
+      await ref.read(cartStorageProvider)?.clear().catchError((_) {});
+      resetSessionState(ref.invalidate);
     }
   }
 
@@ -84,7 +101,6 @@ class AuthNotifier extends _$AuthNotifier {
     }
   }
 
-  /// Verifies the emailed 6-digit code; on success the user is signed in.
   Future<UserModel> verifyEmailOtp(
       {required String email, required String code}) async {
     final user = await ref
@@ -96,4 +112,18 @@ class AuthNotifier extends _$AuthNotifier {
 
   Future<void> resendEmailOtp(String email) =>
       ref.read(authRepositoryProvider).resendEmailOtp(email);
+
+  Future<void> deleteAccount() async {
+    await ref.read(authRepositoryProvider).deleteAccount();
+    await ref
+        .read(biometricLoginProvider.notifier)
+        .disable()
+        .catchError((_) {});
+  }
+
+  Future<void> verifyRecoveryOtp(
+          {required String email, required String code}) =>
+      ref
+          .read(authRepositoryProvider)
+          .verifyRecoveryOtp(email: email, code: code);
 }

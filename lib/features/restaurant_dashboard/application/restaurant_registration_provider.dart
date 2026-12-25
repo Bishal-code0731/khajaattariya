@@ -1,5 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import '../../../main.dart';
+import 'owner_restaurant_provider.dart';
 
 part 'restaurant_registration_provider.g.dart';
 
@@ -17,19 +17,23 @@ class RestaurantRegistration extends _$RestaurantRegistration {
     String? imageUrl,
     int deliveryTimeMin = 30,
     double deliveryFee = 0,
+    double? latitude,
+    double? longitude,
   }) async {
     state = const AsyncValue.loading();
     try {
-      await supabase.from('restaurants').insert({
-        'owner_id': ownerId,
-        'name': name,
-        'cuisine_type': cuisineType,
-        'address': address,
-        'phone': phone,
-        'image_url': imageUrl,
-        'delivery_time_min': deliveryTimeMin,
-        'delivery_fee': deliveryFee,
-      });
+      await ref.read(ownerRestaurantRepositoryProvider).register(
+            ownerId: ownerId,
+            name: name,
+            cuisineType: cuisineType,
+            address: address,
+            phone: phone,
+            imageUrl: imageUrl,
+            deliveryTimeMin: deliveryTimeMin,
+            deliveryFee: deliveryFee,
+            latitude: latitude,
+            longitude: longitude,
+          );
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {

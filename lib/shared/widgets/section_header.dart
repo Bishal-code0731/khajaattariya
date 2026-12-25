@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_text_styles.dart';
 
 /// Section title with an optional "See all"-style action on the right.
 class SectionHeader extends StatelessWidget {
@@ -23,7 +22,6 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Padding(
       padding: padding,
       child: Row(
@@ -35,14 +33,10 @@ class SectionHeader extends StatelessWidget {
               children: [
                 Semantics(
                   header: true,
-                  child: Text(title,
-                      style: AppTypography.headingMedium
-                          .copyWith(color: p.textPrimary)),
+                  child: Text(title, style: context.text.h2),
                 ),
                 if (subtitle != null)
-                  Text(subtitle!,
-                      style: AppTypography.bodySmall
-                          .copyWith(color: p.textSecondary)),
+                  Text(subtitle!, style: context.text.caption),
               ],
             ),
           ),

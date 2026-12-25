@@ -21,6 +21,14 @@ class RestaurantFilter {
   final bool openNow;
 
   bool get hasFilters => minRating4 || fastDelivery || offersOnly || openNow;
+  int get activeCount => [
+        sort != RestaurantSort.recommended,
+        minRating4,
+        fastDelivery,
+        offersOnly,
+        openNow,
+      ].where((on) => on).length;
+
   bool get isDefault => !hasFilters && sort == RestaurantSort.recommended;
 
   RestaurantFilter copyWith({

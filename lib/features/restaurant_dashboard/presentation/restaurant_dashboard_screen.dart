@@ -43,6 +43,7 @@ class _OwnerGate extends ConsumerWidget {
     if (!restaurantAsync.hasValue) {
       return Scaffold(
         appBar: AppTopBar(
+            showLanguageToggle: true,
             title: s.dashboardTitle,
             showBack: false,
             actions: const [LogoutButton()]),
@@ -68,7 +69,10 @@ class _LoginRequired extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.s;
     return Scaffold(
-      appBar: AppTopBar(title: s.restaurant.dashboardTitle, showBack: false),
+      appBar: AppTopBar(
+          showLanguageToggle: true,
+          title: s.restaurant.dashboardTitle,
+          showBack: false),
       body: AppEmptyState(
         icon: Icons.lock_outline_rounded,
         title: s.restaurant.loginRequiredTitle,

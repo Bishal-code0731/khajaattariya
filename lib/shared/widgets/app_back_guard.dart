@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/s.dart';
 import '../../core/router/route_names.dart';
 import '../../core/utils/app_logger.dart';
 import '../../features/auth/application/auth_provider.dart';
@@ -22,10 +23,13 @@ class _AppBackGuardState extends ConsumerState<AppBackGuard> {
 
   @override
   Widget build(BuildContext context) {
+    // With a page below, let the normal back run: screens that must not close
+    // yet (saving, unsaved changes, paying) block it with their own PopScope.
+    final hasPageBelow = ModalRoute.of(context)?.canPop ?? false;
     return PopScope(
-      canPop: false,
+      canPop: hasPageBelow,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
+        if (didPop || hasPageBelow) return;
         _handleBack(context);
       },
       child: widget.child,
@@ -33,11 +37,6 @@ class _AppBackGuardState extends ConsumerState<AppBackGuard> {
   }
 
   void _handleBack(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-      return;
-    }
-
     if (widget.isAppRoot) {
       _handleExitConfirmation(context);
       return;
@@ -55,7 +54,7 @@ class _AppBackGuardState extends ConsumerState<AppBackGuard> {
     final last = _lastBackPressAt;
     if (last == null || now.difference(last) > const Duration(seconds: 2)) {
       _lastBackPressAt = now;
-      AppSnackbar.info(context, 'Press back again to exit');
+      AppSnackbar.info(context, context.s.common.pressBackToExit);
       return;
     }
     AppLogger.nav('AppBackGuard: exiting app from root screen');

@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/error_state_view.dart';
+import '../../../shared/scenes/chiya_loader.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../orders/application/order_provider.dart';
 import '../../orders/domain/models/order_model.dart';
@@ -61,7 +62,10 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
       ),
       body: positionAsync.when(
         skipLoadingOnRefresh: true,
-        loading: () => const AppLoader.fullscreen(),
+        loading: () => ChiyaLoader(
+          skeleton: const AppLoader.fullscreen(),
+          onRetry: () => ref.invalidate(orderPositionProvider(widget.orderId)),
+        ),
         error: (e, _) => AppErrorState(
           error: e,
           icon: Icons.location_off_outlined,
@@ -84,9 +88,13 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
         order?.restaurantLat != null && order?.restaurantLng != null
             ? LatLng(order!.restaurantLat!, order.restaurantLng!)
             : null;
+    final dropOff = order?.deliveryLat != null && order?.deliveryLng != null
+        ? LatLng(order!.deliveryLat!, order.deliveryLng!)
+        : null;
     final points = [
       if (rider != null) rider,
-      if (restaurant != null) restaurant
+      if (restaurant != null) restaurant,
+      if (dropOff != null) dropOff,
     ];
 
     final panel = Align(
@@ -155,6 +163,18 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
                     color: p.accent,
                     iconColor: p.onAccent,
                     label: o.restaurantMarker,
+                  ),
+                ),
+              if (dropOff != null)
+                Marker(
+                  point: dropOff,
+                  width: 44,
+                  height: 44,
+                  child: _Pin(
+                    icon: Icons.home_rounded,
+                    color: p.surface,
+                    iconColor: p.brand,
+                    label: o.dropOffMarker,
                   ),
                 ),
               if (rider != null)

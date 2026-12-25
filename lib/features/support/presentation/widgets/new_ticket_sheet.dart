@@ -8,6 +8,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../application/support_provider.dart';
+import '../../../../core/utils/word_limit.dart';
 
 Future<void> showNewTicketSheet(BuildContext context, String userId) =>
     showModalBottomSheet<void>(
@@ -97,10 +98,11 @@ class _NewTicketSheetState extends ConsumerState<NewTicketSheet> {
                 controller: _message,
                 minLines: 4,
                 maxLines: 8,
-                maxLength: 5000,
+                maxLength: noteLetters,
+                maxWords: noteWords,
                 keyboardType: TextInputType.multiline,
                 textCapitalization: TextCapitalization.sentences,
-                validator: v.text(a.message, min: 10, max: 5000),
+                validator: v.note(a.message, min: 10),
               ),
               const SizedBox(height: AppSpacing.xl),
               AppButton(
