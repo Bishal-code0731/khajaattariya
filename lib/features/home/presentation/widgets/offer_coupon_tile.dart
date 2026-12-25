@@ -4,30 +4,31 @@ import 'package:flutter/services.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../payments/domain/models/coupon_model.dart';
 
+/// "20% off · up to Rs 100"
+String couponHeadline(BuildContext context, CouponModel coupon) {
+  final s = context.s.customer;
+  if (coupon.discountType == 'percent') {
+    final pct = coupon.discountValue % 1 == 0
+        ? coupon.discountValue.toStringAsFixed(0)
+        : coupon.discountValue.toStringAsFixed(1);
+    final base = s.percentOff(pct);
+    return coupon.maxDiscount == null
+        ? base
+        : '$base · ${s.upTo(AppFormat.money(context, coupon.maxDiscount!))}';
+  }
+  return s.flatOff(AppFormat.money(context, coupon.discountValue));
+}
+
 class OfferCouponTile extends StatelessWidget {
   const OfferCouponTile({super.key, required this.coupon});
 
   final CouponModel coupon;
-
-  String _headline(BuildContext context) {
-    final s = context.s.customer;
-    if (coupon.discountType == 'percent') {
-      final pct = coupon.discountValue % 1 == 0
-          ? coupon.discountValue.toStringAsFixed(0)
-          : coupon.discountValue.toStringAsFixed(1);
-      final base = s.percentOff(pct);
-      return coupon.maxDiscount == null
-          ? base
-          : '$base · ${s.upTo(AppFormat.money(context, coupon.maxDiscount!))}';
-    }
-    return s.flatOff(AppFormat.money(context, coupon.discountValue));
-  }
 
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: coupon.code));
@@ -67,21 +68,15 @@ class OfferCouponTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_headline(context),
-                        style: AppTypography.headingSmall
-                            .copyWith(color: p.textPrimary)),
+                    Text(couponHeadline(context, coupon),
+                        style: context.text.h3),
                     if ((coupon.description ?? '').trim().isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(coupon.description!.trim(),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodyMedium
-                              .copyWith(color: p.textSecondary)),
+                          style: context.text.secondary),
                     ],
                     const SizedBox(height: AppSpacing.xs),
-                    Text(conditions,
-                        style: AppTypography.bodySmall
-                            .copyWith(color: p.textHint)),
+                    Text(conditions, style: context.text.hint),
                     const SizedBox(height: AppSpacing.sm),
                     Row(
                       children: [
@@ -97,8 +92,7 @@ class OfferCouponTile extends StatelessWidget {
                             ),
                             child: SelectableText(
                               coupon.code,
-                              maxLines: 1,
-                              style: AppTypography.labelLarge.copyWith(
+                              style: context.text.labelLarge.copyWith(
                                   color: p.textPrimary, letterSpacing: 1.2),
                             ),
                           ),

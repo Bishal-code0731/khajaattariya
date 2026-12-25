@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../auth/presentation/biometric_actions.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/l10n/s.dart';
@@ -20,6 +21,7 @@ import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/error_state_view.dart';
+import '../../../shared/scenes/chiya_loader.dart';
 import '../../../shared/widgets/shimmer_loader.dart';
 import '../../orders/application/order_provider.dart';
 import '../../orders/domain/models/order_model.dart';
@@ -53,12 +55,38 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     super.initState();
     _ordersFuture = _loadOrders();
     _deepLinks = ref.read(paymentDeepLinkListenerProvider);
-    _deepLinks.start(_onKhaltiDeepLink);
+    _deepLinks.attach(_onKhaltiDeepLink);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _resumeKhalti());
+  }
+
+  /// Picks up a Khalti payment started before the customer left this screen.
+  Future<void> _resumeKhalti() async {
+    if (!mounted) return;
+    final userId = ref.read(authStateProvider).valueOrNull?.id;
+    if (userId == null) return;
+    try {
+      final payments =
+          await ref.read(paymentRepositoryProvider).customerPayments(userId);
+      final open = payments
+          .where((p) =>
+              widget.orderIds.contains(p.orderId) &&
+              p.method == 'khalti' &&
+              p.status == 'pending' &&
+              p.gatewayRef != null)
+          .firstOrNull;
+      if (open == null || !mounted || _waitingForKhalti) return;
+      if (ref.read(paymentNotifierProvider).isLoading) return;
+      ref.read(paymentNotifierProvider.notifier).resumeKhalti(open.gatewayRef!);
+      setState(() => _waitingForKhalti = true);
+      await _checkKhalti(open.gatewayRef!, quiet: true);
+    } catch (e) {
+      AppLogger.warning('payment', 'looking for an open payment failed: $e');
+    }
   }
 
   @override
   void dispose() {
-    _deepLinks.stop();
+    _deepLinks.detach(_onKhaltiDeepLink);
     super.dispose();
   }
 
@@ -89,6 +117,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   }
 
   Future<void> _pay(String userId) async {
+    final paying =
+        _method == PaymentMethod.cash || _method == PaymentMethod.khalti;
+    if (paying && (!await confirmIdentity(context, ref) || !mounted)) return;
     switch (_method) {
       case PaymentMethod.cash:
         await _payCash(userId);
@@ -117,8 +148,15 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         .read(paymentNotifierProvider.notifier)
         .initiateKhaltiPayment(orderIds: widget.orderIds);
     if (!mounted) return;
-    if (url == null) return _showError();
     ref.invalidate(customerPaymentsProvider(userId));
+    if (url == null) {
+      // The server may have just found an earlier payment, so reload the orders.
+      setState(() {
+        _waitingForKhalti = false;
+        _ordersFuture = _loadOrders();
+      });
+      return _showError();
+    }
     setState(() => _waitingForKhalti = true);
     await _openKhalti(url);
   }
@@ -132,24 +170,59 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     }
   }
 
-  Future<void> _checkKhalti(String pidx) async {
+  Future<void> _checkKhalti(String pidx, {bool quiet = false}) async {
     if (pidx.isEmpty) return;
     final o = context.s.orders;
     final result = await ref
         .read(paymentNotifierProvider.notifier)
         .checkKhaltiPayment(pidx: pidx);
     if (!mounted) return;
+    final paidIds = ref.read(paymentNotifierProvider).khaltiOrderIds;
+    if (paidIds.isNotEmpty && !paidIds.any(widget.orderIds.contains)) {
+      return _otherOrderChecked(result, paidIds);
+    }
     switch (result) {
       case KhaltiCheckResult.received:
         // Only the server marks the order paid; the order screen shows the confirmed status live once it does.
         final userId = ref.read(authStateProvider).valueOrNull?.id;
         if (userId != null) ref.invalidate(customerPaymentsProvider(userId));
         ref.read(paymentNotifierProvider.notifier).reset();
-        context.go(receiptLocation(widget.orderIds));
+        context
+            .go(receiptLocation(paidIds.isEmpty ? widget.orderIds : paidIds));
+      case KhaltiCheckResult.refunding:
+      case KhaltiCheckResult.needsReview:
+        final userId = ref.read(authStateProvider).valueOrNull?.id;
+        if (userId != null) ref.invalidate(customerPaymentsProvider(userId));
+        ref.read(paymentNotifierProvider.notifier).reset();
+        AppSnackbar.warning(
+            context,
+            result == KhaltiCheckResult.refunding
+                ? o.khaltiRefunding
+                : o.khaltiNeedsReview);
+        context.go(RouteNames.orders);
+      case KhaltiCheckResult.pending:
+        if (!quiet) AppSnackbar.warning(context, o.khaltiStillPending);
+      case KhaltiCheckResult.failed:
+        setState(() => _waitingForKhalti = false);
+        if (!quiet) AppSnackbar.error(context, o.khaltiFailed);
+    }
+  }
+
+  /// The link was for an earlier order: this screen's order is still unpaid.
+  void _otherOrderChecked(KhaltiCheckResult result, List<String> orderIds) {
+    final o = context.s.orders;
+    ref.read(paymentNotifierProvider.notifier).reset();
+    setState(() => _waitingForKhalti = false);
+    switch (result) {
+      case KhaltiCheckResult.received:
+        context.push(receiptLocation(orderIds));
+      case KhaltiCheckResult.refunding:
+        AppSnackbar.warning(context, o.khaltiRefunding);
+      case KhaltiCheckResult.needsReview:
+        AppSnackbar.warning(context, o.khaltiNeedsReview);
       case KhaltiCheckResult.pending:
         AppSnackbar.warning(context, o.khaltiStillPending);
       case KhaltiCheckResult.failed:
-        setState(() => _waitingForKhalti = false);
         AppSnackbar.error(context, o.khaltiFailed);
     }
   }
@@ -231,7 +304,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           future: _ordersFuture,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) {
-              return const AppShimmerCardList(count: 3, itemHeight: 88);
+              return ChiyaLoader(
+                skeleton: const AppShimmerCardList(count: 3, itemHeight: 88),
+                onRetry: () => setState(() => _ordersFuture = _loadOrders()),
+              );
             }
             if (snap.hasError || snap.data == null) {
               return AppErrorState(
@@ -254,7 +330,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               );
             }
             return settingsAsync.when(
-              loading: () => const AppShimmerCardList(count: 3, itemHeight: 88),
+              loading: () => ChiyaLoader(
+                skeleton: const AppShimmerCardList(count: 3, itemHeight: 88),
+                onRetry: () => ref.invalidate(platformSettingsProvider),
+              ),
               error: (e, _) => AppErrorState(
                 error: e,
                 onRetry: () => ref.invalidate(platformSettingsProvider),
@@ -317,6 +396,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       if (_waitingForKhalti) ...[
         const SizedBox(height: AppSpacing.sm),
         KhaltiWaitingCard(
+          total: AppFormat.money(context, total),
           isChecking: busy,
           onCheck: () {
             final pidx = ref.read(paymentNotifierProvider).khaltiPidx;
@@ -324,8 +404,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           },
           onReopen: () {
             final url = ref.read(paymentNotifierProvider).khaltiPaymentUrl;
-            if (url != null) _openKhalti(url);
+            if (url != null) {
+              _openKhalti(url);
+            } else if (userId != null) {
+              _payKhalti(userId);
+            }
           },
+          onChangeMethod: () => setState(() => _waitingForKhalti = false),
           onDebugPidx: _debugEnterPidx,
         ),
       ],

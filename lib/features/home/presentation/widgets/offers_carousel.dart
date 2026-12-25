@@ -3,9 +3,8 @@ import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_network_image.dart';
-import '../../../../shared/widgets/shimmer_loader.dart';
 
 /// Horizontally scrolling offer cards built from the `banners` table.
 class OffersCarousel extends StatelessWidget {
@@ -16,27 +15,31 @@ class OffersCarousel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-    final height = 136 + 28 * scale;
     return LayoutBuilder(builder: (context, constraints) {
       final width = (constraints.maxWidth - AppSpacing.screenHorizontal * 2) *
           (banners.length > 1 ? 0.86 : 1);
-      return SizedBox(
-        height: height,
-        child: ListView.separated(
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.screenHorizontal),
-          scrollDirection: Axis.horizontal,
-          itemCount: banners.length,
-          separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
-          itemBuilder: (context, i) => SizedBox(
-            width: width.clamp(240.0, 400.0),
-            child: _OfferCard(
-              banner: banners[i],
-              semanticsHint:
-                  context.s.customer.offerPage(i + 1, banners.length),
-              onTap: () => onTap(banners[i]),
-            ),
+      return SingleChildScrollView(
+        padding:
+            const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal),
+        scrollDirection: Axis.horizontal,
+        // All cards are as tall as the longest offer needs.
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.md,
+            children: [
+              for (final (i, banner) in banners.indexed)
+                Container(
+                  width: width.clamp(240.0, 400.0),
+                  constraints: const BoxConstraints(minHeight: 164),
+                  child: _OfferCard(
+                    banner: banner,
+                    semanticsHint:
+                        context.s.customer.offerPage(i + 1, banners.length),
+                    onTap: () => onTap(banner),
+                  ),
+                ),
+            ],
           ),
         ),
       );
@@ -106,25 +109,21 @@ class _OfferCard extends StatelessWidget {
               children: [
                 if (title.isNotEmpty)
                   Text(title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.headingMedium
-                          .copyWith(color: fg, height: 1.2)),
+                      style: context.text.h2.copyWith(color: fg, height: 1.2)),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.xs),
                   Text(subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySmall
+                      style: context.text.caption
                           .copyWith(color: fg.withValues(alpha: 0.9))),
                 ],
                 const Spacer(),
+                if (hasTarget) const SizedBox(height: AppSpacing.sm),
                 if (hasTarget)
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(s.offerOrderNow,
-                          style: AppTypography.labelMedium.copyWith(color: fg)),
+                          style: context.text.label.copyWith(color: fg)),
                       const SizedBox(width: AppSpacing.xs),
                       Icon(Icons.arrow_forward_rounded, size: 18, color: fg),
                     ],
@@ -161,8 +160,11 @@ class _OfferCard extends StatelessWidget {
               ? Stack(
                   fit: StackFit.expand,
                   children: [
-                    AppNetworkImage(
-                        url: imageUrl, fallbackIcon: Icons.local_offer_rounded),
+                    Positioned.fill(
+                      child: AppNetworkImage(
+                          url: imageUrl,
+                          fallbackIcon: Icons.local_offer_rounded),
+                    ),
                     // Scrim so white text stays readable on any photo.
                     DecoratedBox(
                       decoration: BoxDecoration(
@@ -182,23 +184,6 @@ class _OfferCard extends StatelessWidget {
               : text,
         ),
       ),
-    );
-  }
-}
-
-/// Placeholder while banners load.
-class OffersCarouselSkeleton extends StatelessWidget {
-  const OffersCarouselSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-    return Padding(
-      padding:
-          const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal),
-      child: AppShimmer(
-          height: 136 + 28 * scale,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
     );
   }
 }

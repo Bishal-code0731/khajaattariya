@@ -12,6 +12,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.accent,
     required this.onAccent,
     required this.accentSoft,
+    required this.accentText,
     required this.background,
     required this.surface,
     required this.surfaceAlt,
@@ -37,6 +38,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color accent;
   final Color onAccent;
   final Color accentSoft;
+
+  /// Readable marigold for words such as "20% off".
+  final Color accentText;
   final Color background;
   final Color surface;
   final Color surfaceAlt;
@@ -57,11 +61,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const light = AppPalette(
     brand: AppColors.pine,
     onBrand: AppColors.white,
-    brandSoft: Color(0xFFE2F2EB),
-    onBrandSoft: AppColors.pineDeep,
+    brandSoft: Color(0xFFE4F0EA),
+    onBrandSoft: AppColors.pine,
     accent: AppColors.marigold,
     onAccent: Color(0xFF2B1A00),
     accentSoft: Color(0xFFFEF0D6),
+    accentText: AppColors.marigoldText,
     background: AppColors.lightBackground,
     surface: AppColors.lightSurface,
     surfaceAlt: AppColors.lightSurfaceAlt,
@@ -69,25 +74,26 @@ class AppPalette extends ThemeExtension<AppPalette> {
     textPrimary: AppColors.lightTextPrimary,
     textSecondary: AppColors.lightTextSecondary,
     textHint: AppColors.lightTextHint,
-    success: AppColors.success,
-    successSoft: Color(0xFFDCFCE7),
-    warning: AppColors.warning,
-    warningSoft: Color(0xFFFEF3C7),
+    success: AppColors.pine,
+    successSoft: Color(0xFFE4F0EA),
+    warning: AppColors.marigoldText,
+    warningSoft: Color(0xFFFEF0D6),
     error: AppColors.error,
-    errorSoft: Color(0xFFFEE2E2),
-    info: AppColors.info,
-    infoSoft: Color(0xFFDBEAFE),
+    errorSoft: Color(0xFFFBE7E5),
+    info: AppColors.lightTextSecondary,
+    infoSoft: AppColors.lightSurfaceAlt,
     shadow: Color(0x14101814),
   );
 
   static const dark = AppPalette(
     brand: AppColors.pineBright,
-    onBrand: Color(0xFF04150E),
-    brandSoft: Color(0xFF16332A),
-    onBrandSoft: Color(0xFFA6EFD0),
-    accent: AppColors.marigold,
+    onBrand: Color(0xFF06291D),
+    brandSoft: Color(0xFF17352A),
+    onBrandSoft: AppColors.pineBright,
+    accent: AppColors.marigoldBright,
     onAccent: Color(0xFF2B1A00),
     accentSoft: Color(0xFF3A2B12),
+    accentText: AppColors.marigoldBright,
     background: AppColors.darkBackground,
     surface: AppColors.darkSurface,
     surfaceAlt: AppColors.darkSurfaceAlt,
@@ -95,14 +101,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
     textPrimary: AppColors.darkTextPrimary,
     textSecondary: AppColors.darkTextSecondary,
     textHint: AppColors.darkTextHint,
-    success: AppColors.successOnDark,
-    successSoft: Color(0xFF12301F),
-    warning: AppColors.warningOnDark,
-    warningSoft: Color(0xFF3A2C0B),
+    success: AppColors.pineBright,
+    successSoft: Color(0xFF17352A),
+    warning: AppColors.marigoldBright,
+    warningSoft: Color(0xFF3A2B12),
     error: AppColors.errorOnDark,
     errorSoft: Color(0xFF3B1616),
-    info: AppColors.infoOnDark,
-    infoSoft: Color(0xFF14243F),
+    info: AppColors.darkTextSecondary,
+    infoSoft: AppColors.darkSurfaceAlt,
     shadow: Color(0x00000000),
   );
 
@@ -116,6 +122,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
         accent: accent,
         onAccent: onAccent,
         accentSoft: accentSoft,
+        accentText: accentText,
         background: background ?? this.background,
         surface: surface ?? this.surface,
         surfaceAlt: surfaceAlt,
@@ -146,6 +153,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       accent: l(accent, other.accent),
       onAccent: l(onAccent, other.onAccent),
       accentSoft: l(accentSoft, other.accentSoft),
+      accentText: l(accentText, other.accentText),
       background: l(background, other.background),
       surface: l(surface, other.surface),
       surfaceAlt: l(surfaceAlt, other.surfaceAlt),

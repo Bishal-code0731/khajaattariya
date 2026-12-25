@@ -5,6 +5,15 @@ class AuthStrings extends LocalizedStrings {
   const AuthStrings(super.isNe);
 
   // Splash
+  String get splashSlow =>
+      t('Slow internet. Still trying…', 'इन्टरनेट ढिलो छ। प्रयास हुँदैछ…');
+  String shopWelcome(String name) =>
+      t('Welcome back, $name', 'फेरि स्वागत छ, $name');
+  String get shopWelcomeNoName => t('Welcome back', 'फेरि स्वागत छ');
+  String get shopHungry => t('What would you like to eat?', 'आज के खाने?');
+  String get shopGoodbye => t('See you soon', 'फेरि भेटौंला');
+  String get shopLoggedOut => t('You are logged out', 'तपाईं लग आउट हुनुभयो');
+  String get shopOpen => t('Open for you', 'तपाईंका लागि खुला छ');
   String get splashLoading => t('Getting things ready', 'तयारी हुँदैछ');
 
   // Brand panel (wide screens)
@@ -28,8 +37,6 @@ class AuthStrings extends LocalizedStrings {
   // Login
   String get loginTitle =>
       t('Log in to your account', 'आफ्नो खातामा लग इन गर्नुहोस्');
-  String get loginSubtitle => t('Welcome back. Enter your email and password.',
-      'फेरि स्वागत छ। आफ्नो इमेल र पासवर्ड लेख्नुहोस्।');
   String get loginPasswordHint => t('Your password', 'तपाईंको पासवर्ड');
   String get forgotPasswordLink => t('Forgot password?', 'पासवर्ड बिर्सनुभयो?');
   String get loginButton => t('Log in', 'लग इन गर्नुहोस्');
@@ -134,4 +141,61 @@ class AuthStrings extends LocalizedStrings {
   String get verifyBeforeLogin => t(
       'Please verify your email first — we sent you a new code.',
       'पहिले इमेल प्रमाणित गर्नुहोस् — नयाँ कोड पठाइएको छ।');
+
+  // Fingerprint / Face ID
+  String get bioFingerprint => t('Fingerprint', 'औंठाछाप');
+  String get bioFaceId => t('Face ID', 'Face ID');
+  String get bioFaceUnlock => t('Face unlock', 'फेस अनलक');
+  String loginWith(String name) =>
+      t('Log in with $name', '$name बाट लगइन गर्नुहोस्');
+  String bioSavedFor(String email) =>
+      t('Saved for $email', '$email का लागि सेभ गरिएको');
+  String get bioLoginReason => t(
+      'Confirm it is you to log in to Khaja Attariya',
+      'Khaja Attariya मा लगइन गर्न आफू नै हो भनी पुष्टि गर्नुहोस्');
+  String get bioConfirmReason => t('Confirm it is you to continue',
+      'अघि बढ्न आफू नै हो भनी पुष्टि गर्नुहोस्');
+  String bioEnableReason(String name) =>
+      t('Confirm to turn on $name login', '$name लगइन खोल्न पुष्टि गर्नुहोस्');
+  String bioOfferTitle(String name) =>
+      t('Log in with $name next time?', 'अर्को पटक $name बाट लगइन गर्ने?');
+  String bioOfferBody(String name) => t(
+      'Skip typing your password. Payments and account changes will also ask for your $name. Turn it off any time in Account.',
+      'पासवर्ड लेख्नु पर्दैन। भुक्तानी र खाता परिवर्तनमा पनि $name माग्नेछ। Account मा जुनसुकै बेला बन्द गर्न सकिन्छ।');
+  String get bioTurnOn => t('Turn on', 'खोल्नुहोस्');
+  String get bioNotNow => t('Not now', 'अहिले होइन');
+  String get bioTurnOff => t('Turn off', 'बन्द गर्नुहोस्');
+  String bioEnabled(String name) => t('$name login is on', '$name लगइन खुल्यो');
+  String bioDisabled(String name) =>
+      t('$name login is off', '$name लगइन बन्द भयो');
+  String get bioPasswordTitle =>
+      t('Enter your password', 'आफ्नो पासवर्ड लेख्नुहोस्');
+  String bioPasswordBody(String name) => t(
+      'Needed once to turn on $name login. We do not save it.',
+      '$name लगइन खोल्न एक पटक चाहिन्छ। हामी यसलाई सेभ गर्दैनौं।');
+  String bioTurnOffTitle(String name) =>
+      t('Turn off $name login?', '$name लगइन बन्द गर्ने?');
+  String get bioTurnOffBody => t(
+      'You will need your password to log in on this phone.',
+      'यो फोनमा लगइन गर्न पासवर्ड चाहिनेछ।');
+  String get bioLockedOut => t(
+      'Too many tries. Unlock your phone with its PIN, then try again.',
+      'धेरै पटक प्रयास भयो। फोनको PIN ले अनलक गरेर फेरि प्रयास गर्नुहोस्।');
+  String bioStale(String name) => t(
+      '$name login is no longer set up on this phone. Log in with your password, then turn it on again in Account.',
+      'यो फोनमा $name लगइन अब छैन। पासवर्डले लगइन गरेर Account मा फेरि खोल्नुहोस्।');
+  String bioNoneSetUp(String name) => t(
+      'No $name is set up on this phone. Add one in phone settings.',
+      'यो फोनमा $name सेट गरिएको छैन। फोनको सेटिङमा थप्नुहोस्।');
+  String bioTile(String name) => t('$name login', '$name लगइन');
+  String bioSheetBody(String name) => t(
+      'Log in on this phone with your $name instead of typing your password. Payments and account changes will also ask for it.',
+      'पासवर्ड लेख्नुको सट्टा यो फोनमा $name बाट लगइन गर्नुहोस्। भुक्तानी र खाता परिवर्तनमा पनि यही माग्नेछ।');
+  String bioSwitch(String name) =>
+      t('Use $name to log in', 'लगइन गर्न $name प्रयोग गर्नुहोस्');
+  String get bioSheetNote => t(
+      'Your password is not saved on this phone. A secure key locked to your fingerprint or face proves it is you.',
+      'तपाईंको पासवर्ड यो फोनमा राखिँदैन। औंठाछाप वा अनुहारले मात्र खुल्ने सुरक्षित कुञ्जीले तपाईं नै हो भनी प्रमाणित गर्छ।');
+  String get bioOn => t('On', 'खुला');
+  String get bioOff => t('Off', 'बन्द');
 }

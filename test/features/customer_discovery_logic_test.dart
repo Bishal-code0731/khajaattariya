@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:khaja_attariya/features/search/application/search_provider.dart';
+import 'package:khaja_attariya/shared/widgets/dish_art.dart';
 import 'package:khaja_attariya/features/cart/domain/models/cart_item_model.dart';
 import 'package:khaja_attariya/features/cart/domain/models/cart_state.dart';
 import 'package:khaja_attariya/features/home/application/restaurant_filter.dart';
 import 'package:khaja_attariya/features/home/domain/models/food_item_model.dart';
 import 'package:khaja_attariya/features/home/domain/models/restaurant_model.dart';
-import 'package:khaja_attariya/features/home/presentation/widgets/category_icon.dart';
 import 'package:khaja_attariya/features/restaurant/application/menu_sections.dart';
 
 RestaurantModel _r(String id,
@@ -109,11 +109,29 @@ void main() {
     });
   });
 
-  test('categoryIcon maps names to icons with a fallback', () {
-    expect(categoryIcon('Jhol Momo'), Icons.soup_kitchen_rounded);
-    expect(categoryIcon('Dal Bhat'), Icons.rice_bowl_rounded);
-    expect(categoryIcon('Fast Food'), Icons.lunch_dining_rounded);
-    expect(categoryIcon('Something else'), Icons.restaurant_rounded);
+  test('dish names pick the right drawing, with a bowl for the rest', () {
+    expect(DishKind.of('Jhol Momo'), DishKind.of('jhol momo'));
+    expect(DishKind.of('Chicken Momo'), isNot(DishKind.of('Veg Thali')));
+    expect(DishKind.of('Something else'), DishKind.bowl);
+    expect(DishKind.firstOf(['Something else', 'Milk Tea']),
+        DishKind.of('Milk Tea'));
+    expect(DishKind.forRestaurant(name: 'Sita Ghar', cuisine: 'Momo, Nepali'),
+        DishKind.of('Momo'));
+  });
+
+  test('the sort button counts what is switched on', () {
+    expect(const RestaurantFilter().activeCount, 0);
+    expect(
+        const RestaurantFilter(sort: RestaurantSort.rating, openNow: true)
+            .activeCount,
+        2);
+  });
+
+  test('recent searches: newest first, no repeats, five at most', () {
+    expect(withRecentSearch(['thali', 'Momo'], ' momo '), ['momo', 'thali']);
+    expect(withRecentSearch(['thali'], 'm'), ['thali']);
+    expect(withRecentSearch(['a1', 'b1', 'c1', 'd1', 'e1'], 'new'),
+        ['new', 'a1', 'b1', 'c1', 'd1']);
   });
 
   test('CartState.quantityOf', () {

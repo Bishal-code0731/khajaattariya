@@ -20,14 +20,15 @@ class SupabasePaymentRepository implements PaymentRepository {
 
   @override
   Future<KhaltiSession?> initiateKhalti({
-    required String orderId,
+    required List<String> orderIds,
     required String purchaseOrderName,
     required String returnUrl,
   }) async {
     final response = await supabase.functions.invoke(
       'khalti-initiate',
       body: {
-        'order_id': orderId,
+        'order_id': orderIds.first,
+        'order_ids': orderIds,
         'purchase_order_name': purchaseOrderName,
         'return_url': returnUrl,
       },
@@ -45,13 +46,21 @@ class SupabasePaymentRepository implements PaymentRepository {
   }
 
   @override
-  Future<String?> verifyKhalti(String pidx) async {
+  Future<KhaltiVerification> verifyKhalti(String pidx) async {
     final response = await supabase.functions.invoke(
       'khalti-verify',
       body: {'pidx': pidx},
     );
     final data = response.data;
-    return data is Map ? data['status'] as String? : null;
+    if (data is! Map) return const KhaltiVerification(status: null);
+    return KhaltiVerification(
+      status: data['status'] as String?,
+      refund: data['refund'] == true,
+      orderIds: [
+        for (final id in (data['order_ids'] as List?) ?? const [])
+          if (id is String) id,
+      ],
+    );
   }
 
   @override

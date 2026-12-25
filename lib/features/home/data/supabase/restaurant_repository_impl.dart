@@ -2,6 +2,7 @@ import '../../../../core/cache/local_store.dart';
 import '../../../../core/cache/memory_cache.dart';
 import '../../../../core/backend/supabase/supabase_client.dart';
 import '../../domain/models/category_model.dart';
+import '../../domain/models/day_part.dart';
 import '../../domain/models/food_item_model.dart';
 import '../../domain/models/restaurant_model.dart';
 import '../../domain/repositories/restaurant_repository.dart';
@@ -10,6 +11,9 @@ const menuItemSelect =
     '*, restaurants(name, rating, delivery_time_min, is_open), '
     'menu_option_groups(id, name, min_select, max_select, sort_order, '
     'menu_options(id, name, price_delta, is_available, sort_order))';
+
+final _openDishSelect =
+    menuItemSelect.replaceFirst('restaurants(', 'restaurants!inner(');
 
 class RestaurantRepositoryImpl implements RestaurantRepository {
   final _cache = MemoryCache.instance;
@@ -21,6 +25,8 @@ class RestaurantRepositoryImpl implements RestaurantRepository {
   static const restaurantsFirstPageDiskKey = 'restaurants:page0';
   static const categoriesDiskKey = 'categories';
   static const popularItemsDiskKey = 'menu_items:popular';
+  static String upToDiskKey(int price) => 'menu_items:up_to:$price';
+  static String dayPartDiskKey(DayPart part) => 'menu_items:${part.name}';
   static String menuItemsDiskKey(String restaurantId) =>
       'menu_items:$restaurantId';
 
@@ -101,6 +107,47 @@ class RestaurantRepositoryImpl implements RestaurantRepository {
           .order('sort_order', ascending: true);
 
       final rows = (data as List).cast<Map<String, dynamic>>();
+      return rows.map((map) => FoodItemModel.fromMap(map)).toList();
+    }, ttl: _shortTtl);
+  }
+
+  @override
+  Future<List<FoodItemModel>> getDishesUpTo(int price) {
+    final key = upToDiskKey(price);
+    return _cache.fetch(key, () async {
+      final data = await supabase
+          .from('menu_items')
+          .select(_openDishSelect)
+          .eq('is_available', true)
+          .eq('restaurants.is_open', true)
+          .lte('price', price)
+          .order('price', ascending: false)
+          .limit(24);
+
+      final rows = (data as List).cast<Map<String, dynamic>>();
+      await _disk.saveList(key, rows);
+      return rows.map((map) => FoodItemModel.fromMap(map)).toList();
+    }, ttl: _shortTtl);
+  }
+
+  @override
+  Future<List<FoodItemModel>> getDishesFor(DayPart part) {
+    final key = dayPartDiskKey(part);
+    return _cache.fetch(key, () async {
+      final data = await supabase
+          .from('menu_items')
+          .select(_openDishSelect)
+          .eq('is_available', true)
+          .eq('restaurants.is_open', true)
+          .or([for (final word in part.words) 'name.ilike.%$word%'].join(','))
+          .order('sort_order', ascending: true)
+          .limit(60);
+
+      final rows = (data as List)
+          .cast<Map<String, dynamic>>()
+          .where((map) => part.suits(map['name'] as String))
+          .toList();
+      await _disk.saveList(key, rows);
       return rows.map((map) => FoodItemModel.fromMap(map)).toList();
     }, ttl: _shortTtl);
   }

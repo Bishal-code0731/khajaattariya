@@ -66,10 +66,10 @@ void main() {
 
   group('AppFormat', () {
     test('money uses Nepali grouping and hides .00', () {
-      expect(AppFormat.moneyWith(S.en, 1250), 'Rs 1,250');
-      expect(AppFormat.moneyWith(S.en, 125000), 'Rs 1,25,000');
-      expect(AppFormat.moneyWith(S.en, 99.5), 'Rs 99.50');
-      expect(AppFormat.moneyWith(S.ne, 30), 'रु 30');
+      expect(AppFormat.moneyWith(S.en, 1250), 'Rs\u00A01,250');
+      expect(AppFormat.moneyWith(S.en, 125000), 'Rs\u00A01,25,000');
+      expect(AppFormat.moneyWith(S.en, 99.5), 'Rs\u00A099.50');
+      expect(AppFormat.moneyWith(S.ne, 30), 'रु\u00A030');
     });
 
     test('order code and phone', () {

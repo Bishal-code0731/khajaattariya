@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_text_styles.dart';
 
 /// "Nothing here yet" — always say what the user can do next ([action]).
 class AppEmptyState extends StatelessWidget {
@@ -40,16 +40,11 @@ class AppEmptyState extends StatelessWidget {
                     Icon(icon, size: compact ? 30 : 40, color: p.onBrandSoft),
               ),
               SizedBox(height: compact ? AppSpacing.md : AppSpacing.lg),
-              Text(title,
-                  style: AppTypography.headingMedium
-                      .copyWith(color: p.textPrimary),
-                  textAlign: TextAlign.center),
+              Text(title, style: context.text.h2, textAlign: TextAlign.center),
               if (subtitle != null) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(subtitle!,
-                    style: AppTypography.bodyMedium
-                        .copyWith(color: p.textSecondary),
-                    textAlign: TextAlign.center),
+                    style: context.text.secondary, textAlign: TextAlign.center),
               ],
               if (action != null) ...[
                 const SizedBox(height: AppSpacing.xl),

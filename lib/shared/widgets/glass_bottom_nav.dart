@@ -43,20 +43,20 @@ class GlassBottomNav extends StatelessWidget {
       destinations: [
         for (final item in items)
           NavigationDestination(
-            icon: item.badgeCount > 0
-                ? Badge.count(count: item.badgeCount, child: Icon(item.icon))
-                : Icon(item.icon),
-            selectedIcon: item.badgeCount > 0
-                ? Badge.count(
-                    count: item.badgeCount,
-                    child: Icon(item.selectedIcon ?? item.icon))
-                : Icon(item.selectedIcon ?? item.icon),
+            icon: _icon(item, item.icon),
+            selectedIcon: _icon(item, item.selectedIcon ?? item.icon),
             label: item.label,
             tooltip: item.label,
           ),
       ],
     );
   }
+
+  /// The count keeps its size with large text, so it never covers the icon.
+  Widget _icon(GlassNavItem item, IconData icon) => item.badgeCount == 0
+      ? Icon(icon)
+      : MediaQuery.withNoTextScaling(
+          child: Badge.count(count: item.badgeCount, child: Icon(icon)));
 }
 
 class GlassNavItem {

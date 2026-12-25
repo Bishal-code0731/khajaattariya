@@ -17,32 +17,20 @@ class SupabaseCouponRepository implements CouponRepository {
   @override
   Future<bool> hasCustomerUsed(
       {required String couponId, required String customerId}) async {
+    final coupon = await supabase
+        .from('coupons')
+        .select('max_uses_per_customer')
+        .eq('id', couponId)
+        .single();
     final used = await supabase
         .from('coupon_usage')
-        .select('id')
+        .select('orders!inner(checkout_id, status)')
         .eq('coupon_id', couponId)
         .eq('customer_id', customerId)
-        .maybeSingle();
-    return used != null;
-  }
-
-  @override
-  Future<void> recordUsage({
-    required String couponId,
-    required String customerId,
-    required Map<String, double> discountPerOrder,
-  }) async {
-    await supabase.from('coupon_usage').insert([
-      for (final entry in discountPerOrder.entries)
-        {
-          'coupon_id': couponId,
-          'customer_id': customerId,
-          'order_id': entry.key,
-          'discount_applied': entry.value,
-        },
-    ]);
-    await supabase
-        .rpc('increment_coupon_uses', params: {'coupon_id': couponId});
+        .neq('orders.status', 'cancelled');
+    // One checkout can hold several orders but uses the coupon once.
+    final checkouts = {for (final u in used) u['orders']['checkout_id']};
+    return checkouts.length >= (coupon['max_uses_per_customer'] as int? ?? 1);
   }
 
   @override

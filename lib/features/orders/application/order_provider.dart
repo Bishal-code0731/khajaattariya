@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../cart/domain/models/cart_state.dart';
 import '../data/supabase/order_repository_impl.dart';
 import '../domain/models/order_model.dart';
+import 'checkout_key.dart';
 import '../domain/repositories/order_repository.dart';
 
 part 'order_provider.g.dart';
@@ -57,6 +58,14 @@ Stream<List<OrderModel>> customerOrdersStream(Ref ref, String customerId) {
   return ref.watch(orderRepositoryProvider).watchCustomerOrders(customerId);
 }
 
+/// The newest few orders, for the "Order again" strip on Home.
+@riverpod
+Stream<List<OrderModel>> recentOrders(Ref ref, String customerId) {
+  return ref
+      .watch(orderRepositoryProvider)
+      .watchCustomerOrders(customerId, limit: 5);
+}
+
 // Single order – real‑time stream (nullable)
 @riverpod
 Stream<OrderModel?> orderStream(Ref ref, String orderId) {
@@ -74,6 +83,8 @@ class PlaceOrder extends _$PlaceOrder {
   @override
   AsyncValue<List<OrderModel>?> build() => const AsyncValue.data(null);
 
+  final _keys = CheckoutKeys();
+
   Future<List<OrderModel>?> placeOrder({
     required CartState cart,
     required String customerId,
@@ -81,8 +92,19 @@ class PlaceOrder extends _$PlaceOrder {
     String? notes,
     double? deliveryLat,
     double? deliveryLng,
+    String? couponId,
   }) async {
     state = const AsyncValue.loading();
+    final key = _keys.keyFor([
+      customerId,
+      deliveryAddress,
+      notes,
+      deliveryLat,
+      deliveryLng,
+      couponId,
+      for (final g in cart.groups)
+        for (final i in g.items) '${g.restaurantId}/${i.lineKey}x${i.quantity}',
+    ].join('|'));
     final result = await AsyncValue.guard(
         () => ref.read(orderRepositoryProvider).placeOrder(
               cart: cart,
@@ -91,7 +113,10 @@ class PlaceOrder extends _$PlaceOrder {
               notes: notes,
               deliveryLat: deliveryLat,
               deliveryLng: deliveryLng,
+              couponId: couponId,
+              checkoutKey: key,
             ));
+    if (result.hasValue) _keys.clear();
     state = result;
     return result.valueOrNull;
   }

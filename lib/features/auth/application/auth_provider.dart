@@ -5,6 +5,7 @@ import '../domain/models/user_model.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../../cart/application/cart_storage.dart';
 import '../../notifications/application/push_controller.dart';
+import 'biometric_login.dart';
 import 'session_reset.dart';
 
 part 'auth_provider.g.dart';
@@ -35,6 +36,16 @@ class AuthNotifier extends _$AuthNotifier {
       () => ref.read(authRepositoryProvider).signIn(
             email: email,
             password: password,
+          ),
+    );
+  }
+
+  Future<void> signInWithDevice(DeviceProof proof) async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(
+      () => ref.read(authRepositoryProvider).finishDeviceLogin(
+            challengeId: proof.challengeId,
+            signature: proof.signature,
           ),
     );
   }
@@ -102,8 +113,13 @@ class AuthNotifier extends _$AuthNotifier {
   Future<void> resendEmailOtp(String email) =>
       ref.read(authRepositoryProvider).resendEmailOtp(email);
 
-  Future<void> deleteAccount() =>
-      ref.read(authRepositoryProvider).deleteAccount();
+  Future<void> deleteAccount() async {
+    await ref.read(authRepositoryProvider).deleteAccount();
+    await ref
+        .read(biometricLoginProvider.notifier)
+        .disable()
+        .catchError((_) {});
+  }
 
   Future<void> verifyRecoveryOtp(
           {required String email, required String code}) =>

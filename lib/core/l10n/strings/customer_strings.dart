@@ -11,40 +11,45 @@ class CustomerStrings extends LocalizedStrings {
   String get navAccount => t('Account', 'खाता');
 
   // Home header
-  String get greetingMorning => t('Good morning', 'शुभ प्रभात');
-  String get greetingAfternoon => t('Good afternoon', 'शुभ दिन');
-  String get greetingEvening => t('Good evening', 'शुभ साँझ');
-  String greetingWithName(String greeting, String name) =>
-      t('$greeting, $name', '$greeting, $name');
   String get deliveringIn => t('Delivering in Attariya', 'अत्तरियामा डेलिभरी');
   String get notifications => t('Notifications', 'सूचनाहरू');
   String notificationsUnread(int n) =>
       t('Notifications, $n unread', 'सूचनाहरू, $n नपढिएका');
-  String get searchHint => t('Search momo, thali or a restaurant',
-      'मःम, थाली वा रेस्टुरेन्ट खोज्नुहोस्');
+  String get searchHint =>
+      t('Search food or restaurants', 'खाना वा रेस्टुरेन्ट खोज्नुहोस्');
+  String get cart => t('Cart', 'कार्ट');
+  String get addYourAddress => t('Add your address', 'आफ्नो ठेगाना थप्नुहोस्');
 
   // Home sections
-  String get categoriesTitle => t('What are you craving?', 'के खान मन छ?');
-  String get offersTitle => t('Offers for you', 'तपाईंका लागि अफर');
   String get offerOrderNow => t('Order now', 'अहिले अर्डर गर्नुहोस्');
   String get offerComingSoon => t('This offer opens soon — check back shortly.',
       'यो अफर छिट्टै खुल्छ — केही बेरमा फेरि हेर्नुहोस्।');
   String offerPage(int current, int total) =>
       t('Offer $current of $total', '$total मध्ये $current औं अफर');
-  String get popularTitle => t('Popular right now', 'अहिले लोकप्रिय');
-  String get popularSubtitle => t('Dishes people in Attariya are ordering',
-      'अत्तरियामा धेरैले अर्डर गरिरहेका परिकार');
   String categoryDishesTitle(String category) =>
       t('$category near you', 'नजिकैको $category');
   String noDishesInCategory(String category) => t(
       'No $category dishes are available right now.',
       'अहिले $category परिकार उपलब्ध छैनन्।');
-  String get restaurantsTitle =>
-      t('Restaurants in Attariya', 'अत्तरियाका रेस्टुरेन्ट');
+  String get popularNearYou =>
+      t('Popular near you', 'नजिकैका लोकप्रिय रेस्टुरेन्ट');
+  String get dayMorning => t('Good morning', 'शुभ प्रभात');
+  String get dayLunch => t('Lunch time', 'दिउँसोको खाना');
+  String get dayTea => t('Tea time', 'चियाको समय');
+  String get dayDinner => t('Dinner tonight', 'बेलुकाको खाना');
+  String dishesUpTo(String money) => t('Up to $money', '$money सम्म');
+  String noDishesUpTo(String money) => t(
+      'No open restaurant has a dish up to $money right now.',
+      'अहिले खुला रेस्टुरेन्टमा $money सम्मको परिकार छैन।');
+  String get dishesNotLoaded =>
+      t("Couldn't load these dishes.", 'यी परिकार देखाउन सकिएन।');
+  String get newOfferTitle => t('New offer for you', 'तपाईंका लागि नयाँ अफर');
+  String get notNow => t('Not now', 'अहिले होइन');
+  String get restaurantsTitle => t('Restaurants', 'रेस्टुरेन्ट');
+  String showAllDishes(int n) =>
+      t('Show all $n dishes', 'सबै $n परिकार हेर्नुहोस्');
   String restaurantsServing(String category) =>
       t('Restaurants serving $category', '$category पाइने रेस्टुरेन्ट');
-  String restaurantsCount(int n) =>
-      t(n == 1 ? '1 place' : '$n places', '$n ठाउँ');
   String get showAllCategories => t('Show all', 'सबै देखाउनुहोस्');
   String get noRestaurantsTitle =>
       t('No restaurants yet', 'अहिले कुनै रेस्टुरेन्ट छैन');
@@ -61,6 +66,9 @@ class CustomerStrings extends LocalizedStrings {
 
   // Filters & sort
   String get sort => t('Sort', 'क्रम');
+  String get showOnly => t('Show only', 'यी मात्र देखाउनुहोस्');
+  String get showRestaurants =>
+      t('Show restaurants', 'रेस्टुरेन्ट देखाउनुहोस्');
   String get sortBy => t('Sort restaurants by', 'रेस्टुरेन्टको क्रम');
   String get sortRecommended => t('Recommended', 'सिफारिस गरिएको');
   String get sortRating => t('Top rated', 'उच्च रेटिङ');
@@ -99,18 +107,13 @@ class CustomerStrings extends LocalizedStrings {
   String viewCartSemantics(int n, String money) => t(
       'View cart, ${n == 1 ? '1 item' : '$n items'}, $money',
       'कार्ट हेर्नुहोस्, $n परिकार, $money');
-  String get plusDelivery => t('plus delivery', 'डेलिभरी बाहेक');
   String get veg => t('Vegetarian', 'शाकाहारी');
   String get nonVeg => t('Non-vegetarian', 'मांसाहारी');
 
   // Search
   String get searchTitle => t('Search', 'खोज');
-  String get searchIdleTitle =>
-      t('Find your next meal', 'अर्को खाना खोज्नुहोस्');
-  String get searchIdleBody => t(
-      'Search restaurants and dishes across Attariya.',
-      'अत्तरियाभरका रेस्टुरेन्ट र परिकार खोज्नुहोस्।');
-  String get recentSearches => t('Recent searches', 'हालैका खोजहरू');
+  String get recentSearches => t('You searched for', 'तपाईंले खोज्नुभएको');
+  String get dishesToTry => t('Dishes to try', 'यी परिकार हेर्नुहोस्');
   String get clearRecent => t('Clear', 'हटाउनुहोस्');
   String get trySearching => t('Try searching for', 'यी खोजेर हेर्नुहोस्');
   String noResultsTitle(String q) =>
@@ -120,9 +123,6 @@ class CustomerStrings extends LocalizedStrings {
       'हिज्जे जाँच्नुहोस्, वा मःम वा चाउमिन जस्ता परिकार खोज्नुहोस्।');
   String get resultsRestaurants => t('Restaurants', 'रेस्टुरेन्ट');
   String get resultsDishes => t('Dishes', 'परिकार');
-  String resultsCount(int n) =>
-      t(n == 1 ? '1 result' : '$n results', '$n नतिजा');
-  String fromRestaurant(String name) => t('from $name', '$name बाट');
 
   /// Suggested searches: (label shown, text searched — menu names are in English).
   List<(String, String)> get suggestions => [
@@ -149,6 +149,7 @@ class CustomerStrings extends LocalizedStrings {
         'अहिले बन्द छ — मेनु हेर्न सक्नुहुन्छ, खुलेपछि अर्डर गर्नुहोस्।',
       );
   String get vegOnly => t('Veg only', 'शाकाहारी मात्र');
+  String get vegShort => t('Veg', 'शाकाहारी');
   String get menuAll => t('Menu', 'मेनु');
   String get menuMore => t('More dishes', 'थप परिकार');
   String get menuOffers => t('Offers', 'अफर');
@@ -200,10 +201,15 @@ class CustomerStrings extends LocalizedStrings {
   // Cart / checkout
   String get cartTitle => t('Your cart', 'तपाईंको कार्ट');
   String get clearCart => t('Clear cart', 'कार्ट खाली गर्नुहोस्');
-  String get clearCartTitle => t('Clear your cart?', 'कार्ट खाली गर्ने?');
-  String get clearCartBody => t(
-      'Every item from every restaurant will be removed.',
-      'सबै रेस्टुरेन्टका सबै परिकार हटाइनेछन्।');
+  String get emptyCartAsk => t('Empty your cart?', 'कार्ट खाली गर्ने?');
+  String emptyCartAskBody(int dishes, String restaurants) => t(
+      dishes == 1
+          ? '1 item from $restaurants will be removed.'
+          : '$dishes items from $restaurants will be removed.',
+      '$restaurants का $dishes सामान हट्नेछन्।');
+  String restaurantCount(int n) => t('$n restaurants', '$n रेस्टुरेन्ट');
+  String get keepMyFood => t('Keep my food', 'खाना राख्नुहोस्');
+  String get emptyIt => t('Empty it', 'खाली गर्नुहोस्');
   String get emptyCartTitle => t('Your cart is empty', 'तपाईंको कार्ट खाली छ');
   String get emptyCartBody => t(
       'Add dishes from any restaurant in Attariya and they will show up here.',
@@ -212,11 +218,24 @@ class CustomerStrings extends LocalizedStrings {
         'You are ordering from $n restaurants. Each one becomes its own order with its own delivery, paid together.',
         'तपाईं $n रेस्टुरेन्टबाट अर्डर गर्दै हुनुहुन्छ। हरेक छुट्टै अर्डर र डेलिभरी हुन्छ, भुक्तानी सँगै हुन्छ।',
       );
-  String get addMoreItems => t('Add more', 'थप परिकार');
-  String eachPrice(String money) => t('$money each', 'प्रति $money');
+  String get addMoreFood => t('Add more food', 'थप खाना');
+  String get emptyCart => t('Empty', 'खाली');
+  String get addNote =>
+      t('Add a note for the cook', 'भान्छालाई नोट लेख्नुहोस्');
+  String get useCoupon => t('Use a coupon', 'कुपन प्रयोग गर्नुहोस्');
+  String get food => t('Food', 'खाना');
+  String get delivery => t('Delivery', 'डेलिभरी');
+  String deliveryOrders(int n) =>
+      t('Delivery ($n orders)', 'डेलिभरी ($n अर्डर)');
+  String get total => t('Total', 'जम्मा');
+  String get noOtherFees => t('No other fees.', 'अरू कुनै शुल्क छैन।');
   String removeItem(String name) => t('Remove $name', '$name हटाउनुहोस्');
+  String oneLess(String name) => t('One less $name', '$name एउटा घटाउनुहोस्');
+  String oneMore(String name) => t('One more $name', '$name एउटा थप्नुहोस्');
 
-  String get deliverTo => t('Deliver to', 'यहाँ डेलिभर गर्नुहोस्');
+  String get deliverTo => t('Deliver to', 'डेलिभरी ठेगाना');
+  String get change => t('Change', 'बदल्नुहोस्');
+  String get addNewAddress => t('Add a new address', 'नयाँ ठेगाना थप्नुहोस्');
   String get typeAnotherAddress =>
       t('Type a different address', 'अर्को ठेगाना लेख्नुहोस्');
   String get manageAddresses => t('Manage addresses', 'ठेगाना व्यवस्थापन');
@@ -227,10 +246,7 @@ class CustomerStrings extends LocalizedStrings {
       'Add a landmark so the rider finds you quickly.',
       'राइडरले छिटो भेटोस् भनेर नजिकको चिनारी लेख्नुहोस्।');
   String nearLandmark(String landmark) => t('Near $landmark', '$landmark नजिक');
-  String get defaultAddress => t('Default', 'मुख्य');
 
-  String get notesLabel =>
-      t('Note for the restaurant (optional)', 'रेस्टुरेन्टलाई नोट (ऐच्छिक)');
   String get notesField => t('Note', 'नोट');
   String get notesHint =>
       t('e.g. less spicy, no onions', 'जस्तै: कम पिरो, प्याज नहाल्नुहोस्');
@@ -254,23 +270,11 @@ class CustomerStrings extends LocalizedStrings {
   String couponMinimum(String money) => t(
       'Add items worth at least $money to use this coupon.',
       'यो कुपन चलाउन कम्तीमा $money को सामान थप्नुहोस्।');
-  String get couponNotRecorded => t(
-      'Your order is placed, but the coupon could not be applied. You pay the full amount.',
-      'अर्डर भयो, तर कुपन लागू हुन सकेन। पूरा रकम तिर्नुहोस्।');
   String get couponAlreadyUsed => t('You have already used this coupon.',
       'तपाईंले यो कुपन पहिले नै प्रयोग गर्नुभयो।');
 
-  String get billTitle => t('Bill details', 'बिल विवरण');
-  String get itemsSubtotal => t('Items subtotal', 'परिकारको जम्मा');
   String get deliveryFee => t('Delivery fee', 'डेलिभरी शुल्क');
-  String deliveryFeeOrders(int n) =>
-      t('Delivery fee ($n orders)', 'डेलिभरी शुल्क ($n अर्डर)');
   String get discount => t('Coupon discount', 'कुपन छुट');
-  String get estimatedTotal => t('Estimated total', 'अनुमानित जम्मा');
-  String get estimateNote => t(
-        'Estimated — the final amount is confirmed when you place the order.',
-        'अनुमानित — अर्डर गरेपछि अन्तिम रकम पक्का हुन्छ।',
-      );
   String placeOrder(String money) =>
       t('Place order · $money', 'अर्डर गर्नुहोस् · $money');
   String get loginToOrderTitle =>
@@ -282,8 +286,6 @@ class CustomerStrings extends LocalizedStrings {
   // Offers tab
   String get navOffers => t('Offers', 'अफर');
   String get offersPageTitle => t('Offers & coupons', 'अफर र कुपन');
-  String get offersSubtitle => t('Save on your next order in Attariya',
-      'अत्तरियामा अर्को अर्डरमा बचत गर्नुहोस्');
   String get couponsSection => t('Coupon codes', 'कुपन कोड');
   String get couponsHint => t(
       'Copy a code and apply it in your cart at checkout.',

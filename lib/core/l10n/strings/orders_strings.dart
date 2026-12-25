@@ -5,31 +5,27 @@ class OrderStrings extends LocalizedStrings {
   const OrderStrings(super.isNe);
 
   // Orders list
-  String get myOrders => t('Your orders', 'तपाईंका अर्डरहरू');
-  String get tabActive => t('Active', 'चालु');
-  String get tabPast => t('Past', 'पुराना');
+  String get myOrders => t('Orders', 'अर्डर');
+  String get before => t('Before', 'पहिलेका अर्डर');
+  String get again => t('Again', 'फेरि');
+  String get beingCooked => t('Being cooked', 'पाक्दैछ');
+  String get cookingTime =>
+      t('Usually takes 15 to 25 min', 'सामान्यतया १५–२५ मिनेट लाग्छ');
+  String cancelledOn(String date) => t('Cancelled $date', '$date मा रद्द');
   String get loginTitle =>
       t('Log in to see your orders', 'अर्डरहरू हेर्न लग इन गर्नुहोस्');
   String get loginBody => t('Track deliveries and reorder your favourites.',
       'डेलिभरी ट्र्याक गर्नुहोस् र मनपर्ने खाना फेरि मगाउनुहोस्।');
-  String get noActiveTitle =>
-      t('Nothing on the way', 'अहिले कुनै अर्डर बाटोमा छैन');
-  String get noActiveBody => t('Hungry? Your next meal is a few taps away.',
-      'भोक लाग्यो? अर्को खाना केही ट्यापमै आइपुग्छ।');
-  String get noPastTitle =>
-      t('No past orders yet', 'अहिलेसम्म पुराना अर्डर छैनन्');
-  String get noPastBody => t(
-      'Delivered and cancelled orders will show up here.',
-      'डेलिभर भएका र रद्द भएका अर्डरहरू यहाँ देखिनेछन्।');
+  String get noOrdersTitle => t('No orders yet', 'अहिलेसम्म अर्डर छैन');
+  String get noOrdersBody =>
+      t('Your orders will show up here.', 'तपाईंका अर्डर यहाँ देखिनेछन्।');
   String get browseRestaurants =>
       t('Browse restaurants', 'रेस्टुरेन्टहरू हेर्नुहोस्');
   String itemsCount(int n) =>
       t(n == 1 ? '1 item' : '$n items', '$n वटा परिकार');
-  String get orderAgain => t('Order again', 'फेरि मगाउनुहोस्');
+  String get orderAgain => t('Order again', 'फेरि अर्डर गर्नुहोस्');
   String get rate => t('Rate', 'मूल्याङ्कन');
   String get unknownRestaurant => t('Restaurant', 'रेस्टुरेन्ट');
-  String orderCardLabel(String restaurant, String status) =>
-      t('Order from $restaurant, $status', '$restaurant बाट अर्डर, $status');
 
   // Order detail: header & progress
   String orderTitle(String code) => t('Order $code', 'अर्डर $code');
@@ -230,6 +226,13 @@ class OrderStrings extends LocalizedStrings {
       'खल्ती खुलेन। कृपया फेरि प्रयास गर्नुहोस्।');
   String get khaltiReceived => t("Payment received — we're confirming it.",
       'भुक्तानी प्राप्त भयो — हामी पुष्टि गर्दैछौं।');
+  String get khaltiRefunding => t(
+      'Khalti received your payment, but this order no longer needed it. We will send the money back.',
+      'खल्तीमा भुक्तानी आयो, तर यो अर्डरलाई अब चाहिएन। हामी पैसा फिर्ता पठाउँछौं।');
+  String get khaltiNeedsReview => t(
+      'Khalti received a payment that does not match this order. Our team will check it.',
+      'खल्तीमा आएको रकम यो अर्डरसँग मिलेन। हाम्रो टोलीले जाँच गर्नेछ।');
+  String get payAnotherWay => t('Pay another way', 'अर्को तरिकाले तिर्नुहोस्');
   String get khaltiStillPending => t(
       "Khalti hasn't confirmed the payment yet. If you paid, wait a moment and check again.",
       'खल्तीले अझै भुक्तानी पुष्टि गरेको छैन। तिर्नुभएको भए केही बेर पर्खेर फेरि जाँच गर्नुहोस्।');
@@ -285,6 +288,27 @@ class OrderStrings extends LocalizedStrings {
       'खाना आइपुग्दा $total नगद तिर्नुहोस्।');
   String get receiptPaidNote =>
       t('Paid with Khalti. Thank you!', 'खल्तीबाट तिरियो। धन्यवाद!');
+  String get receiptChecking =>
+      t('Checking your payment', 'भुक्तानी जाँच हुँदैछ');
+  String get receiptCheckingNote => t(
+      'Khalti has not confirmed it yet. We will tell you as soon as it does.',
+      'खल्तीले अझै पुष्टि गरेको छैन। हुनेबित्तिकै जानकारी दिन्छौं।');
+  String get receiptPaymentNotYet => t('Not confirmed yet', 'पुष्टि भएको छैन');
+  String doorTitle(String name) =>
+      t('$name is at your door', '$name तपाईंको ढोकामा हुनुहुन्छ');
+  String get doorTitleNoName =>
+      t('Your rider is at your door', 'राइडर तपाईंको ढोकामा हुनुहुन्छ');
+  String doorCash(String total) => t(
+      'Please have $total ready in cash.', 'कृपया $total नगद तयार राख्नुहोस्।');
+  String get doorPaid => t('Already paid. Just collect your food.',
+      'भुक्तानी भइसक्यो। खाना मात्र लिनुहोस्।');
+  String get doorCollect =>
+      t('Please come and collect your food.', 'कृपया आएर खाना लिनुहोस्।');
+  String get doorComing => t("I'm coming", 'आउँदैछु');
+  String get doorTold => t('Rider told', 'राइडरलाई भनियो');
+  String get doorTellFailed => t(
+      "Couldn't tell the rider. Please call instead.",
+      'राइडरलाई भन्न सकिएन। कृपया फोन गर्नुहोस्।');
   String get receiptHeading => t('Receipt', 'रसिद');
   String get receiptPaymentCash => t('Cash on delivery', 'डेलिभरीमा नगद');
   String get receiptPaymentKhalti => t('Khalti (paid)', 'खल्ती (तिरिएको)');

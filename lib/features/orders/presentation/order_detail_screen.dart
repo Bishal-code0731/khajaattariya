@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/offline_banner.dart';
+import '../../../shared/scenes/chiya_loader.dart';
 import '../../../shared/widgets/shimmer_loader.dart';
 import '../application/order_provider.dart';
 import '../domain/models/order_model.dart';
@@ -52,7 +53,10 @@ class OrderDetailScreen extends ConsumerWidget {
           Expanded(
             child: orderAsync.when(
               skipLoadingOnRefresh: true,
-              loading: () => const _DetailSkeleton(),
+              loading: () => ChiyaLoader(
+                skeleton: const _DetailSkeleton(),
+                onRetry: () => ref.invalidate(orderStreamProvider(orderId)),
+              ),
               error: (e, _) => AppErrorState(
                 error: e,
                 onRetry: () => ref.invalidate(orderStreamProvider(orderId)),

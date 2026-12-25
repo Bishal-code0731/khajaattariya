@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/l10n/s.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../favorites/application/favorites_provider.dart';
@@ -13,22 +12,18 @@ Set<String> watchFavouriteIds(WidgetRef ref, String? userId) {
   return {for (final f in favs) f.restaurantId};
 }
 
-/// Heart toggle for a restaurant, shown in a round chip so it reads on top of photos.
+/// Heart toggle for a restaurant, on a round chip in the card colour.
 class FavouriteButton extends ConsumerStatefulWidget {
   const FavouriteButton({
     super.key,
     required this.userId,
     required this.restaurantId,
     required this.isFavourite,
-    this.overPhoto = true,
   });
 
   final String userId;
   final String restaurantId;
   final bool isFavourite;
-
-  /// Dark translucent chip with a white icon (on a photo) vs.
-  final bool overPhoto;
 
   @override
   ConsumerState<FavouriteButton> createState() => _FavouriteButtonState();
@@ -72,10 +67,7 @@ class _FavouriteButtonState extends ConsumerState<FavouriteButton> {
 
     final icon = Icon(
       fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-      size: 22,
-      color: fav
-          ? (widget.overPhoto ? AppColors.marigold : p.error)
-          : (widget.overPhoto ? AppColors.white : p.textPrimary),
+      color: fav ? p.brand : p.textPrimary,
     );
 
     return Semantics(
@@ -83,10 +75,7 @@ class _FavouriteButtonState extends ConsumerState<FavouriteButton> {
       child: IconButton(
         tooltip: fav ? s.removeFavourite : s.addFavourite,
         onPressed: busy ? null : _toggle,
-        style: widget.overPhoto
-            ? IconButton.styleFrom(
-                backgroundColor: AppColors.black.withValues(alpha: 0.42))
-            : null,
+        style: IconButton.styleFrom(backgroundColor: p.surface),
         icon: icon,
       ),
     );

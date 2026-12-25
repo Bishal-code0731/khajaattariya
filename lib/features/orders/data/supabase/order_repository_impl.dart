@@ -16,6 +16,8 @@ class OrderRepositoryImpl implements OrderRepository {
     String? notes,
     double? deliveryLat,
     double? deliveryLng,
+    String? couponId,
+    required String checkoutKey,
   }) async {
     final groupsPayload = cart.groups
         .map((group) => {
@@ -33,9 +35,8 @@ class OrderRepositoryImpl implements OrderRepository {
         .toList();
 
     final pinned = deliveryLat != null && deliveryLng != null;
-    final rows = await supabase
-        .rpc(pinned ? 'place_orders_with_pin' : 'place_orders', params: {
-      'p_customer_id': customerId,
+    final rows = await supabase.rpc('place_checkout', params: {
+      'p_key': checkoutKey,
       'p_delivery_address': deliveryAddress,
       'p_notes': notes,
       'p_groups': groupsPayload,
@@ -43,6 +44,7 @@ class OrderRepositoryImpl implements OrderRepository {
         'p_delivery_lat': deliveryLat,
         'p_delivery_lng': deliveryLng,
       },
+      if (couponId != null) 'p_coupon_id': couponId,
     }) as List;
 
     final orderIds =
@@ -100,6 +102,20 @@ class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
+  Future<Map<String, DateTime>> deliveryTimes(List<String> orderIds) async {
+    if (orderIds.isEmpty) return const {};
+    final rows = await supabase
+        .from('order_timeline')
+        .select('order_id, created_at')
+        .eq('status', 'delivered')
+        .inFilter('order_id', orderIds);
+    return {
+      for (final row in rows)
+        row['order_id'] as String: DateTime.parse(row['created_at'] as String),
+    };
+  }
+
+  @override
   Stream<List<OrderModel>> watchAvailableOrders() {
     return supabase
         .from('orders')
@@ -144,13 +160,14 @@ class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
-  Stream<List<OrderModel>> watchCustomerOrders(String customerId) {
+  Stream<List<OrderModel>> watchCustomerOrders(String customerId,
+      {int? limit}) {
     return supabase
         .from('orders')
         .stream(primaryKey: ['id'])
         .eq('customer_id', customerId)
         .order('created_at', ascending: false)
-        .limit(_ordersStreamLimit)
+        .limit(limit ?? _ordersStreamLimit)
         .asyncMap(_hydrateOrders);
   }
 

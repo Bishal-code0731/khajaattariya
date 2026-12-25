@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/s.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_text_styles.dart';
 import 'app_button.dart';
 
 /// Confirmation dialogs ("Clear cart?", "Delete item?", "Log out?").
@@ -47,14 +47,10 @@ class AppDialog {
                     ),
                     const SizedBox(height: AppSpacing.lg),
                   ],
-                  Text(title,
-                      style: AppTypography.headingMedium
-                          .copyWith(color: p.textPrimary)),
+                  Text(title, style: context.text.h2),
                   if (message != null) ...[
                     const SizedBox(height: AppSpacing.sm),
-                    Text(message,
-                        style: AppTypography.bodyMedium
-                            .copyWith(color: p.textSecondary)),
+                    Text(message, style: context.text.secondary),
                   ],
                   const SizedBox(height: AppSpacing.xl),
                   _DialogActions(
@@ -94,7 +90,7 @@ class _DialogActions extends StatelessWidget {
 
   bool _fits(BuildContext context, String label, double width) {
     final painter = TextPainter(
-      text: TextSpan(text: label, style: AppTypography.labelLarge),
+      text: TextSpan(text: label, style: context.text.labelLarge),
       maxLines: 1,
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),

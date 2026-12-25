@@ -18,19 +18,17 @@ enum AppLanguage {
 /// The app language (D-12).
 @Riverpod(keepAlive: true)
 class LanguageNotifier extends _$LanguageNotifier {
+  LanguageNotifier([this._start = AppLanguage.en]);
+
+  LanguageNotifier.saved(SharedPreferences prefs)
+      : this(AppLanguage.values.asNameMap()[prefs.getString(_prefsKey)] ??
+            AppLanguage.en);
+
   static const _prefsKey = 'app_language';
+  final AppLanguage _start;
 
   @override
-  AppLanguage build() {
-    _restore();
-    return AppLanguage.en;
-  }
-
-  Future<void> _restore() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_prefsKey);
-    if (saved == AppLanguage.ne.name) state = AppLanguage.ne;
-  }
+  AppLanguage build() => _start;
 
   Future<void> setLanguage(AppLanguage language) async {
     state = language;

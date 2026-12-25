@@ -133,14 +133,9 @@ class _TicketCard extends StatelessWidget {
                   style: finished
                       ? context.text.label.copyWith(color: p.textSecondary)
                       : context.text.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: AppSpacing.xxs),
-                Text(ticket.message,
-                    style: context.text.caption,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
+                Text(ticket.message, style: context.text.caption),
                 const SizedBox(height: AppSpacing.sm),
                 Wrap(
                   spacing: AppSpacing.sm,

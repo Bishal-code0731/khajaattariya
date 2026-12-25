@@ -1,8 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_spacing.dart';
+import 'dish_art.dart';
 
-/// Cached remote image with a calm placeholder and a food icon fallback.
+/// Cached remote image. Without a photo it shows a drawing of [dish], or
+/// [fallbackIcon] when the picture isn't food.
 class AppNetworkImage extends StatelessWidget {
   const AppNetworkImage({
     super.key,
@@ -11,6 +14,7 @@ class AppNetworkImage extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.borderRadius,
+    this.dish,
     this.fallbackIcon = Icons.restaurant_rounded,
     this.semanticLabel,
   });
@@ -20,6 +24,7 @@ class AppNetworkImage extends StatelessWidget {
   final double? height;
   final BoxFit fit;
   final BorderRadius? borderRadius;
+  final DishKind? dish;
   final IconData fallbackIcon;
   final String? semanticLabel;
 
@@ -32,8 +37,11 @@ class AppNetworkImage extends StatelessWidget {
           height: height,
           color: p.surfaceAlt,
           alignment: Alignment.center,
-          child: Icon(fallbackIcon,
-              color: p.textHint, size: ((height ?? 48) * 0.35).clamp(18, 40)),
+          child: dish != null
+              ? DishArt(dish!, size: ((height ?? 48) * .84).clamp(24, 150))
+              : Icon(fallbackIcon,
+                  color: p.textHint,
+                  size: ((height ?? 48) * 0.35).clamp(18, 40)),
         );
 
     final hasUrl = url != null && url!.trim().isNotEmpty;
@@ -60,4 +68,28 @@ class AppNetworkImage extends StatelessWidget {
         ? image
         : ClipRRect(borderRadius: borderRadius!, child: image);
   }
+}
+
+/// Square picture of a dish or restaurant in a list row.
+class DishPicture extends StatelessWidget {
+  const DishPicture({
+    super.key,
+    required this.url,
+    required this.dish,
+    this.size = 60,
+  });
+
+  final String? url;
+  final DishKind dish;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => AppNetworkImage(
+        url: url,
+        dish: dish,
+        width: size,
+        height: size,
+        borderRadius: BorderRadius.circular(
+            size > 64 ? AppSpacing.radiusLg : AppSpacing.radiusMd),
+      );
 }

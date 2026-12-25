@@ -12,6 +12,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/secure_screen.dart';
+import '../../../shared/scenes/bill_scene.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/app_snackbar.dart';
@@ -89,41 +90,53 @@ class _OrderReceiptScreenState extends ConsumerState<OrderReceiptScreen> {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Column(
                 children: [
-                  _SuccessHeader(orders: list),
-                  const SizedBox(height: AppSpacing.xl),
-                  RepaintBoundary(
-                    key: _receiptKey,
-                    child: ReceiptCard(orders: list),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      children: [
+                        _SuccessHeader(orders: list),
+                        const SizedBox(height: AppSpacing.lg),
+                        BillPrinter(
+                          builder: (_, stamp) => RepaintBoundary(
+                            key: _receiptKey,
+                            child: ReceiptCard(orders: list, stamp: stamp),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        AppButton(
+                          label: o.receiptShare,
+                          leadingIcon: Icons.ios_share_rounded,
+                          variant: AppButtonVariant.text,
+                          isLoading: _sharing,
+                          onPressed: list.isEmpty ? null : _share,
+                        ),
+                        if (SecureScreen.supported)
+                          Text(o.receiptNoScreenshots,
+                              textAlign: TextAlign.center,
+                              style: context.text.caption),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  if (SecureScreen.supported)
-                    Text(o.receiptNoScreenshots,
-                        textAlign: TextAlign.center,
-                        style: context.text.caption),
-                  const SizedBox(height: AppSpacing.lg),
-                  AppButton(
-                    label: o.receiptShare,
-                    leadingIcon: Icons.ios_share_rounded,
-                    isLoading: _sharing,
-                    onPressed: list.isEmpty ? null : _share,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  AppButton(
-                    label:
-                        list.length == 1 ? o.receiptTrack : o.receiptMyOrders,
-                    variant: AppButtonVariant.outline,
-                    onPressed: () => context.go(list.length == 1
-                        ? '${RouteNames.orderDetail}/${list.first.id}'
-                        : RouteNames.orders),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  AppButton(
-                    label: o.receiptDone,
-                    variant: AppButtonVariant.text,
-                    onPressed: () => context.go(RouteNames.home),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.xl,
+                        AppSpacing.sm, AppSpacing.xl, AppSpacing.md),
+                    child: _ReceiptActions(
+                      done: AppButton(
+                        label: o.receiptDone,
+                        variant: AppButtonVariant.outline,
+                        onPressed: () => context.go(RouteNames.home),
+                      ),
+                      track: AppButton(
+                        label: list.length == 1
+                            ? o.receiptTrack
+                            : o.receiptMyOrders,
+                        onPressed: () => context.go(list.length == 1
+                            ? '${RouteNames.orderDetail}/${list.first.id}'
+                            : RouteNames.orders),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -135,9 +148,38 @@ class _OrderReceiptScreenState extends ConsumerState<OrderReceiptScreen> {
   }
 }
 
+/// Side by side, or stacked when the text is set very large.
+class _ReceiptActions extends StatelessWidget {
+  const _ReceiptActions({required this.done, required this.track});
+
+  final Widget done;
+  final Widget track;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [track, const SizedBox(height: AppSpacing.sm), done],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: done),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(flex: 2, child: track),
+      ],
+    );
+  }
+}
+
 bool receiptIsPrepaid(List<OrderModel> orders) =>
     orders.isNotEmpty &&
     orders.every((o) => o.paymentMethod != OrderPaymentMethod.cash);
+
+/// Every order here is really paid, not only meant to be paid online.
+bool receiptIsPaid(List<OrderModel> orders) =>
+    orders.isNotEmpty && orders.every((o) => o.isPaid);
 
 class _SuccessHeader extends StatelessWidget {
   const _SuccessHeader({required this.orders});
@@ -148,23 +190,26 @@ class _SuccessHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = context.s.orders;
     final p = context.palette;
-    final prepaid = receiptIsPrepaid(orders);
+    final paid = receiptIsPaid(orders);
+    final checking = !paid && receiptIsPrepaid(orders);
     final total = orders.fold<double>(0, (s, x) => s + x.totalAmount);
     return Column(
       children: [
-        CircleAvatar(
-          radius: 36,
-          backgroundColor: p.successSoft,
-          child: Icon(Icons.check_rounded, size: 40, color: p.success),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(prepaid ? o.receiptPaid : o.receiptPlaced,
-            textAlign: TextAlign.center, style: context.text.h1),
+        Text(
+            paid
+                ? o.receiptPaid
+                : checking
+                    ? o.receiptChecking
+                    : o.receiptPlaced,
+            textAlign: TextAlign.center,
+            style: context.text.h1),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          prepaid
+          paid
               ? o.receiptPaidNote
-              : o.receiptCashNote(AppFormat.money(context, total)),
+              : checking
+                  ? o.receiptCheckingNote
+                  : o.receiptCashNote(AppFormat.money(context, total)),
           textAlign: TextAlign.center,
           style: context.text.bodyLarge.copyWith(color: p.textSecondary),
         ),
@@ -174,14 +219,16 @@ class _SuccessHeader extends StatelessWidget {
 }
 
 class ReceiptCard extends StatelessWidget {
-  const ReceiptCard({super.key, required this.orders});
+  const ReceiptCard({super.key, required this.orders, this.stamp});
 
   final List<OrderModel> orders;
+
+  /// Brings the stamp down. It is already there when null.
+  final Animation<double>? stamp;
 
   @override
   Widget build(BuildContext context) {
     final o = context.s.orders;
-    final p = context.palette;
     double sum(double Function(OrderModel x) f) =>
         orders.fold<double>(0, (s, x) => s + f(x));
     final items = sum((x) => x.subtotal);
@@ -190,6 +237,8 @@ class ReceiptCard extends StatelessWidget {
     final total = sum((x) => x.totalAmount);
     final placedAt = orders.isEmpty ? null : orders.first.createdAt;
     final prepaid = receiptIsPrepaid(orders);
+    final paid = receiptIsPaid(orders);
+    final stampOn = stamp ?? const AlwaysStoppedAnimation(1.0);
 
     Widget row(String label, String value, {bool strong = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
@@ -205,78 +254,91 @@ class ReceiptCard extends StatelessWidget {
           ),
         );
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: p.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const AppLogoMark(size: 36),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text('Khaja Attariya', style: context.text.h2),
-              ),
-              Text(o.receiptHeading, style: context.text.labelSecondary),
-            ],
-          ),
-          if (placedAt != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(AppFormat.dateTime(context, placedAt),
-                style: context.text.caption),
-          ],
-          for (final order in orders) ...[
-            const Divider(height: AppSpacing.xl),
+    return BillPaper(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Row(
               children: [
+                const AppLogoMark(size: 36),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                    child:
-                        Text(order.restaurantName, style: context.text.label)),
-                Text(AppFormat.orderCode(order.id),
-                    style: context.text.caption),
+                  child: Text('Khaja Attariya', style: context.text.h2),
+                ),
+                Text(o.receiptHeading, style: context.text.labelSecondary),
               ],
             ),
-            const SizedBox(height: AppSpacing.xs),
-            for (final item in order.items)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${item.quantity} × ${item.name}',
-                              style: context.text.body),
-                          if (item.optionNames.isNotEmpty)
-                            Text(item.optionNames.join(', '),
-                                style: context.text.caption),
-                        ],
+            if (placedAt != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(AppFormat.dateTime(context, placedAt),
+                  style: context.text.caption),
+            ],
+            for (final order in orders) ...[
+              const Divider(height: AppSpacing.xl),
+              Row(
+                children: [
+                  Expanded(
+                      child: Text(order.restaurantName,
+                          style: context.text.label)),
+                  Text(AppFormat.orderCode(order.id),
+                      style: context.text.caption),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              for (final item in order.items)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${item.quantity} × ${item.name}',
+                                style: context.text.body),
+                            if (item.optionNames.isNotEmpty)
+                              Text(item.optionNames.join(', '),
+                                  style: context.text.caption),
+                          ],
+                        ),
                       ),
-                    ),
-                    Text(AppFormat.money(context, item.subtotal),
-                        style: context.text.body),
-                  ],
+                      Text(AppFormat.money(context, item.subtotal),
+                          style: context.text.body),
+                    ],
+                  ),
+                ),
+            ],
+            const Divider(height: AppSpacing.xl),
+            row(o.receiptSubtotal, AppFormat.money(context, items)),
+            row(o.deliveryFee, AppFormat.money(context, fee)),
+            if (discount > 0)
+              row(o.discount, '− ${AppFormat.money(context, discount)}'),
+            const SizedBox(height: AppSpacing.xs),
+            row(o.total, AppFormat.money(context, total), strong: true),
+            const SizedBox(height: AppSpacing.sm),
+            row(
+                o.sectionPayment,
+                !prepaid
+                    ? o.receiptPaymentCash
+                    : paid
+                        ? o.receiptPaymentKhalti
+                        : o.receiptPaymentNotYet),
+            if (paid || !prepaid)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                child: Center(
+                  child: BillStamp(
+                    label: paid ? 'PAID' : 'ORDERED',
+                    labelNe: paid ? 'भुक्तानी भयो' : 'अर्डर भयो',
+                    animation: stampOn,
+                  ),
                 ),
               ),
           ],
-          const Divider(height: AppSpacing.xl),
-          row(o.receiptSubtotal, AppFormat.money(context, items)),
-          row(o.deliveryFee, AppFormat.money(context, fee)),
-          if (discount > 0)
-            row(o.discount, '− ${AppFormat.money(context, discount)}'),
-          const SizedBox(height: AppSpacing.xs),
-          row(o.total, AppFormat.money(context, total), strong: true),
-          const SizedBox(height: AppSpacing.sm),
-          row(o.sectionPayment,
-              prepaid ? o.receiptPaymentKhalti : o.receiptPaymentCash),
-        ],
+        ),
       ),
     );
   }

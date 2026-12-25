@@ -1,95 +1,89 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/l10n/s.dart';
-import '../../../../core/l10n/strings/admin_strings.dart';
 import '../../../../core/router/navigation_extensions.dart';
 import '../../../../core/router/route_names.dart';
-import '../../../../core/theme/app_palette.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_prompt_dialog.dart';
 import '../../../../shared/widgets/empty_state_view.dart';
+import '../../../auth/presentation/biometric_actions.dart';
 import '../../application/admin_actions.dart';
 import '../../application/admin_queries.dart';
 import '../../domain/admin_models.dart';
 import '../widgets/admin_busy.dart';
-import '../widgets/admin_filter_bar.dart';
-import '../widgets/admin_list.dart';
-import '../widgets/admin_tag.dart';
+import '../widgets/admin_page_list.dart';
+import '../widgets/admin_rows.dart';
 
-(String, IconData, AdminTone) refundStatusStyle(
-        AdminStrings s, String status) =>
-    switch (status) {
-      'approved' => (s.approved, Icons.check_circle_rounded, AdminTone.success),
-      'processed' => (
-          s.refundProcessed,
-          Icons.task_alt_rounded,
-          AdminTone.success
-        ),
-      'rejected' => (s.rejected, Icons.block_rounded, AdminTone.error),
-      _ => (s.pending, Icons.schedule_rounded, AdminTone.warning),
-    };
-
-class RefundsSection extends ConsumerStatefulWidget {
+/// Refunds to decide, then those to send back, then the finished ones.
+class RefundsSection extends ConsumerWidget {
   const RefundsSection({super.key});
 
   @override
-  ConsumerState<RefundsSection> createState() => _RefundsSectionState();
-}
-
-class _RefundsSectionState extends ConsumerState<RefundsSection> {
-  bool _pending = true;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s.admin;
-    final async = ref.watch(adminRefundsProvider);
-    final all = async.valueOrNull ?? const <AdminRefund>[];
-    bool open(AdminRefund r) => r.status == 'pending' || r.status == 'approved';
-    final pendingCount = all.where(open).length;
-
-    return AdminAsyncList<AdminRefund>(
-      value: async.whenData((list) {
-        final items = list.where((r) => open(r) == _pending).toList();
-        if (_pending) items.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-        return items;
-      }),
+    return AdminPageList<List<AdminRefund>>(
+      value: ref.watch(adminRefundsProvider),
       onRefresh: () => ref.refresh(adminRefundsProvider.future),
-      header: Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: AdminFilterBar<bool>(
-          selected: _pending,
-          onSelected: (v) => setState(() => _pending = v),
-          options: [
-            AdminFilterOption(true, s.pending, count: pendingCount),
-            AdminFilterOption(false, s.handled,
-                count: all.length - pendingCount),
-          ],
-        ),
-      ),
-      empty: AppEmptyState(
-        icon: Icons.currency_exchange_rounded,
-        title: s.refundsEmpty,
-        subtitle: _pending ? s.refundsEmptyHint : null,
-        compact: true,
-      ),
-      itemBuilder: (context, r) => _RefundRow(key: ValueKey(r.id), refund: r),
+      rows: (all) {
+        List<AdminRefund> oldestFirst(String status) =>
+            all.where((r) => r.status == status).toList()
+              ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+        final open = [...oldestFirst('pending'), ...oldestFirst('approved')];
+        final finished = all
+            .where((r) => r.status != 'pending' && r.status != 'approved')
+            .toList();
+        if (all.isEmpty) {
+          return [
+            AppEmptyState(
+                icon: Icons.currency_exchange_rounded,
+                title: s.refundsEmpty,
+                subtitle: s.refundsEmptyHint,
+                compact: true),
+          ];
+        }
+        return [
+          if (open.isEmpty) AdminLine(s.noRefundsWaiting),
+          ...withLines([
+            for (final r in open) _OpenRefund(key: ValueKey(r.id), refund: r),
+          ]),
+          if (finished.isNotEmpty) AdminHeading(s.finished),
+          ...withLines([
+            for (final r in finished)
+              AdminRow(
+                key: ValueKey(r.id),
+                title: r.customerName ?? s.unknown,
+                strong: false,
+                amount: AppFormat.money(context, r.amount),
+                lines: [
+                  r.status == 'processed'
+                      ? s.sentBack(AppFormat.dayMonth(
+                          context, r.processedAt ?? r.createdAt))
+                      : s.saidNoAsked(AppFormat.dayMonth(context, r.createdAt)),
+                ],
+                onTap: _opener(context, r),
+              ),
+          ]),
+        ];
+      },
     );
   }
 }
 
-class _RefundRow extends ConsumerStatefulWidget {
-  const _RefundRow({super.key, required this.refund});
+VoidCallback? _opener(BuildContext context, AdminRefund r) => r.orderId == null
+    ? null
+    : () => context.pushOnce('${RouteNames.orderDetail}/${r.orderId}');
+
+class _OpenRefund extends ConsumerStatefulWidget {
+  const _OpenRefund({super.key, required this.refund});
   final AdminRefund refund;
 
   @override
-  ConsumerState<_RefundRow> createState() => _RefundRowState();
+  ConsumerState<_OpenRefund> createState() => _OpenRefundState();
 }
 
-class _RefundRowState extends ConsumerState<_RefundRow> with AdminBusy {
+class _OpenRefundState extends ConsumerState<_OpenRefund> with AdminBusy {
   Future<void> _approve() async {
     final s = context.s.admin;
     final ops = context.s.ops;
@@ -100,7 +94,7 @@ class _RefundRowState extends ConsumerState<_RefundRow> with AdminBusy {
           s.approveRefundTitle(AppFormat.money(context, widget.refund.amount)),
       message: s.approveRefundMessage,
       label: ops.refundAmountLabel,
-      initialValue: widget.refund.amount.toStringAsFixed(0),
+      initialValue: editableAmount(widget.refund.amount),
       confirmLabel: s.approve,
       icon: Icons.currency_exchange_rounded,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -113,6 +107,7 @@ class _RefundRowState extends ConsumerState<_RefundRow> with AdminBusy {
     );
     final picked = text == null ? null : double.tryParse(text);
     if (picked == null || !mounted) return;
+    if (!await confirmIdentity(context, ref) || !mounted) return;
     await runAction(
         'approve',
         () => ref.read(adminActionsProvider).decideRefund(widget.refund.id,
@@ -121,37 +116,36 @@ class _RefundRowState extends ConsumerState<_RefundRow> with AdminBusy {
         success: s.refundApproved);
   }
 
-  Future<void> _decide(bool approve) async {
-    if (approve) return _approve();
+  Future<void> _reject() async {
     final s = context.s.admin;
-    final amount = AppFormat.money(context, widget.refund.amount);
     final ok = await AppDialog.confirm(
       context,
       title:
-          approve ? s.approveRefundTitle(amount) : s.rejectRefundTitle(amount),
-      message: approve ? s.approveRefundMessage : s.rejectRefundMessage,
-      confirmLabel: approve ? s.approve : s.reject,
-      destructive: !approve,
-      icon: approve ? Icons.currency_exchange_rounded : Icons.block_rounded,
+          s.rejectRefundTitle(AppFormat.money(context, widget.refund.amount)),
+      message: s.rejectRefundMessage,
+      confirmLabel: s.reject,
+      destructive: true,
+      icon: Icons.block_rounded,
     );
     if (!ok || !mounted) return;
     await runAction(
-        approve ? 'approve' : 'reject',
+        'reject',
         () => ref
             .read(adminActionsProvider)
-            .decideRefund(widget.refund.id, approve: approve),
-        success: approve ? s.refundApproved : s.refundRejected);
+            .decideRefund(widget.refund.id, approve: false),
+        success: s.refundRejected);
   }
 
   Future<void> _markSent() async {
     final s = context.s.ops;
-    final amount = AppFormat.money(context, widget.refund.amount);
     final ok = await AppDialog.confirm(context,
-        title: s.markRefundedTitle(amount),
+        title:
+            s.markRefundedTitle(AppFormat.money(context, widget.refund.amount)),
         message: s.markRefundedBody,
-        confirmLabel: s.markRefunded,
+        confirmLabel: context.s.admin.sentItBack,
         icon: Icons.task_alt_rounded);
     if (!ok || !mounted) return;
+    if (!await confirmIdentity(context, ref) || !mounted) return;
     await runAction(
         'sent',
         () => ref
@@ -163,68 +157,49 @@ class _RefundRowState extends ConsumerState<_RefundRow> with AdminBusy {
   @override
   Widget build(BuildContext context) {
     final s = context.s.admin;
-    final p = context.palette;
     final r = widget.refund;
-    final (label, icon, tone) = refundStatusStyle(s, r.status);
+    final approved = r.status == 'approved';
+    final reason = r.reason?.trim() ?? '';
     return AdminRow(
       title: r.customerName ?? s.unknown,
-      trailing:
-          Text(AppFormat.money(context, r.amount), style: context.text.price),
+      amount: AppFormat.money(context, r.amount),
       lines: [
-        r.reason?.trim().isNotEmpty == true ? s.reason(r.reason!) : s.noReason,
+        reason.isEmpty ? s.noReason : reason,
+        if (approved) s.approvedSendBack,
         [
           if (r.orderTotal != null)
-            s.orderTotal(AppFormat.money(context, r.orderTotal!)),
+            s.ofAmount(AppFormat.money(context, r.orderTotal!)),
           AppFormat.timeAgo(context, r.createdAt),
-        ].join(' · '),
+        ].join(', '),
       ],
-      tags: [AdminTag(label: label, icon: icon, tone: tone)],
-      below: r.orderId == null
+      link: r.orderId == null
           ? null
-          : Align(
-              alignment: Alignment.centerLeft,
-              child: AppButton(
-                label: '${s.openOrder} ${AppFormat.orderCode(r.orderId!)}',
-                leadingIcon: Icons.receipt_long_outlined,
-                variant: AppButtonVariant.text,
-                size: AppButtonSize.small,
-                expand: false,
-                onPressed: () =>
-                    context.pushOnce('${RouteNames.orderDetail}/${r.orderId}'),
-              ),
-            ),
-      actions: r.status == 'approved'
-          ? [
-              AppButton(
-                label: context.s.ops.markRefunded,
-                leadingIcon: Icons.task_alt_rounded,
-                size: AppButtonSize.small,
-                expand: false,
+          : s.refundOrder(AppFormat.orderCode(r.orderId!)),
+      onTap: _opener(context, r),
+      actions: approved
+          ? AdminDecision(
+              yes: AppButton(
+                label: s.sentItBack,
+                size: AppButtonSize.medium,
                 isLoading: busy == 'sent',
                 onPressed: isBusy ? null : _markSent,
               ),
-            ]
-          : r.status != 'pending'
-              ? const []
-              : [
-                  AppButton(
-                    label: s.reject,
-                    variant: AppButtonVariant.outline,
-                    color: p.error,
-                    size: AppButtonSize.small,
-                    expand: false,
-                    isLoading: busy == 'reject',
-                    onPressed: isBusy ? null : () => _decide(false),
-                  ),
-                  AppButton(
-                    label: s.approve,
-                    leadingIcon: Icons.check_rounded,
-                    size: AppButtonSize.small,
-                    expand: false,
-                    isLoading: busy == 'approve',
-                    onPressed: isBusy ? null : () => _decide(true),
-                  ),
-                ],
+            )
+          : AdminDecision(
+              no: AppButton(
+                label: s.reject,
+                variant: AppButtonVariant.outline,
+                size: AppButtonSize.medium,
+                isLoading: busy == 'reject',
+                onPressed: isBusy ? null : _reject,
+              ),
+              yes: AppButton(
+                label: s.approve,
+                size: AppButtonSize.medium,
+                isLoading: busy == 'approve',
+                onPressed: isBusy ? null : _approve,
+              ),
+            ),
     );
   }
 }

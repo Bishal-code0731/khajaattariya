@@ -2,21 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_palette.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_top_bar.dart';
 import '../../../../shared/widgets/empty_state_view.dart';
+import '../../../../shared/widgets/text_tabs.dart';
 import '../../../support/application/support_provider.dart';
 import '../../../support/domain/models/ticket_model.dart';
-import '../widgets/admin_filter_bar.dart';
-import '../widgets/admin_list.dart';
-import '../widgets/admin_tag.dart';
+import '../widgets/admin_page_list.dart';
+import '../widgets/admin_rows.dart';
 import '../widgets/ticket_thread.dart';
 
-enum _TicketFilter { open, inProgress, done, all }
+enum _Filter {
+  open,
+  inProgress,
+  done,
+  all;
 
-/// Support inbox.
+  bool has(TicketModel t) => switch (this) {
+        open => t.status == TicketStatus.open,
+        inProgress => t.status == TicketStatus.inProgress,
+        done =>
+          t.status == TicketStatus.resolved || t.status == TicketStatus.closed,
+        all => true,
+      };
+}
+
+/// What customers wrote. On a wide screen the conversation is beside the list.
 class SupportSection extends ConsumerStatefulWidget {
   const SupportSection({super.key});
 
@@ -25,18 +36,8 @@ class SupportSection extends ConsumerStatefulWidget {
 }
 
 class _SupportSectionState extends ConsumerState<SupportSection> {
-  _TicketFilter _filter = _TicketFilter.open;
+  _Filter _filter = _Filter.open;
   String? _selectedId;
-
-  bool _matches(TicketModel t) => _inFilter(t, _filter);
-
-  static bool _inFilter(TicketModel t, _TicketFilter f) => switch (f) {
-        _TicketFilter.open => t.status == TicketStatus.open,
-        _TicketFilter.inProgress => t.status == TicketStatus.inProgress,
-        _TicketFilter.done =>
-          t.status == TicketStatus.resolved || t.status == TicketStatus.closed,
-        _TicketFilter.all => true,
-      };
 
   void _open(TicketModel t, bool split) {
     if (split) {
@@ -52,39 +53,48 @@ class _SupportSectionState extends ConsumerState<SupportSection> {
     final s = context.s.admin;
     final async = ref.watch(allTicketsProvider);
     final all = async.valueOrNull ?? const <TicketModel>[];
-    int count(_TicketFilter f) => all.where((t) => _inFilter(t, f)).length;
 
     return LayoutBuilder(builder: (context, c) {
       final split = c.maxWidth >= 860;
-      final list = AdminAsyncList<TicketModel>(
-        value: async.whenData((l) => l.where(_matches).toList()),
-        onRefresh: () => ref.refresh(allTicketsProvider.future),
-        header: Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.sm),
-          child: AdminFilterBar<_TicketFilter>(
-            selected: _filter,
-            onSelected: (f) => setState(() => _filter = f),
-            options: [
-              AdminFilterOption(_TicketFilter.open, s.ticketOpen,
-                  count: count(_TicketFilter.open)),
-              AdminFilterOption(_TicketFilter.inProgress, s.ticketInProgress,
-                  count: count(_TicketFilter.inProgress)),
-              AdminFilterOption(_TicketFilter.done, s.ticketResolved,
-                  count: count(_TicketFilter.done)),
-              AdminFilterOption(_TicketFilter.all, s.all, count: all.length),
+      final list = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextTabs(
+            tabs: [
+              TextTab(s.ticketOpen, count: all.where(_Filter.open.has).length),
+              TextTab(s.ticketInProgress,
+                  count: all.where(_Filter.inProgress.has).length),
+              TextTab(s.ticketResolved),
+              TextTab(s.all),
             ],
+            index: _filter.index,
+            onChanged: (i) => setState(() => _filter = _Filter.values[i]),
           ),
-        ),
-        empty: AppEmptyState(
-          icon: Icons.mark_email_read_outlined,
-          title: s.ticketsEmpty,
-          subtitle: s.ticketsEmptyHint,
-          compact: true,
-        ),
-        itemBuilder: (context, t) => _TicketRow(
-            ticket: t,
-            selected: split && t.id == _selectedId,
-            onTap: () => _open(t, split)),
+          Expanded(
+            child: AdminPageList<List<TicketModel>>(
+              key: ValueKey(_filter),
+              value: async,
+              onRefresh: () => ref.refresh(allTicketsProvider.future),
+              rows: (tickets) {
+                final shown = tickets.where(_filter.has).toList();
+                return [
+                  if (shown.isEmpty)
+                    AppEmptyState(
+                        icon: Icons.mark_email_read_outlined,
+                        title: s.ticketsEmpty,
+                        subtitle: s.ticketsEmptyHint,
+                        compact: true),
+                  ...withLines([
+                    for (final t in shown)
+                      _row(context, t,
+                          selected: split && t.id == _selectedId,
+                          onTap: () => _open(t, split)),
+                  ]),
+                ];
+              },
+            ),
+          ),
+        ],
       );
       if (!split) return list;
 
@@ -106,47 +116,28 @@ class _SupportSectionState extends ConsumerState<SupportSection> {
       );
     });
   }
-}
 
-class _TicketRow extends StatelessWidget {
-  const _TicketRow(
-      {required this.ticket, required this.selected, required this.onTap});
-  final TicketModel ticket;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _row(BuildContext context, TicketModel t,
+      {required bool selected, required VoidCallback onTap}) {
     final s = context.s.admin;
-    final t = ticket;
-    final (label, icon, tone) = ticketStatusStyle(s, t.status);
     return AdminRow(
-      onTap: onTap,
-      borderColor: selected ? context.palette.brand : null,
-      color:
-          selected ? context.palette.brandSoft.withValues(alpha: 0.35) : null,
+      key: ValueKey(t.id),
       title: t.subject,
-      trailing: Text(AppFormat.timeAgo(context, t.createdAt),
-          style: context.text.hint),
-      lines: [s.from(t.customerName ?? s.unknown), t.message],
-      tags: [
-        AdminTag(label: label, icon: icon, tone: tone),
-        if (t.priority == 'urgent')
-          AdminTag(
-              label: s.priorityUrgent,
-              icon: Icons.priority_high_rounded,
-              tone: AdminTone.error)
-        else if (t.priority == 'high')
-          AdminTag(
-              label: s.priorityHigh,
-              icon: Icons.arrow_upward_rounded,
-              tone: AdminTone.warning),
+      lines: [
+        t.customerName ?? s.unknown,
+        t.message,
+        if (_filter == _Filter.all) ticketStatusLabel(s, t.status),
       ],
+      side: AppFormat.timeAgo(context, t.createdAt),
+      problem: t.priority == 'urgent' ? s.priorityUrgent : null,
+      warning: t.priority == 'high' ? s.priorityHigh : null,
+      selected: selected,
+      onTap: onTap,
     );
   }
 }
 
-/// Phone: one ticket's conversation on its own page.
+/// One conversation on its own page, on a phone.
 class _TicketPage extends ConsumerWidget {
   const _TicketPage({required this.ticketId, required this.initial});
   final String ticketId;
@@ -160,7 +151,6 @@ class _TicketPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppTopBar(
         title: context.s.admin.conversation,
-        subtitle: ticket.subject,
         showBack: true,
         onBack: () => Navigator.of(context).pop(),
       ),

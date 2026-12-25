@@ -106,7 +106,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     next.when(
       data: apply,
       loading: () {},
-      error: (_, __) => apply(null),
+      // An error is not a logout: keep whoever was signed in.
+      error: (_, __) => apply(next.valueOrNull ?? notifier.user),
     );
   });
 
@@ -242,7 +243,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.orders,
         pageBuilder: (_, __) =>
-            const MaterialPage(child: AppBackGuard(child: OrdersScreen())),
+            const NoTransitionPage(child: AppBackGuard(child: OrdersScreen())),
       ),
       GoRoute(
         path: RouteNames.receipt,
@@ -320,7 +321,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.profile,
         pageBuilder: (_, __) =>
-            const MaterialPage(child: AppBackGuard(child: ProfileScreen())),
+            const NoTransitionPage(child: AppBackGuard(child: ProfileScreen())),
       ),
       GoRoute(
         path: RouteNames.search,

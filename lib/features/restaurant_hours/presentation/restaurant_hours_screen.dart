@@ -50,9 +50,9 @@ class _RestaurantHoursScreenState extends ConsumerState<RestaurantHoursScreen> {
     ];
   }
 
-  // 24h "HH:mm" strings compare correctly as text.
+  // Closing earlier than opening means the restaurant closes after midnight.
   static bool _valid(RestaurantHoursModel h) =>
-      !h.isOpen || (h.openTime ?? '').compareTo(h.closeTime ?? '') < 0;
+      !h.isOpen || h.openTime != h.closeTime;
 
   void _update(int index, RestaurantHoursModel value) => setState(() {
         _hours![index] = value;
@@ -199,7 +199,10 @@ class _RestaurantHoursScreenState extends ConsumerState<RestaurantHoursScreen> {
     }
 
     return Scaffold(
-      appBar: AppTopBar(title: s.hoursTitle, subtitle: s.hoursSubtitle),
+      appBar: AppTopBar(
+          showLanguageToggle: true,
+          title: s.hoursTitle,
+          subtitle: s.hoursSubtitle),
       body: body,
       bottomNavigationBar: _hours == null
           ? null

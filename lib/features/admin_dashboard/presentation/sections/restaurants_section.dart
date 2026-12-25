@@ -1,271 +1,255 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/l10n/s.dart';
-import '../../../../core/theme/app_palette.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/l10n/strings/admin_strings.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_network_image.dart';
+import '../../../../shared/widgets/dish_art.dart';
 import '../../../../shared/widgets/empty_state_view.dart';
-import '../../../../shared/widgets/loading_indicator.dart';
 import '../../application/admin_actions.dart';
 import '../../application/admin_queries.dart';
 import '../../domain/admin_models.dart';
 import '../widgets/admin_busy.dart';
-import '../widgets/admin_filter_bar.dart';
-import '../widgets/admin_list.dart';
 import '../widgets/admin_note_dialog.dart';
-import '../widgets/admin_tag.dart';
+import '../widgets/admin_page_list.dart';
+import '../widgets/admin_rows.dart';
+import '../widgets/admin_sheet.dart';
 
-/// Restaurant approvals and visibility: Pending / Active / Inactive.
-class RestaurantsSection extends ConsumerStatefulWidget {
+/// Restaurants that want to join, then those on the app. A tap opens one.
+class RestaurantsSection extends ConsumerWidget {
   const RestaurantsSection({super.key});
 
   @override
-  ConsumerState<RestaurantsSection> createState() => _RestaurantsSectionState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.s.admin;
+    return AdminPageList<List<AdminRestaurant>>(
+      value: ref.watch(adminRestaurantsProvider),
+      onRefresh: () => ref.refresh(adminRestaurantsProvider.future),
+      rows: (all) {
+        final joining = all
+            .where((r) => r.queue == RestaurantQueue.pending)
+            .toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+        final onApp = [
+          ...all.where((r) => r.queue == RestaurantQueue.active),
+          ...all.where((r) => r.isApproved && !r.isActive),
+        ];
+        final refused = all.where((r) => r.isRejected).toList();
+        if (all.isEmpty) {
+          return [
+            AppEmptyState(
+                icon: Icons.storefront_outlined,
+                title: s.restaurantsEmpty,
+                subtitle: s.restaurantsPendingEmptyHint,
+                compact: true),
+          ];
+        }
+        return [
+          if (joining.isNotEmpty) ...[
+            AdminHeading(s.wantToJoin, first: true),
+            ...withLines([
+              for (final r in joining) _Joining(key: ValueKey(r.id), r),
+            ]),
+          ],
+          AdminHeading(s.onTheApp, first: joining.isEmpty),
+          if (onApp.isEmpty) AdminLine(s.restaurantsEmpty),
+          ...withLines([for (final r in onApp) _row(context, r)]),
+          if (refused.isNotEmpty) AdminHeading(s.turnedDown),
+          ...withLines([for (final r in refused) _row(context, r)]),
+        ];
+      },
+    );
+  }
+
+  Widget _row(BuildContext context, AdminRestaurant r) => AdminRow(
+        key: ValueKey(r.id),
+        title: _name(context.s.admin, r),
+        picture: _picture(r, 48),
+        lines: [_state(context.s.admin, r)],
+        opens: true,
+        onTap: () => showAdminSheet(context, _RestaurantSheet(r)),
+      );
 }
 
-class _RestaurantsSectionState extends ConsumerState<RestaurantsSection> {
-  RestaurantQueue _queue = RestaurantQueue.pending;
+String _name(AdminStrings s, AdminRestaurant r) =>
+    r.name.trim().isEmpty ? s.unknown : r.name;
+
+Widget _picture(AdminRestaurant r, double size) => DishPicture(
+      url: r.imageUrl,
+      dish: DishKind.forRestaurant(name: r.name, cuisine: r.cuisine),
+      size: size,
+    );
+
+String _state(AdminStrings s, AdminRestaurant r) {
+  if (r.isRejected) return s.rejectedNote(r.approvalNote!.trim());
+  if (!r.isActive) return s.hidden;
+  return [
+    r.isOpen ? s.open : s.closedNow,
+    if (r.isFeatured) s.shownFirst,
+  ].join('. ');
+}
+
+/// "Momo. Ward 3, Attariya"
+String _place(AdminRestaurant r) => [
+      if (r.cuisine.trim().isNotEmpty) r.cuisine.trim(),
+      if (r.address?.trim().isNotEmpty == true) r.address!.trim(),
+    ].join('. ');
+
+mixin _Approving<T extends ConsumerStatefulWidget> on AdminBusy<T> {
+  Future<bool> approve(AdminRestaurant r) async {
+    final s = context.s.admin;
+    final ok = await AppDialog.confirm(context,
+        title: s.approveRestaurantTitle(_name(s, r)),
+        message: s.approveRestaurantMessage,
+        confirmLabel: s.approve,
+        icon: Icons.verified_rounded);
+    if (!ok || !mounted) return false;
+    return runAction(
+        'approve', () => ref.read(adminActionsProvider).approveRestaurant(r.id),
+        success: s.restaurantApproved);
+  }
+}
+
+class _Joining extends ConsumerStatefulWidget {
+  const _Joining(this.restaurant, {super.key});
+  final AdminRestaurant restaurant;
+
+  @override
+  ConsumerState<_Joining> createState() => _JoiningState();
+}
+
+class _JoiningState extends ConsumerState<_Joining> with AdminBusy, _Approving {
+  Future<void> _reject() async {
+    final s = context.s.admin;
+    final r = widget.restaurant;
+    final note = await showAdminNoteDialog(context,
+        title: s.rejectRestaurantTitle(_name(s, r)));
+    if (note == null || !mounted) return;
+    await runAction('reject',
+        () => ref.read(adminActionsProvider).rejectRestaurant(r.id, note),
+        success: s.restaurantRejected);
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.s.admin;
-    final async = ref.watch(adminRestaurantsProvider);
-    final all = async.valueOrNull ?? const <AdminRestaurant>[];
-    int count(RestaurantQueue q) => all.where((r) => r.queue == q).length;
-
-    return AdminAsyncList<AdminRestaurant>(
-      value: async.whenData((list) {
-        final items = list.where((r) => r.queue == _queue).toList();
-        // Oldest first for the review queue (first come, first served).
-        if (_queue == RestaurantQueue.pending) {
-          items.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-        }
-        return items;
-      }),
-      onRefresh: () => ref.refresh(adminRestaurantsProvider.future),
-      header: Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: AdminFilterBar<RestaurantQueue>(
-          selected: _queue,
-          onSelected: (q) => setState(() => _queue = q),
-          options: [
-            AdminFilterOption(RestaurantQueue.pending, s.pending,
-                count: count(RestaurantQueue.pending)),
-            AdminFilterOption(RestaurantQueue.active, s.active,
-                count: count(RestaurantQueue.active)),
-            AdminFilterOption(RestaurantQueue.inactive, s.inactive,
-                count: count(RestaurantQueue.inactive)),
-          ],
+    final r = widget.restaurant;
+    final owner = r.ownerName?.trim() ?? '';
+    return AdminRow(
+      title: _name(s, r),
+      picture: _picture(r, 60),
+      lines: [
+        [
+          owner.isEmpty ? s.unknown : owner,
+          if (r.ownerPhone?.isNotEmpty == true) AppFormat.phone(r.ownerPhone!),
+        ].join(' · '),
+        _place(r),
+        AppFormat.timeAgo(context, r.createdAt),
+      ],
+      actions: AdminDecision(
+        no: AppButton(
+          label: s.reject,
+          variant: AppButtonVariant.outline,
+          size: AppButtonSize.medium,
+          isLoading: busy == 'reject',
+          onPressed: isBusy ? null : _reject,
+        ),
+        yes: AppButton(
+          label: s.approve,
+          size: AppButtonSize.medium,
+          isLoading: busy == 'approve',
+          onPressed: isBusy ? null : () => approve(r),
         ),
       ),
-      empty: AppEmptyState(
-        icon: _queue == RestaurantQueue.pending
-            ? Icons.task_alt_rounded
-            : Icons.storefront_outlined,
-        title: _queue == RestaurantQueue.pending
-            ? s.restaurantsPendingEmpty
-            : s.restaurantsEmpty,
-        subtitle: _queue == RestaurantQueue.pending
-            ? s.restaurantsPendingEmptyHint
-            : null,
-        compact: true,
-      ),
-      itemBuilder: (context, r) =>
-          _RestaurantRow(key: ValueKey(r.id), restaurant: r),
     );
   }
 }
 
-class _RestaurantRow extends ConsumerStatefulWidget {
-  const _RestaurantRow({super.key, required this.restaurant});
+class _RestaurantSheet extends ConsumerStatefulWidget {
+  const _RestaurantSheet(this.restaurant);
   final AdminRestaurant restaurant;
 
   @override
-  ConsumerState<_RestaurantRow> createState() => _RestaurantRowState();
+  ConsumerState<_RestaurantSheet> createState() => _RestaurantSheetState();
 }
 
-class _RestaurantRowState extends ConsumerState<_RestaurantRow> with AdminBusy {
-  AdminActions get _actions => ref.read(adminActionsProvider);
-  AdminRestaurant get _r => widget.restaurant;
-
-  Future<void> _approve() async {
+class _RestaurantSheetState extends ConsumerState<_RestaurantSheet>
+    with AdminBusy, _Approving {
+  Future<void> _setVisible(AdminRestaurant r, bool visible) async {
     final s = context.s.admin;
-    final ok = await AppDialog.confirm(context,
-        title: s.approveRestaurantTitle(_r.name),
-        message: s.approveRestaurantMessage,
-        confirmLabel: s.approve,
-        icon: Icons.verified_rounded);
-    if (!ok || !mounted) return;
-    await runAction('approve', () => _actions.approveRestaurant(_r.id),
-        success: s.restaurantApproved);
-  }
-
-  Future<void> _reject() async {
-    final s = context.s.admin;
-    final note = await showAdminNoteDialog(context,
-        title: s.rejectRestaurantTitle(_r.name));
-    if (note == null || !mounted) return;
-    await runAction('reject', () => _actions.rejectRestaurant(_r.id, note),
-        success: s.restaurantRejected);
-  }
-
-  Future<void> _setActive(bool active) async {
-    final s = context.s.admin;
-    if (!active) {
+    if (!visible) {
       final ok = await AppDialog.confirm(context,
-          title: s.deactivateTitle(_r.name),
+          title: s.deactivateTitle(_name(s, r)),
           message: s.deactivateMessage,
-          confirmLabel: s.deactivate,
+          confirmLabel: s.hide,
           destructive: true,
           icon: Icons.visibility_off_rounded);
       if (!ok || !mounted) return;
     }
-    await runAction('active', () => _actions.setRestaurantActive(_r.id, active),
-        success: active ? s.restaurantReactivated : s.restaurantDeactivated);
+    await runAction('active',
+        () => ref.read(adminActionsProvider).setRestaurantActive(r.id, visible),
+        success: visible ? s.restaurantReactivated : s.restaurantDeactivated);
   }
 
-  Future<void> _setFeatured(bool featured) => runAction(
-      'featured', () => _actions.setRestaurantFeatured(_r.id, featured),
+  Future<void> _setFeatured(AdminRestaurant r, bool featured) => runAction(
+      'featured',
+      () =>
+          ref.read(adminActionsProvider).setRestaurantFeatured(r.id, featured),
       success:
           featured ? context.s.admin.featuredOn : context.s.admin.featuredOff);
 
   @override
   Widget build(BuildContext context) {
     final s = context.s.admin;
-    final p = context.palette;
-    final r = _r;
-    final owner =
-        r.ownerName?.trim().isNotEmpty == true ? r.ownerName! : s.unknown;
-    final details = [
-      if (r.cuisine.isNotEmpty) r.cuisine,
-      if (r.ownerPhone?.isNotEmpty == true) AppFormat.phone(r.ownerPhone!),
-      AppFormat.date(context, r.createdAt),
-    ].join(' · ');
-
-    final List<Widget> actions = switch (r.queue) {
-      RestaurantQueue.pending => [
-          AppButton(
-            label: s.reject,
-            variant: AppButtonVariant.outline,
-            color: p.error,
-            size: AppButtonSize.small,
-            expand: false,
-            isLoading: busy == 'reject',
-            onPressed: isBusy ? null : _reject,
-          ),
-          AppButton(
-            label: s.approve,
-            leadingIcon: Icons.check_rounded,
-            size: AppButtonSize.small,
-            expand: false,
-            isLoading: busy == 'approve',
-            onPressed: isBusy ? null : _approve,
-          ),
-        ],
-      RestaurantQueue.active => [
-          AppButton(
-            label: s.deactivate,
-            variant: AppButtonVariant.outline,
-            size: AppButtonSize.small,
-            expand: false,
-            isLoading: busy == 'active',
-            onPressed: isBusy ? null : () => _setActive(false),
-          ),
-        ],
-      RestaurantQueue.inactive => [
-          r.isRejected
-              ? AppButton(
-                  label: s.approve,
-                  leadingIcon: Icons.check_rounded,
-                  variant: AppButtonVariant.tonal,
-                  size: AppButtonSize.small,
-                  expand: false,
-                  isLoading: busy == 'approve',
-                  onPressed: isBusy ? null : _approve,
-                )
-              : AppButton(
-                  label: s.reactivate,
-                  leadingIcon: Icons.visibility_rounded,
-                  variant: AppButtonVariant.tonal,
-                  size: AppButtonSize.small,
-                  expand: false,
-                  isLoading: busy == 'active',
-                  onPressed: isBusy ? null : () => _setActive(true),
-                ),
-        ],
-    };
-
-    return AdminRow(
-      leading: AppNetworkImage(
-        url: r.imageUrl,
-        width: 56,
-        height: 56,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        fallbackIcon: Icons.storefront_rounded,
-      ),
-      title: r.name.isEmpty ? s.unknown : r.name,
+    final r = ref
+            .watch(adminRestaurantsProvider)
+            .valueOrNull
+            ?.where((r) => r.id == widget.restaurant.id)
+            .firstOrNull ??
+        widget.restaurant;
+    final owner = r.ownerName?.trim() ?? '';
+    return AdminSheetBody(
+      picture: _picture(r, 60),
+      name: _name(s, r),
       lines: [
-        s.owner(owner),
-        details,
-        if (r.address?.isNotEmpty == true) r.address!
+        _place(r),
+        s.owner(owner.isEmpty ? s.unknown : owner),
+        s.joined(AppFormat.date(context, r.createdAt)),
+        _state(s, r),
       ],
-      tags: [
-        if (r.isFeatured)
-          AdminTag(
-              label: s.featured,
-              icon: Icons.star_rounded,
-              tone: AdminTone.warning),
+      phone: r.ownerPhone,
+      children: [
         if (r.isRejected)
-          AdminTag(
-              label: s.rejectedNote(r.approvalNote!),
-              icon: Icons.block_rounded,
-              tone: AdminTone.error),
-        if (r.queue == RestaurantQueue.inactive && !r.isRejected)
-          AdminTag(label: s.inactive, icon: Icons.visibility_off_rounded),
-      ],
-      below: r.queue == RestaurantQueue.active
-          ? _FeatureSwitch(
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: AppButton(
+              label: s.approve,
+              isLoading: busy == 'approve',
+              onPressed: isBusy
+                  ? null
+                  : () async {
+                      if (await approve(r) && context.mounted) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+            ),
+          ),
+        if (r.isApproved) ...[
+          if (r.isActive)
+            AdminSwitch(
+              label: s.showFirst,
               value: r.isFeatured,
-              loading: busy == 'featured',
-              onChanged: isBusy ? null : _setFeatured)
-          : null,
-      actions: actions,
-    );
-  }
-}
-
-/// "Feature on home" switch, attached under an active restaurant's row.
-class _FeatureSwitch extends StatelessWidget {
-  const _FeatureSwitch(
-      {required this.value, required this.loading, required this.onChanged});
-  final bool value;
-  final bool loading;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s.admin;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xs),
-      child: Row(
-        children: [
-          Icon(Icons.star_outline_rounded,
-              size: 18, color: context.palette.textSecondary),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(child: Text(s.featureOnHome, style: context.text.caption)),
-          if (loading)
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.md),
-              child: AppLoader(size: 20),
-            )
-          else
-            Switch(value: value, onChanged: onChanged),
+              onChanged: isBusy ? null : (v) => _setFeatured(r, v),
+            ),
+          AdminSwitch(
+            label: s.customersSeeIt,
+            value: r.isActive,
+            onChanged: isBusy ? null : (v) => _setVisible(r, v),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

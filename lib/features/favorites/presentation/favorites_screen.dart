@@ -16,6 +16,7 @@ import '../../auth/application/auth_provider.dart';
 import '../application/favorites_provider.dart';
 import '../domain/models/favorite_model.dart';
 import 'widgets/favorite_restaurant_card.dart';
+import '../../../shared/widgets/sliver_row_grid.dart';
 
 /// Restaurants the customer saved with the heart button.
 class FavoritesScreen extends ConsumerWidget {
@@ -107,7 +108,6 @@ class _FavoritesGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -116,22 +116,21 @@ class _FavoritesGrid extends StatelessWidget {
           builder: (context, constraints) {
             final w = constraints.maxWidth;
             final columns = w >= 1000 ? 3 : (w >= 600 ? 2 : 1);
-            return GridView.builder(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenHorizontal,
-                AppSpacing.lg,
-                AppSpacing.screenHorizontal,
-                AppSpacing.xxl,
+            return CustomScrollView(slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenHorizontal,
+                  AppSpacing.lg,
+                  AppSpacing.screenHorizontal,
+                  AppSpacing.xxl,
+                ),
+                sliver: SliverRowGrid(
+                  columns: columns,
+                  gap: AppSpacing.md,
+                  children: [for (final f in favorites) itemBuilder(f)],
+                ),
               ),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                crossAxisSpacing: AppSpacing.md,
-                mainAxisSpacing: AppSpacing.md,
-                mainAxisExtent: 114 + 16 * (textScale - 1) * 4,
-              ),
-              itemCount: favorites.length,
-              itemBuilder: (_, i) => itemBuilder(favorites[i]),
-            );
+            ]);
           },
         ),
       ),

@@ -13,6 +13,7 @@ import 'app_button.dart';
 import 'app_card.dart';
 import 'app_snackbar.dart';
 import 'app_text_field.dart';
+import 'fitted_text.dart';
 
 const attariyaCenter = LatLng(28.7500, 80.5900);
 const _tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -108,7 +109,7 @@ class _LocationPinPickerScreenState
     final c = context.s.common;
     final p = context.palette;
     return Scaffold(
-      appBar: AppBar(title: Text(c.pickerTitle)),
+      appBar: AppBar(title: FittedText(c.pickerTitle, style: context.text.h2)),
       body: Stack(
         children: [
           FlutterMap(
@@ -274,10 +275,7 @@ class _SearchPanel extends StatelessWidget {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(Icons.place_outlined, color: p.brand),
-                    title: Text(found[i].name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.body),
+                    title: Text(found[i].name, style: context.text.body),
                     onTap: () => onPick(found[i]),
                   ),
                 ),

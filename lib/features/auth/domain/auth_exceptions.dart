@@ -25,6 +25,15 @@ class AccountDeletionBlockedException implements Exception {
   String toString() => 'AccountDeletionBlockedException(${reason.name})';
 }
 
+/// The server no longer trusts this phone's device key (removed, replaced or
+/// the fingerprints on the phone changed). Biometric login must be set up again.
+class DeviceNotTrustedException implements Exception {
+  const DeviceNotTrustedException();
+
+  @override
+  String toString() => 'DeviceNotTrustedException';
+}
+
 /// Login with an email that was never verified.
 class EmailNotVerifiedException implements Exception {
   const EmailNotVerifiedException(this.email);

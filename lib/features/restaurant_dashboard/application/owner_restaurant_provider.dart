@@ -23,6 +23,9 @@ class OwnerRestaurantActions {
   Future<void> setBusy(String restaurantId, int extraMinutes) =>
       _repository.setBusy(restaurantId, extraMinutes);
 
+  Future<void> setOffer(String restaurantId, String? offer) =>
+      _repository.setOffer(restaurantId, offer);
+
   Future<void> updateDetails(
           String restaurantId, RestaurantDetailsInput input) =>
       _repository.updateDetails(restaurantId, input);

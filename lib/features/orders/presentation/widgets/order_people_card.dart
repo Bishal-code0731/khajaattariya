@@ -115,14 +115,8 @@ class _PersonRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('$role · $name',
-                    style: text.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-                Text(details.join(' · '),
-                    style: text.caption,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
+                Text('$role · $name', style: text.label),
+                Text(details.join(' · '), style: text.caption),
               ],
             ),
           ),

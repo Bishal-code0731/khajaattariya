@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_prompt_dialog.dart';
+import '../../../../core/utils/word_limit.dart';
 
-/// Asks for a rejection reason (5–300 characters).
+/// Asks for a rejection reason (5 letters to 200 words).
 Future<String?> showAdminNoteDialog(
   BuildContext context, {
   required String title,
@@ -18,9 +19,11 @@ Future<String?> showAdminNoteDialog(
     helper: s.noteHelper,
     confirmLabel: confirmLabel ?? s.reject,
     maxLines: 3,
-    maxLength: 300,
+    maxLength: shortNoteLetters,
+    maxWords: noteWords,
     destructive: true,
     icon: Icons.block_rounded,
-    validator: context.validators.text(s.notePrompt, min: 5, max: 300),
+    validator:
+        context.validators.note(s.notePrompt, min: 5, max: shortNoteLetters),
   );
 }

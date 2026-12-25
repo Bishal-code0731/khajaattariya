@@ -8,7 +8,7 @@ import '../../core/utils/validators.dart';
 import 'app_button.dart';
 import 'app_text_field.dart';
 
-/// Asks for one value in a dialog; returns the trimmed text, or null if cancelled.
+/// Asks for one value in a dialog; returns the text (trimmed unless [password]), or null if cancelled.
 Future<String?> showAppPromptDialog(
   BuildContext context, {
   required String title,
@@ -23,7 +23,9 @@ Future<String?> showAppPromptDialog(
   List<TextInputFormatter>? inputFormatters,
   int maxLines = 1,
   int? maxLength,
+  int? maxWords,
   bool destructive = false,
+  bool password = false,
   IconData? icon,
 }) {
   return showDialog<String>(
@@ -41,7 +43,9 @@ Future<String?> showAppPromptDialog(
       inputFormatters: inputFormatters,
       maxLines: maxLines,
       maxLength: maxLength,
+      maxWords: maxWords,
       destructive: destructive,
+      password: password,
       icon: icon,
     ),
   );
@@ -61,7 +65,9 @@ class _PromptDialog extends StatefulWidget {
     this.inputFormatters,
     required this.maxLines,
     this.maxLength,
+    this.maxWords,
     required this.destructive,
+    required this.password,
     this.icon,
   });
 
@@ -77,7 +83,9 @@ class _PromptDialog extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final int maxLines;
   final int? maxLength;
+  final int? maxWords;
   final bool destructive;
+  final bool password;
   final IconData? icon;
 
   @override
@@ -96,7 +104,8 @@ class _PromptDialogState extends State<_PromptDialog> {
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    Navigator.of(context).pop(_controller.text.trim());
+    Navigator.of(context)
+        .pop(widget.password ? _controller.text : _controller.text.trim());
   }
 
   @override
@@ -139,8 +148,11 @@ class _PromptDialogState extends State<_PromptDialog> {
                   helper: widget.helper,
                   controller: _controller,
                   autofocus: true,
+                  isPassword: widget.password,
+                  onSubmitted: (_) => _submit(),
                   maxLines: widget.maxLines,
                   maxLength: widget.maxLength,
+                  maxWords: widget.maxWords,
                   keyboardType: widget.keyboardType,
                   inputFormatters: widget.inputFormatters,
                   textCapitalization: widget.maxLines > 1

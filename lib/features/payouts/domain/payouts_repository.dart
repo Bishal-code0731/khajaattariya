@@ -10,5 +10,8 @@ abstract class PayoutsRepository {
 
   Future<void> createRestaurantPayout(String restaurantId);
   Future<void> markRestaurantPayoutPaid(String payoutId, String? reference);
-  Future<void> payRider(String riderId, String? reference);
+
+  /// Fails when the unpaid amount is no longer [expectedAmount].
+  Future<void> payRider(String riderId, String? reference,
+      {required double expectedAmount});
 }

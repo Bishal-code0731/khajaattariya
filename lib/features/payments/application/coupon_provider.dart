@@ -53,29 +53,6 @@ class CouponValidation extends _$CouponValidation {
             minOrderAmount: coupon.minOrderAmount),
         StackTrace.current);
   }
-
-  Future<void> recordUsage({
-    required String couponId,
-    required String customerId,
-    required String orderId,
-    required double discountApplied,
-  }) =>
-      ref.read(couponRepositoryProvider).recordUsage(
-        couponId: couponId,
-        customerId: customerId,
-        discountPerOrder: {orderId: discountApplied},
-      );
-
-  Future<void> recordUsageForOrders({
-    required String couponId,
-    required String customerId,
-    required Map<String, double> discountPerOrder,
-  }) =>
-      ref.read(couponRepositoryProvider).recordUsage(
-            couponId: couponId,
-            customerId: customerId,
-            discountPerOrder: discountPerOrder,
-          );
 }
 
 @Riverpod(keepAlive: true)

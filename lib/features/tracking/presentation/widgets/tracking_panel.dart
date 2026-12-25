@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_status_badge.dart';
 import '../../../orders/domain/models/order_model.dart';
 import '../../../orders/presentation/widgets/order_labels.dart';
+import '../../../orders/presentation/widgets/rider_at_door_card.dart';
 import '../../domain/models/delivery_position_model.dart';
 
 class TrackingPanel extends StatefulWidget {
@@ -75,32 +76,37 @@ class _TrackingPanelState extends State<TrackingPanel> {
                 ],
               ),
             const SizedBox(height: AppSpacing.md),
-            Semantics(
-              liveRegion: true,
-              child: Row(
-                children: [
-                  Icon(
-                    position == null
-                        ? Icons.location_searching_rounded
-                        : Icons.my_location_rounded,
-                    size: 20,
-                    color: position == null ? p.textHint : p.brand,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      stateLine ??
-                          (position == null
-                              ? o.waitingForRiderTitle
-                              : o.riderUpdated(AppFormat.timeAgo(
-                                  context, position.recordedAt))),
-                      style: text.label,
+            if (order != null && riderIsAtDoor(order))
+              RiderAtDoorCard(order: order, sceneHeight: 0)
+            else
+              Semantics(
+                liveRegion: true,
+                child: Row(
+                  children: [
+                    Icon(
+                      position == null
+                          ? Icons.location_searching_rounded
+                          : Icons.my_location_rounded,
+                      size: 20,
+                      color: position == null ? p.textHint : p.brand,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        stateLine ??
+                            (position == null
+                                ? o.waitingForRiderTitle
+                                : o.riderUpdated(AppFormat.timeAgo(
+                                    context, position.recordedAt))),
+                        style: text.label,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (position == null && stateLine == null) ...[
+            if (position == null &&
+                stateLine == null &&
+                !(order != null && riderIsAtDoor(order))) ...[
               const SizedBox(height: AppSpacing.xxs),
               Padding(
                 padding: const EdgeInsets.only(left: 28),
@@ -119,13 +125,9 @@ class _TrackingPanelState extends State<TrackingPanel> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(OrderLabels.restaurant(context, order),
-                            style: text.h3,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
+                            style: text.h3),
                         Text(OrderLabels.itemsSummary(context, order),
-                            style: text.caption,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
+                            style: text.caption),
                       ],
                     ),
                   ),

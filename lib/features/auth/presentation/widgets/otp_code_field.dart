@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text_styles.dart';
 
 /// Six boxes for a one-time code.
 class OtpCodeField extends StatefulWidget {
@@ -83,8 +83,7 @@ class _OtpCodeFieldState extends State<OtpCodeField> {
               ),
               child: Text(
                 i < text.length ? text[i] : '',
-                style:
-                    AppTypography.headingLarge.copyWith(color: p.textPrimary),
+                style: context.text.h1,
               ),
             ),
           ),

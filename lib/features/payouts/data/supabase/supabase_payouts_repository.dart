@@ -54,7 +54,11 @@ class SupabasePayoutsRepository implements PayoutsRepository {
           params: {'p_payout_id': payoutId, 'p_reference': reference});
 
   @override
-  Future<void> payRider(String riderId, String? reference) =>
-      _client.rpc('admin_pay_rider_earnings',
-          params: {'p_rider_id': riderId, 'p_reference': reference});
+  Future<void> payRider(String riderId, String? reference,
+          {required double expectedAmount}) =>
+      _client.rpc('admin_pay_rider_earnings', params: {
+        'p_rider_id': riderId,
+        'p_reference': reference,
+        'p_expected': expectedAmount,
+      });
 }

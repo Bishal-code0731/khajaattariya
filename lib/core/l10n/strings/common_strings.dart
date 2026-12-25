@@ -52,14 +52,26 @@ class CommonStrings extends LocalizedStrings {
   String get theme => t('Appearance', 'देखावट');
   String get themeLight => t('Light', 'उज्यालो');
   String get themeDark => t('Dark', 'अँध्यारो');
-  String get themeSystem => t('System', 'प्रणाली');
+  String get themeSystem => t('Auto', 'स्वतः');
   String get switchLanguage => t('Change language', 'भाषा बदल्नुहोस्');
 
   // States
   String get loading => t('Loading…', 'लोड हुँदैछ…');
   String get offlineBanner => t("You're offline — showing saved data",
       'तपाईं अफलाइन हुनुहुन्छ — सेभ गरिएको डेटा देखाइँदैछ');
-  String get emptyTitle => t('Nothing here yet', 'अहिले केही छैन');
+  String get chiyaTitle => t('Pouring your chiya', 'चिया खन्याउँदैछौं');
+  String get chiyaBody => t('Still loading. It will be here before it cools.',
+      'लोड हुँदैछ। चिया सेलाउनुअघि आइपुग्छ।');
+  String get chiyaSlowTitle =>
+      t('Taking longer than usual', 'सामान्यभन्दा बढी समय लाग्दैछ');
+  String get chiyaSlowBody => t(
+      'Your internet may be slow. You can wait, try again or go back.',
+      'इन्टरनेट ढिलो हुन सक्छ। पर्खनुहोस्, फेरि प्रयास गर्नुहोस् वा फर्कनुहोस्।');
+  String get offlineTitle => t('No internet', 'इन्टरनेट छैन');
+  String get offlineBody => t(
+      'The line got cut. This page loads by itself when you are back online.',
+      'लाइन काटियो। इन्टरनेट आएपछि यो पेज आफैं लोड हुन्छ।');
+  String get backOnline => t('You are back online', 'इन्टरनेट फेरि आयो');
   String get errorTitle => t("Something didn't load", 'केही लोड भएन');
   String get notFoundTitle => t('Page not found', 'पृष्ठ फेला परेन');
   String get notFoundBody => t(
@@ -135,6 +147,10 @@ class CommonStrings extends LocalizedStrings {
   String maxLength(String field, int n) => t(
       '$field must be at most $n characters',
       '$field बढीमा $n अक्षरको हुनुपर्छ');
+  String maxWords(String field, int n) =>
+      t('$field must be at most $n words', '$field बढीमा $n शब्दको हुनुपर्छ');
+  String wordCount(int n, int max) => t('$n/$max words', '$n/$max शब्द');
+  String letterCount(int n, int max) => t('$n/$max letters', '$n/$max अक्षर');
   String get invalidNumber => t('Enter a valid number', 'मान्य अंक लेख्नुहोस्');
   String get priceMustBePositive =>
       t('Price must be more than 0', 'मूल्य ० भन्दा बढी हुनुपर्छ');
@@ -173,6 +189,9 @@ class CommonStrings extends LocalizedStrings {
   String get yesterday => t('Yesterday', 'हिजो');
   String daysAgo(int n) => t('${n}d ago', '$n दिन अघि');
   String minutesShort(int n) => t('$n min', '$n मिनेट');
+  String hoursMinutes(int h, int m) =>
+      m == 0 ? t('$h hr', '$h घण्टा') : t('$h hr $m min', '$h घण्टा $m मिनेट');
+  String daysShort(int n) => t(n == 1 ? '1 day' : '$n days', '$n दिन');
   String get currency => t('Rs', 'रु');
 
   String get mapPin => t('Map pin', 'नक्सामा पिन');

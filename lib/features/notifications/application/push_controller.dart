@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +49,7 @@ class PushController extends _$PushController {
         s.cancel();
       }
     });
-    if (!_pushSupported) return;
+    if (!_pushSupported || Firebase.apps.isEmpty) return;
 
     final messaging = FirebaseMessaging.instance;
     _subs
@@ -183,11 +184,15 @@ class PushController extends _$PushController {
                       style:
                           textTheme.titleSmall?.copyWith(color: p.textPrimary)),
                 if (body != null)
-                  Text(body,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall
-                          ?.copyWith(color: p.textSecondary)),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * .4),
+                    child: SingleChildScrollView(
+                      child: Text(body,
+                          style: textTheme.bodySmall
+                              ?.copyWith(color: p.textSecondary)),
+                    ),
+                  ),
               ],
             ),
           ),

@@ -95,7 +95,6 @@ class RestaurantDetailsInput {
     required this.phone,
     required this.deliveryTimeMin,
     this.imageUrl,
-    this.offer,
     this.latitude,
     this.longitude,
   });
@@ -108,7 +107,6 @@ class RestaurantDetailsInput {
   final String phone;
   final int deliveryTimeMin;
   final String? imageUrl;
-  final String? offer;
 
   Map<String, dynamic> toMap() => {
         'name': name,
@@ -117,7 +115,6 @@ class RestaurantDetailsInput {
         'phone': phone,
         'delivery_time_min': deliveryTimeMin,
         'image_url': imageUrl,
-        'offer': offer,
         'latitude': latitude,
         'longitude': longitude,
       };

@@ -7,6 +7,8 @@ abstract class OwnerRestaurantRepository {
 
   Future<void> setBusy(String restaurantId, int extraMinutes);
 
+  Future<void> setOffer(String restaurantId, String? offer);
+
   Future<void> updateDetails(String restaurantId, RestaurantDetailsInput input);
 
   Future<void> register({

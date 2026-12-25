@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_text_styles.dart';
 
 enum AppButtonVariant {
   /// Brand-filled — the one main action in an area.
@@ -33,7 +33,9 @@ class AppButton extends StatelessWidget {
     this.size = AppButtonSize.large,
     this.leadingIcon,
     this.trailingIcon,
+    this.trailingLabel,
     this.expand = true,
+    this.pill = false,
     // Legacy parameters (old screens).
     bool isOutlined = false,
     this.color,
@@ -48,8 +50,14 @@ class AppButton extends StatelessWidget {
   final IconData? leadingIcon;
   final IconData? trailingIcon;
 
+  /// Price at the far end: "Add to cart … Rs 320".
+  final String? trailingLabel;
+
   /// Fill the available width (default).
   final bool expand;
+
+  /// Round ends, for a small action beside a title or in a row.
+  final bool pill;
   final Color? color;
   final Color? textColor;
   final bool _legacyOutlined;
@@ -92,9 +100,13 @@ class AppButton extends StatelessWidget {
       AppButtonSize.large => 52.0,
     };
     final textStyle = size == AppButtonSize.small
-        ? AppTypography.labelMedium
-        : AppTypography.labelLarge;
-    final hPad = size == AppButtonSize.small ? AppSpacing.md : AppSpacing.xl;
+        ? context.text.label
+        : context.text.labelLarge;
+    final hPad = size == AppButtonSize.small
+        ? AppSpacing.md
+        : trailingLabel == null
+            ? AppSpacing.xl
+            : AppSpacing.screenHorizontal;
 
     final child = AnimatedSwitcher(
       duration: AppMotion.fast,
@@ -107,8 +119,11 @@ class AppButton extends StatelessWidget {
             )
           : Row(
               key: const ValueKey('label'),
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize:
+                  trailingLabel == null ? MainAxisSize.min : MainAxisSize.max,
+              mainAxisAlignment: trailingLabel == null
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.spaceBetween,
               children: [
                 if (leadingIcon != null) ...[
                   Icon(leadingIcon,
@@ -116,11 +131,12 @@ class AppButton extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sm),
                 ],
                 Flexible(
-                  child: Text(label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center),
+                  child: Text(label, textAlign: TextAlign.center),
                 ),
+                if (trailingLabel != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(trailingLabel!),
+                ],
                 if (trailingIcon != null) ...[
                   const SizedBox(width: AppSpacing.sm),
                   Icon(trailingIcon,
@@ -134,12 +150,14 @@ class AppButton extends StatelessWidget {
       onPressed: enabled ? onPressed : null,
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size(height, height)),
-        padding: WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: hPad, vertical: AppSpacing.xs)),
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(
+            horizontal: pill ? AppSpacing.lg : hPad, vertical: AppSpacing.xs)),
         textStyle: WidgetStatePropertyAll(textStyle),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd)),
+          pill
+              ? const StadiumBorder()
+              : RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd)),
         ),
         side: WidgetStatePropertyAll(side),
         backgroundColor: WidgetStateProperty.resolveWith((s) {

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import '../l10n/s.dart';
 import '../l10n/strings/common_strings.dart';
+import 'word_limit.dart';
 
 typedef FieldValidator = String? Function(String? value);
 
@@ -85,6 +86,13 @@ class AppValidators {
         if (s.length > max) return _c.maxLength(field, max);
         return null;
       };
+
+  /// Notes, messages, reviews and reasons.
+  FieldValidator note(String field,
+          {int min = 1, int max = noteLetters, bool optional = false}) =>
+      (v) => countWords(_clean(v)) > noteWords
+          ? _c.maxWords(field, noteWords)
+          : text(field, min: min, max: max, optional: optional)(v);
 
   String? price(String? value) {
     final v = _clean(value);

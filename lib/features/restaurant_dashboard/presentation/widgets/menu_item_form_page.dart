@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/unsaved_changes_guard.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_snackbar.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/app_top_bar.dart';
@@ -15,11 +16,13 @@ import '../../../../shared/widgets/shimmer_loader.dart';
 import '../../application/menu_management_provider.dart';
 import '../../application/restaurant_media_upload.dart';
 import '../../domain/models/owner_menu_item.dart';
+import 'menu_options_sheet.dart';
 import 'photo_upload_field.dart';
-import 'veg_mark.dart';
+import '../../../restaurant/presentation/widgets/veg_mark.dart';
 import '../../../../shared/widgets/busy_overlay.dart';
+import '../../../../shared/widgets/fitted_text.dart';
 
-/// Opens the add / edit dish form full screen.
+/// Opens the add / edit dish form full screen. True when the menu changed.
 Future<bool> showMenuItemForm(BuildContext context,
     {required String restaurantId, OwnerMenuItem? item}) async {
   final saved = await Navigator.of(context).push<bool>(
@@ -130,6 +133,58 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
     }
   }
 
+  Future<void> _delete(OwnerMenuItem item) async {
+    if (_saving) return;
+    final s = context.s.restaurant;
+    final ok = await AppDialog.confirm(
+      context,
+      title: s.deleteDishTitle(item.name),
+      message: s.deleteDishMessage,
+      confirmLabel: context.s.common.delete,
+      destructive: true,
+      icon: Icons.delete_outline_rounded,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await _actions.delete(item.id, imageUrl: item.imageUrl);
+      if (mounted) _close(s.dishDeleted);
+    } on MenuItemInUseException {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await _offerToHide(item);
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _offerToHide(OwnerMenuItem item) async {
+    final s = context.s.restaurant;
+    final hide = await AppDialog.confirm(
+      context,
+      title: s.dishInUseTitle,
+      message: s.dishInUseMessage,
+      confirmLabel: s.hideFromMenu,
+      icon: Icons.visibility_off_outlined,
+    );
+    if (!hide || !mounted) return;
+    setState(() => _saving = true);
+    if (item.isAvailable) await _actions.setAvailable(item.id, false);
+    if (mounted) _close(s.nowHidden(item.name));
+  }
+
+  /// Leaves the form without saving what was typed.
+  void _close(String message) {
+    _actions.discardPhotos(_uploaded);
+    setState(() => _saved = true);
+    AppSnackbar.success(context, message);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop(true);
+    });
+  }
+
   @override
   Widget build(BuildContext context) => BusyOverlay(
       busy: _saving,
@@ -143,7 +198,9 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
     const gap = SizedBox(height: AppSpacing.lg);
 
     return Scaffold(
-      appBar: AppTopBar(title: _editing ? s.editDishTitle : s.newDishTitle),
+      appBar: AppTopBar(
+          showLanguageToggle: true,
+          title: _editing ? s.editDishTitle : s.newDishTitle),
       body: Form(
         onChanged: _touch,
         key: _formKey,
@@ -229,6 +286,21 @@ class _MenuItemFormPageState extends ConsumerState<MenuItemFormPage> {
                     validator:
                         v.text(s.fieldDishOfferShort, max: 40, optional: true),
                   ),
+                  if (widget.item case final item?) ...[
+                    gap,
+                    AppButton(
+                      label: context.s.ops.dishOptions,
+                      variant: AppButtonVariant.outline,
+                      onPressed: () => MenuOptionsSheet.show(context, item),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    AppButton(
+                      label: s.deleteDish,
+                      variant: AppButtonVariant.text,
+                      color: context.palette.error,
+                      onPressed: () => _delete(item),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -296,17 +368,21 @@ class _CategoryPicker extends ConsumerWidget {
       field = DropdownButtonFormField<String?>(
         initialValue: known ? value : null,
         isExpanded: true,
+        itemHeight: null,
         decoration: const InputDecoration(
             prefixIcon: Icon(Icons.category_outlined, size: 20)),
         dropdownColor: p.surface,
         style: context.text.bodyLarge,
+        selectedItemBuilder: (context) => [
+          for (final name in [s.noCategory, for (final cat in cats) cat.name])
+            FittedText(name, style: context.text.bodyLarge),
+        ],
         items: [
           DropdownMenuItem<String?>(value: null, child: Text(s.noCategory)),
           for (final cat in cats)
             DropdownMenuItem<String?>(
               value: cat.id,
-              child:
-                  Text(cat.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(cat.name),
             ),
         ],
         onChanged: onChanged,

@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:khaja_attariya/core/l10n/s.dart';
 import 'package:khaja_attariya/core/router/route_names.dart';
+import 'package:khaja_attariya/core/security/biometric_auth.dart';
+import 'package:khaja_attariya/core/security/device_key.dart';
 import 'package:khaja_attariya/core/theme/app_theme.dart';
 import 'package:khaja_attariya/features/auth/application/auth_provider.dart';
+import 'package:khaja_attariya/features/auth/application/biometric_login.dart';
 import 'package:khaja_attariya/features/auth/data/supabase/auth_repository_impl.dart';
 import 'package:khaja_attariya/features/auth/domain/auth_exceptions.dart';
 import 'package:khaja_attariya/features/auth/domain/models/user_model.dart';
@@ -43,6 +46,50 @@ class _FakeAuthRepository implements AuthRepository {
       throw UnimplementedError(invocation.memberName.toString());
 }
 
+class _NoBiometrics implements BiometricAuth {
+  @override
+  Future<BiometricKind?> availableKind() async => null;
+
+  @override
+  Future<BiometricResult> verify(
+          {required String reason,
+          required String title,
+          required String cancelLabel}) async =>
+      BiometricResult.unavailable;
+}
+
+class _NoDeviceKey implements DeviceKey {
+  @override
+  Future<(BiometricResult, String?)> create(
+          {required String reason, required String cancelLabel}) async =>
+      (BiometricResult.unavailable, null);
+
+  @override
+  Future<(BiometricResult, String?)> sign(String payload,
+          {required String reason, required String cancelLabel}) async =>
+      (BiometricResult.unavailable, null);
+
+  @override
+  Future<void> delete() async {}
+}
+
+class _EmptyVault implements LoginVault {
+  @override
+  Future<SavedDevice?> read() async => null;
+
+  @override
+  Future<void> write(SavedDevice device) async {}
+
+  @override
+  Future<void> clear() async {}
+
+  @override
+  Future<bool> offerDeclined(String userId) async => false;
+
+  @override
+  Future<void> declineOffer(String userId) async {}
+}
+
 UserModel _user(String role) => UserModel(
       id: 'u1',
       fullName: 'Sita Joshi',
@@ -70,10 +117,15 @@ Future<_FakeAuthRepository> _open(WidgetTester tester, String role,
   await tester.pumpWidget(ProviderScope(
     overrides: [
       authRepositoryProvider.overrideWithValue(repo),
+      biometricAuthProvider.overrideWithValue(_NoBiometrics()),
+      loginVaultProvider.overrideWithValue(_EmptyVault()),
+      deviceKeyProvider.overrideWithValue(_NoDeviceKey()),
       unreadCountProvider.overrideWith((ref, id) => const AsyncValue.data(0)),
     ],
     child: MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
   ));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(S.en.account.edit));
   await tester.pumpAndSettle();
   return repo;
 }
@@ -129,11 +181,16 @@ void main() {
         block: AccountDeletionBlock.activeOrders);
     await _confirmDelete(tester);
     expect(repo.signOuts, 0);
-    expect(find.text(S.en.account.deleteBlockedActiveOrders), findsOneWidget);
+    final reason = find.text(S.en.account.deleteBlockedActiveOrders);
+    expect(reason.hitTestable(), findsOneWidget,
+        reason: 'the message must not lie behind the sheet');
+    await tester.pump(const Duration(seconds: 6));
+    expect(reason, findsNothing);
   });
 
   testWidgets('admins do not see the delete action', (tester) async {
     await _open(tester, 'admin');
+    expect(find.text(S.en.common.saveChanges), findsOneWidget);
     expect(find.text(S.en.account.deleteAccount), findsNothing);
   });
 }

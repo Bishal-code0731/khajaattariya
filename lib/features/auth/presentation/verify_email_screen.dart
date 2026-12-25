@@ -8,7 +8,7 @@ import '../../../core/l10n/s.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../application/auth_provider.dart';
@@ -166,17 +166,14 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(s.didntGetCode,
-                  style: AppTypography.bodyMedium
-                      .copyWith(color: p.textSecondary)),
+              Text(s.didntGetCode, style: context.text.secondary),
               _secondsLeft > 0
                   ? Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm, vertical: AppSpacing.md),
                       child: Text(
                         s.resendIn(_secondsLeft),
-                        style: AppTypography.labelMedium
-                            .copyWith(color: p.textHint),
+                        style: context.text.label.copyWith(color: p.textHint),
                       ),
                     )
                   : TextButton(

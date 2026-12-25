@@ -9,7 +9,7 @@ Future<void> confirmAndLogout(BuildContext context, WidgetRef ref) async {
   final s = context.s;
   final ok = await AppDialog.confirm(
     context,
-    title: s.restaurant.logoutConfirmTitle,
+    title: s.account.logoutTitle,
     message: s.restaurant.logoutConfirmMessage,
     confirmLabel: s.common.logout,
     icon: Icons.logout_rounded,

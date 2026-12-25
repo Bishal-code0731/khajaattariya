@@ -15,14 +15,14 @@ import '../../domain/models/address_model.dart';
 import 'address_card.dart';
 import '../../../../shared/widgets/busy_overlay.dart';
 
-/// Opens the add / edit address sheet.
-Future<void> showAddressFormSheet(
+/// Opens the add / edit address sheet; true when an address was saved.
+Future<bool?> showAddressFormSheet(
   BuildContext context, {
   required String userId,
   AddressModel? existing,
   bool forceDefault = false,
 }) {
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -126,7 +126,7 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
       }
       if (!mounted) return;
       final msg = context.s.account.addressSaved;
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
       AppSnackbar.success(context, msg);
     } catch (e) {
       if (!mounted) return;

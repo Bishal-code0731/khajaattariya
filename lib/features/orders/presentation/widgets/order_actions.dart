@@ -27,7 +27,8 @@ bool _needsPayment(WidgetRef ref, OrderModel order) {
   if (payments == null) return false;
   return !payments.any((p) =>
       p.orderId == order.id &&
-      (p.status == 'pending' || p.status == 'completed'));
+      (p.status == 'completed' ||
+          (p.status == 'pending' && p.method == 'cash')));
 }
 
 void _openRating(BuildContext context, OrderModel order) {

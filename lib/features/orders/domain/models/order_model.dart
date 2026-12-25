@@ -110,7 +110,14 @@ class OrderModel {
   final String? cancelledBy;
 
   final bool paymentReady;
+
+  /// When the restaurant could first accept: at once for cash, after paying
+  /// for the rest.
+  final DateTime? paymentReadyAt;
   final DateTime? arrivedAt;
+
+  /// When the customer told the waiting rider they are on their way out.
+  final DateTime? customerComingAt;
   final DateTime createdAt;
   final DateTime? updatedAt;
   final List<OrderItemModel> items;
@@ -139,7 +146,9 @@ class OrderModel {
     this.cancelReason,
     this.cancelledBy,
     this.paymentReady = true,
+    this.paymentReadyAt,
     this.arrivedAt,
+    this.customerComingAt,
     required this.createdAt,
     this.updatedAt,
     this.items = const [],
@@ -188,8 +197,14 @@ class OrderModel {
       cancelReason: map['cancel_reason'] as String?,
       cancelledBy: map['cancelled_by'] as String?,
       paymentReady: map['payment_ready'] as bool? ?? true,
+      paymentReadyAt: map['payment_ready_at'] is String
+          ? DateTime.tryParse(map['payment_ready_at'] as String)
+          : null,
       arrivedAt: map['arrived_at'] is String
           ? DateTime.tryParse(map['arrived_at'] as String)
+          : null,
+      customerComingAt: map['customer_coming_at'] is String
+          ? DateTime.tryParse(map['customer_coming_at'] as String)
           : null,
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: map['updated_at'] == null

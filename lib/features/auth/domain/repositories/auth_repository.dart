@@ -1,5 +1,12 @@
 import '../models/user_model.dart';
 
+class DeviceChallenge {
+  const DeviceChallenge({required this.id, required this.payload});
+
+  final String id;
+  final String payload;
+}
+
 abstract class AuthRepository {
   Future<UserModel> signUp({
     required String email,
@@ -13,6 +20,23 @@ abstract class AuthRepository {
   Future<UserModel> signIn({required String email, required String password});
 
   Future<void> signOut();
+
+  /// Trusts this phone's device key for the signed-in user after the server
+  /// re-checks [password]. Returns the device id.
+  Future<String> registerDevice({
+    required String password,
+    required String publicKey,
+    required String deviceName,
+  });
+
+  /// One-time text for the device key to sign.
+  Future<DeviceChallenge> startDeviceLogin(String deviceId);
+
+  Future<UserModel> finishDeviceLogin(
+      {required String challengeId, required String signature});
+
+  /// Removes the device from the signed-in user's trusted devices.
+  Future<void> forgetDevice(String deviceId);
 
   /// [redirectTo] is the link the reset email opens (deep link / web URL).
   Future<void> sendPasswordResetEmail(String email, {String? redirectTo});
@@ -30,6 +54,9 @@ abstract class AuthRepository {
   Future<void> verifyRecoveryOtp({required String email, required String code});
 
   Future<void> deleteAccount();
+
+  /// Makes the next [authStateChanges] load the profile again, after an edit.
+  void forgetLoadedProfile();
 
   Future<UserModel?> getCurrentUser();
 

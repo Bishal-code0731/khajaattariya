@@ -28,6 +28,20 @@ class AppError implements Exception {
   String toString() => 'AppError.${kind.name}';
 }
 
+/// True when the phone could not reach the server at all.
+bool isNetworkError(Object? error) {
+  if (error == null || error is UserFacingException) return false;
+  final text = error.toString().toLowerCase();
+  return const [
+    'socketexception',
+    'failed host lookup',
+    'clientexception',
+    'network is unreachable',
+    'xmlhttprequest error',
+    'connection refused',
+  ].any(text.contains);
+}
+
 /// The one way to turn any error into text for the user.
 String userMessage(BuildContext context, Object? error) =>
     userMessageFor(context.s.common, error);
@@ -49,15 +63,7 @@ String userMessageFor(CommonStrings c, Object? error) {
   if (backend != null) return backend;
   if (error is TimeoutException) return c.errTimeout;
 
-  final text = error.toString().toLowerCase();
-  if (text.contains('socketexception') ||
-      text.contains('failed host lookup') ||
-      text.contains('clientexception') ||
-      text.contains('network is unreachable') ||
-      text.contains('xmlhttprequest error') ||
-      text.contains('connection refused')) {
-    return c.errNoInternet;
-  }
+  if (isNetworkError(error)) return c.errNoInternet;
 
   // Plain `Exception('…')` thrown by our own code carries a readable message.
   final raw = error.toString();

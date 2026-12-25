@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
 
 /// One jump target in the sticky bar (a menu section, Reviews or Info).
 class MenuJumpTarget {
@@ -57,41 +58,99 @@ class _MenuSectionBarState extends State<MenuSectionBar> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final s = context.s.customer;
-    return Semantics(
-      container: true,
-      label: s.jumpToSection,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.screenHorizontal, vertical: AppSpacing.sm),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FilterChip(
-              avatar: widget.vegOnly
-                  ? null
-                  : Icon(Icons.eco_outlined, size: 16, color: p.success),
-              label: Text(s.vegOnly),
-              selected: widget.vegOnly,
-              onSelected: widget.onVegOnlyChanged,
-            ),
-            Container(
-              width: 1,
-              margin: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              color: p.border,
-            ),
-            for (final t in widget.targets) ...[
-              ChoiceChip(
-                key: _keys.putIfAbsent(t.id, () => GlobalKey()),
-                label: Text(t.label),
-                selected: t.id == widget.activeId,
-                showCheckmark: false,
-                onSelected: (_) => widget.onJump(t.id),
+    final text = context.text;
+
+    Widget tab(MenuJumpTarget target) {
+      final active = target.id == widget.activeId;
+      return Semantics(
+        key: _keys.putIfAbsent(target.id, () => GlobalKey()),
+        button: true,
+        selected: active,
+        child: InkWell(
+          onTap: () => widget.onJump(target.id),
+          child: Container(
+            constraints:
+                const BoxConstraints(minWidth: AppSpacing.minTouchTarget),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                      width: 3, color: active ? p.brand : Colors.transparent),
+                ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              child: Align(
+                widthFactor: 1,
+                child: Text(target.label,
+                    style: text.h3
+                        .copyWith(color: active ? null : p.textSecondary)),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            container: true,
+            label: s.jumpToSection,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final t in widget.targets) tab(t)],
+              ),
+            ),
+          ),
+        ),
+        _VegSwitch(value: widget.vegOnly, onChanged: widget.onVegOnlyChanged),
+      ],
+    );
+  }
+}
+
+/// "Veg": green text that turns into a soft green pill while it is on.
+class _VegSwitch extends StatelessWidget {
+  const _VegSwitch({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final s = context.s.customer;
+    return Semantics(
+      toggled: value,
+      label: s.vegOnly,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: s.vegOnly,
+        child: TextButton(
+          onPressed: () => onChanged(!value),
+          style: TextButton.styleFrom(
+            foregroundColor: p.brand,
+            backgroundColor: value ? p.brandSoft : null,
+            textStyle: context.text.labelLarge,
+            minimumSize: const Size(AppSpacing.minTouchTarget, 40),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            shape: const StadiumBorder(),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (value) ...[
+                const Icon(Icons.check_rounded, size: 18),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              Text(s.vegShort),
             ],
-          ],
+          ),
         ),
       ),
     );

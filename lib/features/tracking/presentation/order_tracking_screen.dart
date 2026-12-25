@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/error_state_view.dart';
+import '../../../shared/scenes/chiya_loader.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../orders/application/order_provider.dart';
 import '../../orders/domain/models/order_model.dart';
@@ -61,7 +62,10 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
       ),
       body: positionAsync.when(
         skipLoadingOnRefresh: true,
-        loading: () => const AppLoader.fullscreen(),
+        loading: () => ChiyaLoader(
+          skeleton: const AppLoader.fullscreen(),
+          onRetry: () => ref.invalidate(orderPositionProvider(widget.orderId)),
+        ),
         error: (e, _) => AppErrorState(
           error: e,
           icon: Icons.location_off_outlined,

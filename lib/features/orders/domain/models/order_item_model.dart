@@ -1,6 +1,8 @@
 class OrderItemModel {
   final String id;
   final String orderId;
+
+  /// Empty when the restaurant has deleted the dish.
   final String menuItemId;
   final String name;
   final double price;
@@ -25,7 +27,7 @@ class OrderItemModel {
     return OrderItemModel(
       id: map['id'] as String,
       orderId: map['order_id'] as String,
-      menuItemId: map['menu_item_id'] as String,
+      menuItemId: map['menu_item_id'] as String? ?? '',
       name: map['name'] as String,
       price: (map['price'] as num).toDouble(),
       quantity: map['quantity'] as int,

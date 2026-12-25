@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_text_styles.dart';
+import 'fitted_text.dart';
+import '../../core/l10n/s.dart';
+import '../../core/utils/word_limit.dart';
 
 /// Labelled text field used in every form.
 class AppTextField extends StatefulWidget {
@@ -24,6 +27,7 @@ class AppTextField extends StatefulWidget {
     this.maxLines = 1,
     this.minLines,
     this.maxLength,
+    this.maxWords,
     this.onChanged,
     this.onSubmitted,
     this.onTap,
@@ -34,7 +38,7 @@ class AppTextField extends StatefulWidget {
     this.focusNode,
     this.showToggleTooltip,
     this.hideToggleTooltip,
-  });
+  }) : assert(maxWords == null || controller != null);
 
   final String label;
   final String? hint;
@@ -52,6 +56,10 @@ class AppTextField extends StatefulWidget {
   final int maxLines;
   final int? minLines;
   final int? maxLength;
+
+  /// Stops at this many words and counts them under the box; needs a
+  /// [controller].
+  final int? maxWords;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onTap;
@@ -98,7 +106,7 @@ class _AppTextFieldState extends State<AppTextField> {
           padding: const EdgeInsets.only(bottom: AppSpacing.xs + 2, left: 2),
           child: Text(
             w.label,
-            style: AppTypography.labelMedium
+            style: context.text.label
                 .copyWith(color: w.enabled ? p.textPrimary : p.textHint),
           ),
         ),
@@ -125,17 +133,31 @@ class _AppTextFieldState extends State<AppTextField> {
           onFieldSubmitted: w.onSubmitted,
           onTap: w.onTap,
           autofillHints: w.autofillHints,
-          inputFormatters: w.inputFormatters,
+          inputFormatters: [
+            ...?w.inputFormatters,
+            if (w.maxWords != null) WordLimitFormatter(w.maxWords!),
+          ],
+          buildCounter: w.maxWords == null
+              ? null
+              : (context,
+                      {required currentLength,
+                      required isFocused,
+                      required maxLength}) =>
+                  Text(
+                      wordCounter(context.s.common, w.controller!.text,
+                          w.maxWords!, maxLength),
+                      style: context.text.caption),
           textCapitalization: w.textCapitalization,
-          style: AppTypography.bodyLarge
+          style: context.text.bodyLarge
               .copyWith(color: w.enabled ? p.textPrimary : p.textHint),
           cursorColor: p.brand,
           decoration: InputDecoration(
             hintText: w.hint,
             helperText: w.helper,
-            helperMaxLines: 2,
-            errorMaxLines: 3,
-            counterText: w.maxLength != null && w.maxLines > 1 ? null : '',
+            counterText:
+                w.maxWords != null || (w.maxLength != null && w.maxLines > 1)
+                    ? null
+                    : '',
             prefixIcon:
                 w.prefixIcon != null ? Icon(w.prefixIcon, size: 20) : null,
             suffixIcon: suffix,
@@ -181,9 +203,10 @@ class AppSearchField extends StatelessWidget {
       readOnly: readOnly,
       autofocus: autofocus,
       textInputAction: TextInputAction.search,
-      style: AppTypography.bodyLarge.copyWith(color: p.textPrimary),
+      style: context.text.bodyLarge,
       decoration: InputDecoration(
-        hintText: hint,
+        hint: FittedText(hint,
+            style: context.text.bodyLarge.copyWith(color: p.textSecondary)),
         prefixIcon: const Icon(Icons.search_rounded),
         suffixIcon: onClear == null
             ? null
@@ -191,20 +214,7 @@ class AppSearchField extends StatelessWidget {
                 tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                 icon: const Icon(Icons.close_rounded, size: 20),
                 onPressed: onClear),
-        fillColor: p.surfaceAlt,
-        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-          borderSide: BorderSide(color: p.brand, width: 1.4),
-        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
       ),
     );
   }

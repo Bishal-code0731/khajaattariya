@@ -1,5 +1,7 @@
 library;
 
+import '../../orders/domain/models/order_model.dart';
+
 DateTime _date(Object? v) => v is String ? DateTime.parse(v) : DateTime.now();
 double _num(Object? v) => (v as num?)?.toDouble() ?? 0;
 Map<String, dynamic> _map(Object? v) =>
@@ -51,6 +53,7 @@ class AdminRestaurant {
     required this.isFeatured,
     required this.approvalNote,
     required this.createdAt,
+    this.isOpen = true,
   });
 
   final String id;
@@ -63,6 +66,9 @@ class AdminRestaurant {
   final bool isApproved;
   final bool isActive;
   final bool isFeatured;
+
+  /// Taking orders now, as the owner set it.
+  final bool isOpen;
   final String? approvalNote;
   final DateTime createdAt;
 
@@ -88,6 +94,7 @@ class AdminRestaurant {
       isApproved: m['is_approved'] as bool? ?? false,
       isActive: m['is_active'] as bool? ?? true,
       isFeatured: m['is_featured'] as bool? ?? false,
+      isOpen: m['is_open'] as bool? ?? true,
       approvalNote: m['approval_note'] as String?,
       createdAt: _date(m['created_at']),
     );
@@ -113,6 +120,25 @@ class AdminOrder {
   final double totalAmount;
   final String paymentMethod;
   final DateTime createdAt;
+
+  OrderStatus get step => OrderStatus.fromString(status);
+
+  bool get isRunning =>
+      step != OrderStatus.delivered && step != OrderStatus.cancelled;
+
+  bool get needsRider => step == OrderStatus.ready;
+
+  /// Has taken longer than it should at this step. Minutes count from when
+  /// the order was placed.
+  bool isLateAt(DateTime now) {
+    final minutes = now.difference(createdAt).inMinutes;
+    return switch (step) {
+      OrderStatus.pending => minutes >= 10,
+      OrderStatus.ready => minutes >= 15,
+      OrderStatus.delivered || OrderStatus.cancelled => false,
+      _ => minutes >= 60,
+    };
+  }
 
   factory AdminOrder.fromMap(Map<String, dynamic> m) => AdminOrder(
         id: m['id'] as String,
@@ -238,6 +264,7 @@ class AdminRefund {
     required this.customerName,
     required this.orderTotal,
     required this.createdAt,
+    this.processedAt,
   });
 
   final String id;
@@ -248,6 +275,9 @@ class AdminRefund {
   final String? customerName;
   final double? orderTotal;
   final DateTime createdAt;
+
+  /// When the money was sent back.
+  final DateTime? processedAt;
 
   factory AdminRefund.fromMap(Map<String, dynamic> m) {
     final order = _map(m['orders']);
@@ -260,6 +290,9 @@ class AdminRefund {
       customerName: _map(order['profiles'])['full_name'] as String?,
       orderTotal: (order['total_amount'] as num?)?.toDouble(),
       createdAt: _date(m['created_at']),
+      processedAt: m['processed_at'] is String
+          ? DateTime.parse(m['processed_at'] as String)
+          : null,
     );
   }
 }

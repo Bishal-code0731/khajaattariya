@@ -45,6 +45,16 @@ class SupabaseOwnerRestaurantRepository implements OwnerRestaurantRepository {
   }
 
   @override
+  Future<void> setOffer(String restaurantId, String? offer) async {
+    final updated = await supabase
+        .from('restaurants')
+        .update({'offer': offer})
+        .eq('id', restaurantId)
+        .select('id');
+    if (updated.isEmpty) throw StateError('restaurant row not updated');
+  }
+
+  @override
   Future<void> updateDetails(
       String restaurantId, RestaurantDetailsInput input) async {
     final updated = await supabase

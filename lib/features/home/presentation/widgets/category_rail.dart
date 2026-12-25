@@ -1,60 +1,98 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../shared/widgets/dish_art.dart';
 import '../../../../shared/widgets/shimmer_loader.dart';
 import '../../domain/models/category_model.dart';
-import 'category_icon.dart';
+import '../../../../shared/widgets/fitted_text.dart';
 
-/// Horizontal row of round category buttons ("Momo", "Thali", …).
+/// Grows with the text size, so names stay on one line.
+double _itemWidth(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(68).clamp(68, 110);
+
+/// Row of drawn food categories ("Momo", "Thali", …).
 class CategoryRail extends StatelessWidget {
   const CategoryRail({
     super.key,
     required this.categories,
     required this.selectedId,
     required this.onSelected,
+    this.wide = false,
   });
 
   final List<CategoryModel> categories;
   final String? selectedId;
   final ValueChanged<CategoryModel?> onSelected;
 
-  static double heightFor(BuildContext context) =>
-      64 +
-      MediaQuery.textScalerOf(context)
-              .scale(AppTypography.labelSmall.fontSize ?? 12) *
-          2.6 +
-      AppSpacing.sm;
+  /// Laptop: bigger pictures with more room between them.
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) => _CategoryRow(
+        wide: wide,
+        children: [
+          for (final c in categories)
+            _CategoryButton(
+              category: c,
+              size: wide ? 64 : 56,
+              selected: c.id == selectedId,
+              onTap: () => onSelected(c.id == selectedId ? null : c),
+            ),
+        ],
+      );
+}
+
+/// Spreads the items over the page when they fit, otherwise lets them scroll.
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({required this.children, this.wide = false});
+
+  final List<Widget> children;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: heightFor(context),
-      child: ListView.separated(
-        padding:
-            const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal),
+    return LayoutBuilder(builder: (context, box) {
+      final margin = wide ? 0.0 : AppSpacing.screenHorizontal;
+      final gap = wide ? 28.0 : AppSpacing.sm;
+      final needed =
+          children.length * _itemWidth(context) + (children.length - 1) * gap;
+      final padding = EdgeInsets.symmetric(horizontal: margin);
+      if (!wide && needed <= box.maxWidth - margin * 2) {
+        return Padding(
+          padding: padding,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: children.length > 3
+                ? MainAxisAlignment.spaceBetween
+                : MainAxisAlignment.start,
+            children: children,
+          ),
+        );
+      }
+      return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        itemCount: categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.xs),
-        itemBuilder: (context, i) {
-          final cat = categories[i];
-          final selected = cat.id == selectedId;
-          return _CategoryButton(
-            category: cat,
-            selected: selected,
-            onTap: () => onSelected(selected ? null : cat),
-          );
-        },
-      ),
-    );
+        padding: padding,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: gap,
+          children: children,
+        ),
+      );
+    });
   }
 }
 
 class _CategoryButton extends StatelessWidget {
-  const _CategoryButton(
-      {required this.category, required this.selected, required this.onTap});
+  const _CategoryButton({
+    required this.category,
+    required this.size,
+    required this.selected,
+    required this.onTap,
+  });
 
   final CategoryModel category;
+  final double size;
   final bool selected;
   final VoidCallback onTap;
 
@@ -66,41 +104,33 @@ class _CategoryButton extends StatelessWidget {
       selected: selected,
       label: category.name,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: SizedBox(
-          width: 76,
-          child: Column(
-            children: [
-              const SizedBox(height: AppSpacing.xs),
-              AnimatedContainer(
-                duration: AppMotion.fast,
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: selected ? p.brand : p.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: selected ? p.brand : p.border),
-                ),
-                child: Icon(
-                  categoryIcon(category.name, iconName: category.iconName),
-                  size: 26,
-                  color: selected ? p.onBrand : p.brand,
-                ),
+      child: Material(
+        color: selected ? p.brandSoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: _itemWidth(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Column(
+                children: [
+                  DishArt(
+                      DishKind.firstOf(
+                          [category.name, category.iconName ?? '']),
+                      size: size),
+                  const SizedBox(height: AppSpacing.xs),
+                  FittedText(
+                    category.name,
+                    maxLines: null,
+                    textAlign: TextAlign.center,
+                    style: context.text.label
+                        .copyWith(color: selected ? p.onBrandSoft : null),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.xs + 2),
-              Text(
-                category.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: AppTypography.labelSmall.copyWith(
-                  color: selected ? p.brand : p.textPrimary,
-                  height: 1.15,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -110,34 +140,29 @@ class _CategoryButton extends StatelessWidget {
 
 /// Skeleton for [CategoryRail] while categories load.
 class CategoryRailSkeleton extends StatelessWidget {
-  const CategoryRailSkeleton({super.key});
+  const CategoryRailSkeleton({super.key, this.wide = false});
+
+  final bool wide;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: CategoryRail.heightFor(context),
-      child: ListView.separated(
-        physics: const NeverScrollableScrollPhysics(),
-        padding:
-            const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal),
-        scrollDirection: Axis.horizontal,
-        itemCount: 6,
-        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.xs),
-        itemBuilder: (_, __) => SizedBox(
-          width: 76,
-          child: Column(
-            children: [
-              const SizedBox(height: AppSpacing.xs),
-              AppShimmer(
-                  width: 56,
-                  height: 56,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusFull)),
-              const SizedBox(height: AppSpacing.sm),
-              const AppShimmer(width: 48, height: 10),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _CategoryRow(
+        wide: wide,
+        children: [
+          for (var i = 0; i < 5; i++)
+            SizedBox(
+              width: _itemWidth(context),
+              child: Column(
+                children: [
+                  const SizedBox(height: AppSpacing.xs),
+                  AppShimmer(
+                      width: 56,
+                      height: 56,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusLg)),
+                  const SizedBox(height: AppSpacing.sm),
+                  const AppShimmer(width: 48, height: 12),
+                ],
+              ),
+            ),
+        ],
+      );
 }

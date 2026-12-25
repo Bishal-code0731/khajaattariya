@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_palette.dart';
+import '../../../../shared/widgets/dish_art.dart';
 import '../../domain/models/order_model.dart';
 
 /// Translated labels for order fields, shared by the order screens.
@@ -48,6 +49,16 @@ class OrderLabels {
             : (p.warning, p.warningSoft),
     };
   }
+
+  /// "2 Chicken Momo, 1 Veg Thali"
+  static String itemsLine(BuildContext context, OrderModel order) =>
+      order.items.isEmpty
+          ? context.s.orders.itemsCount(order.itemCount)
+          : order.items.map((i) => '${i.quantity} ${i.name}').join(', ');
+
+  /// What to draw when the restaurant has no photo.
+  static DishKind dish(OrderModel order) => DishKind.firstOf(
+      [...order.items.map((i) => i.name), order.restaurantName]);
 
   /// "3 items · Chicken Momo, Chowmein"
   static String itemsSummary(BuildContext context, OrderModel order) {

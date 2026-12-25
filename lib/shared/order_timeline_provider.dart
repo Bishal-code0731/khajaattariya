@@ -14,8 +14,13 @@ final orderTimelineProvider = StreamProvider.autoDispose
 });
 
 final orderTimelinesBatchProvider = FutureProvider.autoDispose
-    .family<Map<String, List<OrderTimelineEvent>>, List<String>>(
-        (ref, orderIds) async {
-  if (orderIds.isEmpty) return {};
-  return ref.read(orderTimelineRepositoryProvider).fetchTimelines(orderIds);
+    .family<Map<String, List<OrderTimelineEvent>>, String>((ref, key) async {
+  if (key.isEmpty) return {};
+  return ref
+      .read(orderTimelineRepositoryProvider)
+      .fetchTimelines(key.split(','));
 });
+
+/// A list is never equal to a new copy of itself, so the ids are joined.
+/// With a list as the key, every rebuild would load the timelines again.
+String timelineKey(Iterable<String> orderIds) => orderIds.join(',');

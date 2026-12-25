@@ -5,6 +5,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../core/utils/word_limit.dart';
 
 enum CancelActor { customer, restaurant, admin }
 
@@ -91,17 +92,6 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: p.border,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
             Text(widget.decline ? s.rejectReasonTitle : s.cancelReasonTitle,
                 style: text.h2),
             if (widget.actor != CancelActor.customer) ...[
@@ -127,7 +117,10 @@ class _CancelReasonSheetState extends State<CancelReasonSheet> {
                 label: s.otherReasonLabel,
                 controller: _other,
                 autofocus: true,
-                maxLength: 200,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: shortNoteLetters,
+                maxWords: noteWords,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) {
                   if (_error != null) setState(() => _error = null);

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:khaja_attariya/core/errors/user_message.dart';
 import 'package:khaja_attariya/core/l10n/s.dart';
 import 'package:khaja_attariya/core/theme/app_theme.dart';
-import 'package:khaja_attariya/features/cart/presentation/widgets/coupon_card.dart';
+import 'package:khaja_attariya/features/cart/presentation/widgets/coupon_line.dart';
 import 'package:khaja_attariya/features/payments/application/coupon_provider.dart';
 import 'package:khaja_attariya/features/payments/domain/models/coupon_model.dart';
 import 'package:khaja_attariya/features/payments/domain/repositories/coupon_repository.dart';
@@ -96,8 +96,8 @@ void main() {
       const problem =
           CouponProblem(CouponProblemKind.belowMinimum, minOrderAmount: 500);
       expect(couponErrorText(ctx, problem), contains('500'));
-      expect(
-          couponErrorText(ctx, problem), S.en.customer.couponMinimum('Rs 500'));
+      expect(couponErrorText(ctx, problem),
+          S.en.customer.couponMinimum('Rs\u00A0500'));
     });
   });
 

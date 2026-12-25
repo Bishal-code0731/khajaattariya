@@ -8,9 +8,13 @@ import '../../orders/domain/models/order_model.dart';
 import 'cart_notifier.dart';
 
 class ReorderResult {
-  const ReorderResult({required this.added, required this.missing});
+  const ReorderResult(
+      {required this.added, required this.missing, this.closed = false});
   final int added;
   final int missing;
+
+  /// Nothing was added because the restaurant is closed now.
+  final bool closed;
 }
 
 typedef ReorderLine = (FoodItemModel, int, List<SelectedOption>);
@@ -67,6 +71,9 @@ Future<ReorderResult> reorderIntoCart(WidgetRef ref, OrderModel order) async {
       .read(restaurantRepositoryProvider)
       .getMenuItems(order.restaurantId);
   final plan = planReorder(order.items, menu);
+  if (plan.lines.any((line) => !line.$1.restaurantOpen)) {
+    return const ReorderResult(added: 0, missing: 0, closed: true);
+  }
   final cart = ref.read(cartNotifierProvider.notifier);
   for (final (food, qty, options) in plan.lines) {
     cart.addItem(food, options: options, quantity: qty);

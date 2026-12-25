@@ -6,12 +6,6 @@ abstract class CouponRepository {
   Future<bool> hasCustomerUsed(
       {required String couponId, required String customerId});
 
-  Future<void> recordUsage({
-    required String couponId,
-    required String customerId,
-    required Map<String, double> discountPerOrder,
-  });
-
   Future<List<CouponModel>> allCoupons();
 
   Future<void> createCoupon({

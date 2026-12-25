@@ -2,6 +2,8 @@ import '../../../cart/domain/models/cart_state.dart';
 import '../models/order_model.dart';
 
 abstract class OrderRepository {
+  /// Places the order and its coupon together. The same [checkoutKey] never
+  /// creates a second order, so a retry after a timeout is safe.
   Future<List<OrderModel>> placeOrder({
     required CartState cart,
     required String customerId,
@@ -9,6 +11,8 @@ abstract class OrderRepository {
     String? notes,
     double? deliveryLat,
     double? deliveryLng,
+    String? couponId,
+    required String checkoutKey,
   });
 
   Future<List<OrderModel>> getCustomerOrders(String customerId);
@@ -20,6 +24,9 @@ abstract class OrderRepository {
 
   Stream<List<OrderModel>> watchRestaurantOrders(String restaurantId);
 
+  /// When each of these orders was delivered.
+  Future<Map<String, DateTime>> deliveryTimes(List<String> orderIds);
+
   /// Ready orders with no rider yet.
   Stream<List<OrderModel>> watchAvailableOrders();
 
@@ -27,7 +34,7 @@ abstract class OrderRepository {
 
   Future<List<OrderModel>> getRiderOrdersSince(String riderId, DateTime since);
 
-  Stream<List<OrderModel>> watchCustomerOrders(String customerId);
+  Stream<List<OrderModel>> watchCustomerOrders(String customerId, {int? limit});
 
   Stream<OrderModel?> watchOrder(String orderId);
 

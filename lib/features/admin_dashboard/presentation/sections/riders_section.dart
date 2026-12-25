@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/enums/user_role.dart';
 import '../../../../core/l10n/s.dart';
-import '../../../../core/theme/app_palette.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_dialog.dart';
@@ -14,97 +11,133 @@ import '../../../rider/domain/models/rider_model.dart';
 import '../../application/admin_actions.dart';
 import '../../application/admin_queries.dart';
 import '../widgets/admin_busy.dart';
-import '../widgets/admin_filter_bar.dart';
-import '../widgets/admin_list.dart';
 import '../widgets/admin_note_dialog.dart';
-import '../widgets/admin_tag.dart';
+import '../widgets/admin_page_list.dart';
+import '../widgets/admin_rows.dart';
+import '../widgets/admin_sheet.dart';
 
-/// Rider approvals plus each rider's vehicle and cash in hand.
-class RidersSection extends ConsumerStatefulWidget {
+bool _refused(RiderModel r) =>
+    !r.isApproved && (r.approvalNote?.trim().isNotEmpty ?? false);
+
+/// Riders who want to join, then those on the app with the cash they hold.
+class RidersSection extends ConsumerWidget {
   const RidersSection({super.key});
 
   @override
-  ConsumerState<RidersSection> createState() => _RidersSectionState();
-}
-
-class _RidersSectionState extends ConsumerState<RidersSection> {
-  bool _approved = false;
-
-  Future<void> _refresh() async {
-    ref.invalidate(adminRiderCashProvider);
-    ref.invalidate(allRidersProvider);
-    await ref.read(allRidersProvider.future);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s.admin;
-    final async = ref.watch(allRidersProvider);
-    final cash = ref.watch(adminRiderCashProvider).valueOrNull ??
-        const <String, double>{};
+    final cash = ref.watch(adminRiderCashProvider).valueOrNull;
     final limit = double.tryParse(
         ref.watch(platformSettingsProvider).valueOrNull?['cod_cash_limit'] ??
             '');
-    final all = async.valueOrNull ?? const <RiderModel>[];
-
-    return AdminAsyncList<RiderModel>(
-      value: async.whenData((list) {
-        final items = list.where((r) => r.isApproved == _approved).toList();
-        if (!_approved) {
-          // Never-reviewed first, oldest first.
-          int rank(RiderModel r) =>
-              (r.approvalNote?.trim().isNotEmpty ?? false) ? 1 : 0;
-          items.sort((a, b) {
-            final byRank = rank(a).compareTo(rank(b));
-            return byRank != 0 ? byRank : a.createdAt.compareTo(b.createdAt);
-          });
+    return AdminPageList<List<RiderModel>>(
+      value: ref.watch(allRidersProvider),
+      onRefresh: () {
+        ref.invalidate(adminRiderCashProvider);
+        return ref.refresh(allRidersProvider.future);
+      },
+      rows: (all) {
+        final joining = all.where((r) => !r.isApproved && !_refused(r)).toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+        final onApp = [
+          ...all.where((r) => r.isApproved && r.isOnline),
+          ...all.where((r) => r.isApproved && !r.isOnline),
+        ];
+        final refused = all.where(_refused).toList();
+        if (all.isEmpty) {
+          return [
+            AppEmptyState(
+                icon: Icons.two_wheeler_outlined,
+                title: s.ridersEmpty,
+                subtitle: s.ridersPendingEmptyHint,
+                compact: true),
+          ];
         }
-        return items;
-      }),
-      onRefresh: _refresh,
-      header: Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: AdminFilterBar<bool>(
-          selected: _approved,
-          onSelected: (v) => setState(() => _approved = v),
-          options: [
-            AdminFilterOption(false, s.pending,
-                count: all.where((r) => !r.isApproved).length),
-            AdminFilterOption(true, s.approved,
-                count: all.where((r) => r.isApproved).length),
+        return [
+          if (joining.isNotEmpty) ...[
+            AdminHeading(s.wantToJoin, first: true),
+            ...withLines(
+                [for (final r in joining) _Asking(r, key: ValueKey(r.id))]),
           ],
-        ),
-      ),
-      empty: AppEmptyState(
-        icon: _approved ? Icons.two_wheeler_rounded : Icons.task_alt_rounded,
-        title: _approved ? s.ridersEmpty : s.ridersPendingEmpty,
-        subtitle: _approved ? null : s.ridersPendingEmptyHint,
-        compact: true,
-      ),
-      itemBuilder: (context, r) => _RiderRow(
-          key: ValueKey(r.id),
-          rider: r,
-          cashInHand: cash[r.id] ?? 0,
-          cashLimit: limit),
+          AdminHeading(s.onTheApp, first: joining.isEmpty),
+          if (onApp.isEmpty) AdminLine(s.ridersEmpty),
+          ...withLines([
+            for (final r in onApp)
+              _OnApp(r,
+                  key: ValueKey(r.id),
+                  cash: cash == null ? null : cash[r.id] ?? 0,
+                  limit: limit),
+          ]),
+          if (refused.isNotEmpty) AdminHeading(s.turnedDown),
+          ...withLines(
+              [for (final r in refused) _Asking(r, key: ValueKey(r.id))]),
+        ];
+      },
     );
   }
 }
 
-class _RiderRow extends ConsumerStatefulWidget {
-  const _RiderRow(
-      {super.key,
-      required this.rider,
-      required this.cashInHand,
-      required this.cashLimit});
+class _OnApp extends StatelessWidget {
+  const _OnApp(this.rider,
+      {super.key, required this.cash, required this.limit});
+
   final RiderModel rider;
-  final double cashInHand;
-  final double? cashLimit;
+  final double? cash;
+  final double? limit;
 
   @override
-  ConsumerState<_RiderRow> createState() => _RiderRowState();
+  Widget build(BuildContext context) {
+    final s = context.s.admin;
+    final r = rider;
+    final held = cash;
+    final over = held != null && limit != null && held > limit!;
+    final name = r.fullName.isEmpty ? s.unknown : r.fullName;
+    final state = r.isOnline ? s.online : s.offline;
+    return AdminRow(
+      title: name,
+      lines: [
+        [
+          state,
+          if (held != null) s.holds(AppFormat.money(context, held)),
+        ].join('. '),
+      ],
+      warning: over ? s.overCashLimit : null,
+      opens: true,
+      onTap: () => showAdminSheet(
+        context,
+        AdminSheetBody(
+          name: name,
+          lines: [state, s.joined(AppFormat.date(context, r.createdAt))],
+          phone: r.phone,
+          children: [
+            AdminFact(
+                s.vehicleLabel,
+                [
+                  s.vehicle(r.vehicleType),
+                  if (r.vehicleNumber?.isNotEmpty == true) r.vehicleNumber!,
+                ].join(' · ')),
+            AdminFact(s.deliveriesDone, '${r.totalDeliveries}'),
+            if (held != null)
+              AdminFact(s.cashHeld, AppFormat.money(context, held)),
+            if (limit != null)
+              AdminFact(s.setCodLimit, AppFormat.money(context, limit!)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _RiderRowState extends ConsumerState<_RiderRow> with AdminBusy {
+/// A rider who asked to join, or was told no before.
+class _Asking extends ConsumerStatefulWidget {
+  const _Asking(this.rider, {super.key});
+  final RiderModel rider;
+
+  @override
+  ConsumerState<_Asking> createState() => _AskingState();
+}
+
+class _AskingState extends ConsumerState<_Asking> with AdminBusy {
   String get _name => widget.rider.fullName.isEmpty
       ? context.s.admin.unknown
       : widget.rider.fullName;
@@ -135,66 +168,38 @@ class _RiderRowState extends ConsumerState<_RiderRow> with AdminBusy {
   @override
   Widget build(BuildContext context) {
     final s = context.s.admin;
-    final p = context.palette;
     final r = widget.rider;
-    final rejected =
-        !r.isApproved && (r.approvalNote?.trim().isNotEmpty ?? false);
-    final overLimit =
-        widget.cashLimit != null && widget.cashInHand > widget.cashLimit!;
-    final vehicle = [
-      s.vehicle(r.vehicleType),
-      if (r.vehicleNumber?.isNotEmpty == true) r.vehicleNumber!
-    ].join(' · ');
-
+    final refused = _refused(r);
     return AdminRow(
-      leading: AdminAvatar(name: _name, color: UserRole.rider.color),
       title: _name,
       lines: [
-        [if (r.phone?.isNotEmpty == true) AppFormat.phone(r.phone!), vehicle]
-            .join(' · '),
-        if (r.isApproved)
-          '${s.deliveries(r.totalDeliveries)} · ${s.cashInHand(AppFormat.money(context, widget.cashInHand))}'
-        else
-          AppFormat.date(context, r.createdAt),
+        [
+          if (r.phone?.isNotEmpty == true) AppFormat.phone(r.phone!),
+          s.vehicle(r.vehicleType),
+          if (r.vehicleNumber?.isNotEmpty == true) r.vehicleNumber!,
+        ].join(' · '),
+        refused
+            ? s.rejectedNote(r.approvalNote!.trim())
+            : AppFormat.timeAgo(context, r.createdAt),
       ],
-      tags: [
-        if (r.isApproved)
-          r.isOnline
-              ? AdminTag(
-                  label: s.online, icon: Icons.circle, tone: AdminTone.success)
-              : AdminTag(label: s.offline, icon: Icons.circle_outlined),
-        if (overLimit)
-          AdminTag(
-              label: s.overCashLimit,
-              icon: Icons.warning_amber_rounded,
-              tone: AdminTone.warning),
-        if (rejected)
-          AdminTag(
-              label: s.rejectedNote(r.approvalNote!),
-              icon: Icons.block_rounded,
-              tone: AdminTone.error),
-      ],
-      actions: r.isApproved
-          ? const []
-          : [
-              AppButton(
+      actions: AdminDecision(
+        no: refused
+            ? null
+            : AppButton(
                 label: s.reject,
                 variant: AppButtonVariant.outline,
-                color: p.error,
-                size: AppButtonSize.small,
-                expand: false,
+                size: AppButtonSize.medium,
                 isLoading: busy == 'reject',
-                onPressed: isBusy || rejected ? null : _reject,
+                onPressed: isBusy ? null : _reject,
               ),
-              AppButton(
-                label: s.approve,
-                leadingIcon: Icons.check_rounded,
-                size: AppButtonSize.small,
-                expand: false,
-                isLoading: busy == 'approve',
-                onPressed: isBusy ? null : _approve,
-              ),
-            ],
+        yes: AppButton(
+          label: s.approve,
+          variant: refused ? AppButtonVariant.tonal : AppButtonVariant.primary,
+          size: AppButtonSize.medium,
+          isLoading: busy == 'approve',
+          onPressed: isBusy ? null : _approve,
+        ),
+      ),
     );
   }
 }

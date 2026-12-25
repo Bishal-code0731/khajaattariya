@@ -17,8 +17,7 @@ void main() {
         builder: (_, __) => const UnsavedChangesGuard(
           dirty: true,
           child: Scaffold(
-              appBar: AppTopBar(title: 'Edit dish', showLanguageToggle: false),
-              body: Text('form')),
+              appBar: AppTopBar(title: 'Edit dish'), body: Text('form')),
         ),
       ),
     ]);

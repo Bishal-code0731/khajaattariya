@@ -5,7 +5,7 @@ import '../../core/l10n/s.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_text_styles.dart';
 
 /// EN | ने switch.
 class LanguageToggle extends ConsumerWidget {
@@ -48,8 +48,7 @@ class LanguageToggle extends ConsumerWidget {
               borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
             ),
             child: Text(lang.shortLabel,
-                style: AppTypography.labelSmall
-                    .copyWith(color: fg, fontSize: 12.5)),
+                style: context.text.overline.copyWith(color: fg)),
           ),
         ),
       );

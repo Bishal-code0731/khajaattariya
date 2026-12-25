@@ -5,7 +5,7 @@ import '../../../../core/router/navigation_extensions.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../application/cart_notifier.dart';
 
@@ -31,8 +31,8 @@ class ViewCartBar extends ConsumerWidget {
           ? const SizedBox(width: double.infinity, key: ValueKey('empty'))
           : Padding(
               key: const ValueKey('bar'),
-              padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
-                  AppSpacing.sm, AppSpacing.screenHorizontal, AppSpacing.sm),
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.md),
               child: Center(
                 heightFactor: 1,
                 child: ConstrainedBox(
@@ -45,67 +45,26 @@ class ViewCartBar extends ConsumerWidget {
                     child: Material(
                       color: p.brand,
                       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      elevation: context.isDark ? 0 : 3,
-                      shadowColor: p.shadow,
                       child: InkWell(
                         borderRadius:
                             BorderRadius.circular(AppSpacing.radiusMd),
                         onTap: () => context.pushOnce(RouteNames.cart),
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 56),
+                          constraints: const BoxConstraints(minHeight: 52),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.lg,
-                                vertical: AppSpacing.sm),
+                                horizontal: 18, vertical: AppSpacing.sm),
                             child: Row(
                               children: [
-                                Container(
-                                  constraints:
-                                      const BoxConstraints(minWidth: 28),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: p.onBrand.withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(
-                                        AppSpacing.radiusXs),
-                                  ),
-                                  child: Text('$count',
-                                      textAlign: TextAlign.center,
-                                      style: AppTypography.labelMedium
+                                Expanded(
+                                  child: Text('${s.viewCart} · $count',
+                                      style: context.text.labelLarge
                                           .copyWith(color: p.onBrand)),
                                 ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        AppFormat.money(context, total),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.labelLarge
-                                            .copyWith(color: p.onBrand),
-                                      ),
-                                      Text(
-                                        '${s.itemsCount(count)} · ${s.plusDelivery}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.bodySmall.copyWith(
-                                            color: p.onBrand
-                                                .withValues(alpha: 0.85)),
-                                      ),
-                                    ],
-                                  ),
-                                ),
                                 const SizedBox(width: AppSpacing.sm),
-                                Text(s.viewCart,
-                                    style: AppTypography.labelLarge
+                                Text(AppFormat.money(context, total),
+                                    style: context.text.labelLarge
                                         .copyWith(color: p.onBrand)),
-                                const SizedBox(width: AppSpacing.xs),
-                                Icon(Icons.arrow_forward_rounded,
-                                    size: 20, color: p.onBrand),
                               ],
                             ),
                           ),

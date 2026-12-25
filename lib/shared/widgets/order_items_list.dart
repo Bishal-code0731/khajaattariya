@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/formatters.dart';
 import '../../features/orders/domain/models/order_item_model.dart';
 
@@ -34,28 +34,69 @@ class OrderItemsList extends StatelessWidget {
                   ),
                   child: Text('${item.quantity}×',
                       textAlign: TextAlign.center,
-                      style: AppTypography.labelSmall
-                          .copyWith(color: p.onBrandSoft)),
+                      style:
+                          context.text.overline.copyWith(color: p.onBrandSoft)),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.name,
-                          style: AppTypography.bodyMedium
-                              .copyWith(color: p.textPrimary)),
+                      Text(item.name, style: context.text.body),
                       if (item.optionNames.isNotEmpty)
-                        Text(item.optionsLabel,
-                            style: AppTypography.bodySmall
-                                .copyWith(color: p.textSecondary)),
+                        Text(item.optionsLabel, style: context.text.caption),
                     ],
                   ),
                 ),
                 if (showSubtotals)
                   Text(AppFormat.money(context, item.subtotal),
-                      style: AppTypography.priceSmall
-                          .copyWith(color: p.textSecondary)),
+                      style:
+                          context.text.price.copyWith(color: p.textSecondary)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Items in large text, to be read from an arm's length in the kitchen or at
+/// the counter.
+class LargeOrderItems extends StatelessWidget {
+  const LargeOrderItems({super.key, required this.items});
+
+  final List<OrderItemModel> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.text;
+    final size = text.h2.copyWith(fontWeight: FontWeight.w500);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 32),
+                  child: Text('${item.quantity}',
+                      style: text.h2.copyWith(color: context.palette.brand)),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name, style: size),
+                      if (item.optionNames.isNotEmpty)
+                        Text(item.optionsLabel,
+                            style: text.bodyLarge.copyWith(
+                                color: context.palette.textSecondary)),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

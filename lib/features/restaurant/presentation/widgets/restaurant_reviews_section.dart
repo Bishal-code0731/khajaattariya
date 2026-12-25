@@ -161,10 +161,7 @@ class _ReviewRow extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.label),
+                      child: Text(name, style: context.text.label),
                     ),
                     Text(AppFormat.timeAgo(context, rating.createdAt),
                         style: context.text.hint),

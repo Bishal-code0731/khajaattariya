@@ -4,7 +4,7 @@ import 'package:khaja_attariya/core/l10n/s.dart';
 import 'package:khaja_attariya/core/theme/app_theme.dart';
 import 'package:khaja_attariya/features/orders/domain/models/order_model.dart';
 import 'package:khaja_attariya/features/orders/presentation/widgets/order_progress_stepper.dart';
-import 'package:khaja_attariya/features/rider_dashboard/presentation/widgets/delivery_route.dart';
+import 'package:khaja_attariya/features/rider_dashboard/presentation/widgets/road_strip.dart';
 import 'package:khaja_attariya/shared/widgets/app_status_badge.dart';
 
 Widget _app(Widget child) =>
@@ -29,17 +29,14 @@ void main() {
     expect(find.text(S.en.common.statusAssigned), findsOneWidget);
   });
 
-  testWidgets('before pickup the rider progress shows nothing done',
-      (tester) async {
-    await tester.pumpWidget(
-        _app(const DeliveryStepProgress(pickedUp: false, delivered: false)));
-    expect(find.byIcon(Icons.check_rounded), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-  });
-
-  testWidgets('after pickup the first step is ticked', (tester) async {
-    await tester.pumpWidget(
-        _app(const DeliveryStepProgress(pickedUp: true, delivered: false)));
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+  testWidgets('the road picture says how far the delivery is', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final stop in RoadStop.values) {
+      await tester
+          .pumpWidget(_app(RoadStrip(stop: stop, label: 'at ${stop.name}')));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('at ${stop.name}'), findsOneWidget);
+    }
+    handle.dispose();
   });
 }

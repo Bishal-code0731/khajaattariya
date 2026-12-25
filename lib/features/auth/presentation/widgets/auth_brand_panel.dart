@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/l10n/s.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/app_logo.dart';
 
 class AuthBrandPanel extends StatelessWidget {
@@ -25,7 +25,7 @@ class AuthBrandPanel extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(text,
-                    style: AppTypography.bodyLarge.copyWith(color: fg)),
+                    style: context.text.bodyLarge.copyWith(color: fg)),
               ),
             ],
           ),
@@ -47,9 +47,7 @@ class AuthBrandPanel extends StatelessWidget {
                   Flexible(
                     child: Text(
                       s.common.appName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.headingMedium
+                      style: context.text.h2
                           .copyWith(color: fg, fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -62,7 +60,7 @@ class AuthBrandPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(s.auth.panelHeadline,
-                        style: AppTypography.displayMedium.copyWith(color: fg)),
+                        style: context.text.h1.copyWith(color: fg)),
                     const SizedBox(height: AppSpacing.xxl),
                     point(Icons.storefront_outlined, s.auth.pointRestaurants),
                     point(Icons.route_outlined, s.auth.pointTracking),
@@ -73,7 +71,7 @@ class AuthBrandPanel extends StatelessWidget {
               const Spacer(),
               Text(
                 s.common.tagline,
-                style: AppTypography.bodyMedium
+                style: context.text.body
                     .copyWith(color: fg.withValues(alpha: 0.8)),
               ),
             ],

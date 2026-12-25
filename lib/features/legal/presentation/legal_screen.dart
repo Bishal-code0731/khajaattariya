@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/s.dart';
+import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -15,6 +17,8 @@ enum LegalDocument {
 
   const LegalDocument(this.asset);
   final String asset;
+
+  LegalDocument get other => this == terms ? privacy : terms;
 
   static LegalDocument fromSlug(String? slug) =>
       slug == 'privacy' ? LegalDocument.privacy : LegalDocument.terms;
@@ -73,6 +77,16 @@ class LegalScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppTopBar(
         title: document == LegalDocument.terms ? s.termsTitle : s.privacyTitle,
+        actions: [
+          TextButton(
+            onPressed: () => context
+                .pushReplacement('${RouteNames.legal}/${document.other.name}'),
+            child: Text(document.other == LegalDocument.terms
+                ? s.termsTitle
+                : s.privacyTitle),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
       ),
       body: FutureBuilder<String>(
         future: rootBundle.loadString(document.asset),

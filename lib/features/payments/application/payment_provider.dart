@@ -39,7 +39,17 @@ class PaymentException implements Exception {
 }
 
 /// Outcome of asking Khalti about a payment.
-enum KhaltiCheckResult { received, pending, failed }
+enum KhaltiCheckResult {
+  received,
+
+  /// Paid, but the order was cancelled or already paid: the money goes back.
+  refunding,
+
+  /// Paid, but the amount doesn't match: our team has to look at it.
+  needsReview,
+  pending,
+  failed,
+}
 
 class PaymentState {
   final bool isLoading;
@@ -48,12 +58,16 @@ class PaymentState {
   final String? khaltiPidx;
   final bool isSuccess;
 
+  /// Orders covered by the last checked Khalti payment.
+  final List<String> khaltiOrderIds;
+
   const PaymentState({
     this.isLoading = false,
     this.error,
     this.khaltiPaymentUrl,
     this.khaltiPidx,
     this.isSuccess = false,
+    this.khaltiOrderIds = const [],
   });
 
   PaymentState copyWith({
@@ -62,6 +76,7 @@ class PaymentState {
     String? khaltiPaymentUrl,
     String? khaltiPidx,
     bool? isSuccess,
+    List<String>? khaltiOrderIds,
   }) {
     return PaymentState(
       isLoading: isLoading ?? this.isLoading,
@@ -69,6 +84,7 @@ class PaymentState {
       khaltiPaymentUrl: khaltiPaymentUrl ?? this.khaltiPaymentUrl,
       khaltiPidx: khaltiPidx ?? this.khaltiPidx,
       isSuccess: isSuccess ?? this.isSuccess,
+      khaltiOrderIds: khaltiOrderIds ?? this.khaltiOrderIds,
     );
   }
 }
@@ -85,7 +101,7 @@ class PaymentNotifier extends _$PaymentNotifier {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final session = await ref.read(paymentRepositoryProvider).initiateKhalti(
-            orderId: orderIds.first,
+            orderIds: orderIds,
             purchaseOrderName: orderIds.length > 1
                 ? 'KhajaAttariya Order (${orderIds.length} restaurants)'
                 : 'KhajaAttariya Order',
@@ -107,32 +123,44 @@ class PaymentNotifier extends _$PaymentNotifier {
     }
   }
 
+  /// Continues a Khalti payment started earlier, e.g. before the app was closed.
+  void resumeKhalti(String pidx) => state = PaymentState(khaltiPidx: pidx);
+
   /// Asks Khalti (through the khalti-verify function) how the payment went.
   Future<KhaltiCheckResult> checkKhaltiPayment({required String pidx}) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final status =
+      final check =
           await ref.read(paymentRepositoryProvider).verifyKhalti(pidx);
 
       final KhaltiCheckResult result;
-      switch (status) {
+      switch (check.status) {
         case 'Completed':
-          result = KhaltiCheckResult.received;
+          result = check.refund
+              ? KhaltiCheckResult.refunding
+              : KhaltiCheckResult.received;
         case 'Pending':
         case 'Initiated':
           result = KhaltiCheckResult.pending;
-        default:
+        case 'Expired':
+        case 'User canceled':
+        case 'Refunded':
           result = KhaltiCheckResult.failed;
+        default:
+          result = KhaltiCheckResult.pending;
       }
       state = state.copyWith(
         isLoading: false,
         isSuccess: result == KhaltiCheckResult.received,
+        khaltiOrderIds: check.orderIds,
       );
       return result;
     } catch (e) {
       AppLogger.warning('Payment', 'khalti check failed: $e');
       state = state.copyWith(isLoading: false, error: e);
-      return KhaltiCheckResult.pending;
+      return edgeFunctionErrorCode(e) == 'amount_mismatch'
+          ? KhaltiCheckResult.needsReview
+          : KhaltiCheckResult.pending;
     }
   }
 

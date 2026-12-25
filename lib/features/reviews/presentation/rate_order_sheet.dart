@@ -4,13 +4,13 @@ import '../../../core/l10n/s.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/validators.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../orders/application/order_provider.dart';
 import '../application/rating_provider.dart';
+import '../../../core/utils/word_limit.dart';
 
 class RateOrderSheet extends ConsumerStatefulWidget {
   final String orderId;
@@ -56,8 +56,6 @@ class RateOrderSheet extends ConsumerStatefulWidget {
 }
 
 class _RateOrderSheetState extends ConsumerState<RateOrderSheet> {
-  static const _maxReview = 1000;
-
   final _formKey = GlobalKey<FormState>();
   final _reviewController = TextEditingController();
   final _tags = <String>{};
@@ -72,17 +70,18 @@ class _RateOrderSheetState extends ConsumerState<RateOrderSheet> {
 
   String? _composeReview() {
     final typed = _reviewController.text.trim();
-    final tagLine = _tags.join(' · ');
     final parts = [
-      if (tagLine.isNotEmpty) tagLine,
-      if (typed.isNotEmpty) typed
+      if (_tags.isNotEmpty) _tagLine,
+      if (typed.isNotEmpty) typed,
     ];
-    if (parts.isEmpty) return null;
-    final review = parts.join('\n');
-    return review.length > _maxReview
-        ? review.substring(0, _maxReview)
-        : review;
+    return parts.isEmpty ? null : parts.join('\n');
   }
+
+  String get _tagLine => _tags.join(' · ');
+
+  /// Tags and text are sent as one review, so the tags take some of the room.
+  int get _letters =>
+      shortNoteLetters - (_tags.isEmpty ? 0 : _tagLine.length + 1);
 
   Future<void> _submit() async {
     final o = context.s.orders;
@@ -153,17 +152,6 @@ class _RateOrderSheetState extends ConsumerState<RateOrderSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: p.border,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
               Text(o.rateTitle(widget.restaurantName), style: text.h2),
               const SizedBox(height: AppSpacing.xs),
               Text(o.rateSubtitle, style: text.secondary),
@@ -204,10 +192,7 @@ class _RateOrderSheetState extends ConsumerState<RateOrderSheet> {
                   child: Text(
                     _rating == 0 ? o.tapToRate : words[_rating - 1],
                     key: ValueKey(_rating),
-                    style: _rating == 0
-                        ? text.hint
-                        : AppTypography.labelLarge
-                            .copyWith(color: p.textPrimary),
+                    style: _rating == 0 ? text.hint : context.text.labelLarge,
                   ),
                 ),
               ),
@@ -223,7 +208,7 @@ class _RateOrderSheetState extends ConsumerState<RateOrderSheet> {
                       label: Text(tag),
                       selected: _tags.contains(tag),
                       showCheckmark: false,
-                      labelStyle: AppTypography.labelMedium.copyWith(
+                      labelStyle: context.text.label.copyWith(
                         color:
                             _tags.contains(tag) ? p.onBrandSoft : p.textPrimary,
                       ),
@@ -249,10 +234,11 @@ class _RateOrderSheetState extends ConsumerState<RateOrderSheet> {
                 hint: o.reviewHint,
                 controller: _reviewController,
                 maxLines: 3,
-                maxLength: _maxReview,
+                maxLength: _letters,
+                maxWords: noteWords,
                 textInputAction: TextInputAction.newline,
                 validator: context.validators
-                    .text(o.reviewField, max: _maxReview, optional: true),
+                    .note(o.reviewField, max: _letters, optional: true),
               ),
               const SizedBox(height: AppSpacing.lg),
               AppButton(

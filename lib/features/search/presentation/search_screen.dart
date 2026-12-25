@@ -1,109 +1,23 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/l10n/s.dart';
 import '../../../core/router/navigation_extensions.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../shared/widgets/app_snackbar.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/error_state_view.dart';
-import '../../../shared/widgets/language_toggle.dart';
 import '../../../shared/widgets/offline_banner.dart';
-import '../../../shared/widgets/section_header.dart';
+import '../../../shared/scenes/chiya_loader.dart';
 import '../../../shared/widgets/shimmer_loader.dart';
-import '../../cart/application/cart_notifier.dart';
 import '../../cart/presentation/widgets/view_cart_bar.dart';
-import '../../home/domain/models/food_item_model.dart';
-import '../../home/domain/models/restaurant_model.dart';
-import '../data/supabase/supabase_search_repository.dart';
-import '../domain/repositories/search_repository.dart';
-import 'widgets/search_result_tiles.dart';
-import '../../cart/presentation/widgets/item_options_sheet.dart';
-
-part 'search_screen.g.dart';
-
-final searchRepositoryProvider =
-    Provider<SearchRepository>((ref) => SupabaseSearchRepository());
-
-class SearchResults {
-  final List<RestaurantModel> restaurants;
-  final List<FoodItemModel> foodItems;
-
-  const SearchResults({
-    this.restaurants = const [],
-    this.foodItems = const [],
-  });
-
-  bool get isEmpty => restaurants.isEmpty && foodItems.isEmpty;
-}
-
-@Riverpod(keepAlive: true)
-class Search extends _$Search {
-  @override
-  AsyncValue<SearchResults> build() => const AsyncValue.data(SearchResults());
-
-  String _lastQuery = '';
-  int _requestId = 0;
-
-  Future<void> search(String query) async {
-    final trimmed = query.trim();
-
-    if (trimmed.isEmpty) {
-      _requestId++;
-      _lastQuery = '';
-      state = const AsyncValue.data(SearchResults());
-      return;
-    }
-
-    if (trimmed == _lastQuery) return;
-    _lastQuery = trimmed;
-    final requestId = ++_requestId;
-
-    state = const AsyncValue.loading();
-    try {
-      final repository = ref.read(searchRepositoryProvider);
-      final results = await Future.wait([
-        repository.searchRestaurants(trimmed),
-        repository.searchFoodItems(trimmed),
-      ]);
-
-      if (requestId != _requestId) return;
-
-      state = AsyncValue.data(
-        SearchResults(
-          restaurants: results[0] as List<RestaurantModel>,
-          foodItems: results[1] as List<FoodItemModel>,
-        ),
-      );
-    } catch (e) {
-      if (requestId != _requestId) return;
-      _lastQuery = '';
-      state = AsyncValue.error(e, StackTrace.current);
-    }
-  }
-
-  void clear() {
-    _requestId++;
-    _lastQuery = '';
-    state = const AsyncValue.data(SearchResults());
-  }
-}
-
-class _RecentSearches {
-  static final List<String> items = [];
-
-  static void add(String q) {
-    final t = q.trim();
-    if (t.length < 2) return;
-    items.removeWhere((e) => e.toLowerCase() == t.toLowerCase());
-    items.insert(0, t);
-    if (items.length > 6) items.removeLast();
-  }
-}
+import '../../home/application/restaurant_provider.dart';
+import '../../home/presentation/widgets/dish_row.dart';
+import '../../home/presentation/widgets/restaurant_card.dart';
+import '../application/search_provider.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -143,30 +57,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _debounce?.cancel();
     _controller.value = TextEditingValue(
         text: value, selection: TextSelection.collapsed(offset: value.length));
-    _RecentSearches.add(value);
+    _remember();
     setState(() {});
     ref.read(searchProvider.notifier).search(value);
   }
+
+  void _remember() =>
+      ref.read(recentSearchesProvider.notifier).add(_controller.text);
 
   void _clear() {
     _debounce?.cancel();
     _controller.clear();
     ref.read(searchProvider.notifier).clear();
     setState(() {});
-  }
-
-  void _openRestaurant(String id) {
-    _RecentSearches.add(_controller.text);
-    context.pushOnce('${RouteNames.restaurant}/$id');
-  }
-
-  void _addDish(FoodItemModel item) {
-    if (!item.restaurantOpen) {
-      AppSnackbar.warning(context, context.s.customer.restaurantClosedCantAdd);
-      return;
-    }
-    _RecentSearches.add(_controller.text);
-    addFoodToCart(context, ref, item);
   }
 
   @override
@@ -178,12 +81,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     Widget body;
     if (query.isEmpty) {
-      body = _IdleView(
-          onPick: _searchNow,
-          onClearRecent: () => setState(_RecentSearches.items.clear));
+      body = _IdleView(onPick: _searchNow);
     } else {
       body = state.when(
-        loading: () => const AppShimmerCardList(count: 6, itemHeight: 72),
+        loading: () => ChiyaLoader(
+          skeleton: const AppShimmerCardList(count: 6, itemHeight: 72),
+          onRetry: () => ref.read(searchProvider.notifier).search(query),
+        ),
         error: (e, _) => AppErrorState(
             error: e,
             onRetry: () => ref.read(searchProvider.notifier).search(query)),
@@ -193,42 +97,40 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 title: s.noResultsTitle(query),
                 subtitle: s.noResultsBody,
               )
-            : _ResultsList(
-                results: results,
-                onOpenRestaurant: _openRestaurant,
-                onAddDish: _addDish,
-              ),
+            : _ResultsList(results: results, onUsed: _remember),
       );
     }
 
     return Scaffold(
-      backgroundColor: p.surface,
+      backgroundColor: p.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         titleSpacing: 0,
-        toolbarHeight: 72,
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.safeBack(),
-        ),
-        title: AppSearchField(
-          hint: s.searchHint,
-          controller: _controller,
-          autofocus: true,
-          onChanged: _onChanged,
-          onSubmitted: _searchNow,
-          onClear: query.isEmpty ? null : _clear,
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(left: AppSpacing.sm, right: AppSpacing.md),
-            child: Center(child: LanguageToggle()),
+        toolbarHeight: 68,
+        title: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: _bodyWidth),
+            padding: const EdgeInsets.only(
+                left: AppSpacing.xs, right: AppSpacing.screenHorizontal),
+            child: Row(children: [
+              IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => context.safeBack(),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: AppSearchField(
+                  hint: s.searchHint,
+                  controller: _controller,
+                  autofocus: true,
+                  onChanged: _onChanged,
+                  onSubmitted: _searchNow,
+                  onClear: query.isEmpty ? null : _clear,
+                ),
+              ),
+            ]),
           ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: p.border),
         ),
       ),
       body: Column(
@@ -238,7 +140,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
+                  constraints: const BoxConstraints(maxWidth: _bodyWidth),
                   child: body),
             ),
           ),
@@ -249,134 +151,120 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 }
 
-class _IdleView extends StatelessWidget {
-  const _IdleView({required this.onPick, required this.onClearRecent});
+const _bodyWidth = 720.0;
 
-  final ValueChanged<String> onPick;
-  final VoidCallback onClearRecent;
+class _Heading extends StatelessWidget {
+  const _Heading(this.title, {this.action});
+
+  final String title;
+  final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
-    final s = context.s.customer;
-    final p = context.palette;
-    final recent = _RecentSearches.items;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      children: [
-        if (recent.isNotEmpty) ...[
-          SectionHeader(
-              title: s.recentSearches,
-              actionLabel: s.clearRecent,
-              onAction: onClearRecent),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.screenHorizontal),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final q in recent)
-                  ActionChip(
-                    avatar: Icon(Icons.history_rounded,
-                        size: 18, color: p.textSecondary),
-                    label: Text(q),
-                    onPressed: () => onPick(q),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        SectionHeader(title: s.trySearching),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.screenHorizontal),
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenHorizontal, AppSpacing.md, AppSpacing.sm, 0),
+        child: ConstrainedBox(
+          constraints:
+              const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
+          child: Row(
             children: [
-              for (final (label, term) in s.suggestions)
-                ActionChip(
-                  avatar: Icon(Icons.search_rounded, size: 18, color: p.brand),
-                  label: Text(label),
-                  onPressed: () => onPick(term),
-                ),
+              Expanded(
+                child: Semantics(
+                    header: true, child: Text(title, style: context.text.h2)),
+              ),
+              if (action != null) action!,
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.xxl),
-        AppEmptyState(
-          compact: true,
-          icon: Icons.travel_explore_rounded,
-          title: s.searchIdleTitle,
-          subtitle: s.searchIdleBody,
-        ),
-      ],
-    );
-  }
+      );
 }
 
-class _ResultsList extends ConsumerWidget {
-  const _ResultsList(
-      {required this.results,
-      required this.onOpenRestaurant,
-      required this.onAddDish});
+/// Before typing: earlier searches (or some ideas) and dishes ready to add.
+class _IdleView extends ConsumerWidget {
+  const _IdleView({required this.onPick});
 
-  final SearchResults results;
-  final ValueChanged<String> onOpenRestaurant;
-  final ValueChanged<FoodItemModel> onAddDish;
+  final ValueChanged<String> onPick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s.customer;
-    final p = context.palette;
-    final cart = ref.watch(cartNotifierProvider);
-    Widget divider() => Divider(
-          height: 1,
-          indent: AppSpacing.screenHorizontal + 72 + AppSpacing.md,
-          endIndent: AppSpacing.screenHorizontal,
-          color: p.border,
+    final recent = ref.watch(recentSearchesProvider);
+    final dishes = ref.watch(popularItemsProvider).valueOrNull ?? const [];
+
+    Widget term(IconData icon, String label, String term) => InkWell(
+          onTap: () => onPick(term),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenHorizontal,
+                vertical: AppSpacing.sm),
+            child: Row(
+              children: [
+                Icon(icon, color: context.palette.textSecondary),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(label, style: context.text.bodyLarge),
+                ),
+              ],
+            ),
+          ),
         );
 
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       children: [
-        if (results.restaurants.isNotEmpty) ...[
-          SectionHeader(
-            title: s.resultsRestaurants,
-            subtitle: s.resultsCount(results.restaurants.length),
-            padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
-                AppSpacing.lg, AppSpacing.screenHorizontal, AppSpacing.xs),
-          ),
-          for (var i = 0; i < results.restaurants.length; i++) ...[
-            if (i > 0) divider(),
-            RestaurantResultTile(
-              restaurant: results.restaurants[i],
-              onTap: () => onOpenRestaurant(results.restaurants[i].id),
+        if (recent.isNotEmpty) ...[
+          _Heading(
+            s.recentSearches,
+            action: TextButton(
+              onPressed: ref.read(recentSearchesProvider.notifier).clear,
+              child: Text(s.clearRecent),
             ),
-          ],
+          ),
+          for (final q in recent) term(Icons.schedule_rounded, q, q),
+        ] else ...[
+          _Heading(s.trySearching),
+          for (final (label, word) in s.suggestions.take(3))
+            term(Icons.search_rounded, label, word),
+        ],
+        if (dishes.isNotEmpty) ...[
+          _Heading(s.dishesToTry),
+          for (final item in dishes)
+            DishRow(key: ValueKey(item.id), item: item),
+        ],
+      ],
+    );
+  }
+}
+
+class _ResultsList extends StatelessWidget {
+  const _ResultsList({required this.results, required this.onUsed});
+
+  final SearchResults results;
+  final VoidCallback onUsed;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s.customer;
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      children: [
+        if (results.restaurants.isNotEmpty) ...[
+          _Heading(s.resultsRestaurants),
+          for (final r in results.restaurants)
+            RestaurantRow(
+              key: ValueKey(r.id),
+              restaurant: r,
+              onTap: () {
+                onUsed();
+                context.pushOnce('${RouteNames.restaurant}/${r.id}');
+              },
+            ),
         ],
         if (results.foodItems.isNotEmpty) ...[
-          SectionHeader(
-            title: s.resultsDishes,
-            subtitle: s.resultsCount(results.foodItems.length),
-            padding: const EdgeInsets.fromLTRB(AppSpacing.screenHorizontal,
-                AppSpacing.xl, AppSpacing.screenHorizontal, AppSpacing.xs),
-          ),
-          for (var i = 0; i < results.foodItems.length; i++) ...[
-            if (i > 0) divider(),
-            Builder(builder: (context) {
-              final f = results.foodItems[i];
-              return DishResultTile(
-                food: f,
-                quantity: cart.quantityOf(f.restaurantId, f.id),
-                onTap: () => onOpenRestaurant(f.restaurantId),
-                onAdd: () => onAddDish(f),
-                onRemove: () => ref
-                    .read(cartNotifierProvider.notifier)
-                    .decrementQuantity(f.restaurantId, f.id),
-              );
-            }),
-          ],
+          _Heading(s.resultsDishes),
+          for (final f in results.foodItems)
+            DishRow(key: ValueKey(f.id), item: f, onUsed: onUsed),
         ],
       ],
     );

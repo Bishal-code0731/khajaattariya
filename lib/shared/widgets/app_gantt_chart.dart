@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../order_timeline_provider.dart';
 
 List<GanttStage> ganttStagesFromTimeline(
@@ -114,16 +114,10 @@ class AppGanttChart extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(row.label,
-                            style: AppTypography.labelSmall
-                                .copyWith(color: p.textPrimary),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
+                            style: context.text.overline
+                                .copyWith(color: p.textPrimary)),
                         if (row.subtitle != null)
-                          Text(row.subtitle!,
-                              style: AppTypography.bodySmall.copyWith(
-                                  color: p.textSecondary, fontSize: 11),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis),
+                          Text(row.subtitle!, style: context.text.caption),
                       ],
                     ),
                   ),

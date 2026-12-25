@@ -53,6 +53,7 @@ class RestaurantRegistrationView extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppTopBar(
+        showLanguageToggle: true,
         title: s.registerTitle,
         showBack: false,
         actions: const [LogoutButton()],

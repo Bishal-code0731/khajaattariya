@@ -78,8 +78,6 @@ class OpsStrings extends LocalizedStrings {
   String get awaitingPaymentHint => t(
       "The customer hasn't finished paying yet. Accept becomes available once they do.",
       'ग्राहकले अझै भुक्तानी पूरा गर्नुभएको छैन। भुक्तानी भएपछि स्वीकार गर्न मिल्नेछ।');
-  String get payCash => t('Cash on delivery', 'क्यास अन डेलिभरी');
-  String get paidOnline => t('Paid online', 'अनलाइन भुक्तानी भयो');
   String get refunded => t('Refunded', 'फिर्ता भयो');
   String get cancelConfirmedOrder =>
       t('Cancel this order', 'यो अर्डर रद्द गर्नुहोस्');
@@ -119,7 +117,6 @@ class OpsStrings extends LocalizedStrings {
       n == 1 ? '1 delivered order' : '$n delivered orders',
       '$n डेलिभर भएका अर्डर');
   String get payoutHistory => t('Past statements', 'पुराना विवरण');
-  String get noPayouts => t('No statements yet', 'अहिलेसम्म कुनै विवरण छैन');
   String get noPayoutsHint => t(
       'When the team settles your delivered orders, the statement shows here.',
       'टोलीले डेलिभर भएका अर्डरको हिसाब मिलाएपछि विवरण यहाँ देखिन्छ।');
@@ -127,9 +124,6 @@ class OpsStrings extends LocalizedStrings {
   String get statusPending => t('Being paid', 'तिर्दैछ');
   String reference(String ref) => t('Ref: $ref', 'सन्दर्भ: $ref');
 
-  String get tabRestaurants => t('Restaurants', 'रेस्टुरेन्ट');
-  String get tabRiders => t('Riders', 'राइडर');
-  String get tabStatements => t('Statements', 'विवरण');
   String get createStatement => t('Create statement', 'विवरण बनाउनुहोस्');
   String createStatementTitle(String name) =>
       t('Settle $name?', '$name को हिसाब मिलाउने?');
@@ -153,13 +147,7 @@ class OpsStrings extends LocalizedStrings {
   String get nothingToSettleHint => t(
       'Delivered, paid orders that are not yet settled show up here.',
       'नमिलाइएका डेलिभर र भुक्तानी भएका अर्डर यहाँ देखिन्छन्।');
-  String get noUnpaidRiders =>
-      t('All riders are paid', 'सबै राइडरलाई तिरिसकियो');
-  String get noUnpaidRidersHint => t(
-      'Earnings from new deliveries show up here.',
-      'नयाँ डेलिभरीको कमाइ यहाँ देखिन्छ।');
 
-  String get markRefunded => t('Mark refunded', 'फिर्ता गरेको चिन्ह');
   String markRefundedTitle(String amount) =>
       t('Did you send $amount back?', 'के तपाईंले $amount फिर्ता पठाउनुभयो?');
   String get markRefundedBody => t(
@@ -175,17 +163,6 @@ class OpsStrings extends LocalizedStrings {
 
   String get pushView => t('View', 'हेर्नुहोस्');
 
-  String get iveArrived => t("I've arrived", 'म आइपुगें');
-  String get arrivedSent => t('The customer was told you are here.',
-      'ग्राहकलाई तपाईं आइपुग्नुभएको जानकारी दिइयो।');
-  String arrivedAtLine(String time) => t(
-      'Arrived at $time. Try calling the customer.',
-      '$time मा आइपुग्नुभयो। ग्राहकलाई फोन गरेर हेर्नुहोस्।');
-  String waitMore(int minutes) => t(
-      minutes == 1
-          ? 'If they still do not answer, you can report it in 1 minute.'
-          : 'If they still do not answer, you can report it in $minutes minutes.',
-      'जवाफ नआए $minutes मिनेटपछि रिपोर्ट गर्न सक्नुहुन्छ।');
   String get cantReach => t("Can't reach customer", 'ग्राहकसँग सम्पर्क भएन');
   String get failedTitle =>
       t('What went wrong at the door?', 'ढोकामा के समस्या भयो?');
@@ -208,28 +185,16 @@ class OpsStrings extends LocalizedStrings {
   String failedDeliveriesTag(int n) => t(
       n == 1 ? '1 failed delivery' : '$n failed deliveries', '$n असफल डेलिभरी');
 
-  String get busyOff => t('Normal pace', 'सामान्य गति');
-  String busyOn(int minutes) =>
-      t('Busy: +$minutes min', 'व्यस्त: +$minutes मिनेट');
-  String busyOption(int minutes) => t('Add $minutes min to new orders',
-      'नयाँ अर्डरमा $minutes मिनेट थप्नुहोस्');
-  String get busyHint => t('Customers see a longer delivery time for 2 hours.',
-      'ग्राहकले २ घण्टासम्म लामो डेलिभरी समय देख्नेछन्।');
-  String get busyMenuTitle => t('Kitchen pace', 'भान्छाको गति');
-  String get busySaved =>
-      t('Kitchen pace updated.', 'भान्छाको गति अद्यावधिक भयो।');
-
-  String get chooseRequired => t('Required', 'आवश्यक');
   String chooseUpTo(int n) => t('Choose up to $n', 'बढीमा $n छान्नुहोस्');
-  String get chooseOne => t('Choose one', 'एउटा छान्नुहोस्');
+  String get chooseOne => t('Choose 1', '१ वटा छान्नुहोस्');
+  String get ifYouLike => t('If you like', 'ऐच्छिक');
+  String ifYouLikeUpTo(int n) => t('If you like, up to $n', 'ऐच्छिक, बढीमा $n');
   String chooseBetween(int min, int max) =>
       t('Choose $min to $max', '$min देखि $max छान्नुहोस्');
   String pickOptionFor(String group) =>
       t('Please choose your $group.', 'कृपया $group छान्नुहोस्।');
-  String addToCartFor(String price) =>
-      t('Add to cart · $price', 'कार्टमा थप्नुहोस् · $price');
+  String get addToCart => t('Add to cart', 'कार्टमा थप्नुहोस्');
   String get soldOutTag => t('Sold out', 'सकियो');
-  String get optionsAvailable => t('Customisable', 'आफ्नो रोजाइ');
 
   String get dishOptions => t('Sizes & extras', 'साइज र थप');
   String dishOptionsTitle(String dish) =>
@@ -274,8 +239,6 @@ class OpsStrings extends LocalizedStrings {
   String get showMoreReviews => t('Show more reviews', 'थप समीक्षा हेर्नुहोस्');
   String get termsTitle => t('Terms of Service', 'सेवाका सर्तहरू');
   String get privacyTitle => t('Privacy Policy', 'गोपनीयता नीति');
-  String get legalSub => t('How the service works and how we use your data',
-      'सेवा कसरी चल्छ र तपाईंको जानकारी कसरी प्रयोग हुन्छ');
   String get legalEnglishOnly =>
       t('', 'यो कागजात हाल अंग्रेजीमा मात्र उपलब्ध छ।');
   String get legalLoadFailed => t(

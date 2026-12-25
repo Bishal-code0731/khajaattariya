@@ -1,6 +1,14 @@
+import 'dart:async';
 import '../../../../core/errors/user_message.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthChangeEvent, AuthException, AuthResponse, OtpType, UserAttributes;
+    show
+        AuthChangeEvent,
+        AuthException,
+        AuthResponse,
+        AuthState,
+        OtpType,
+        Session,
+        UserAttributes;
 
 import '../../../../core/backend/supabase/supabase_error_mapper.dart';
 import '../../../../core/cache/local_store.dart';
@@ -59,6 +67,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } on AuthException catch (e) {
       final unverified = e.code == 'email_not_confirmed' ||
           e.message.toLowerCase().contains('email not confirmed');
+      if (e.code == 'invalid_credentials') {
+        throw const AppError(AppErrorKind.invalidLogin);
+      }
       if (!unverified) rethrow;
       try {
         await resendEmailOtp(email);
@@ -85,11 +96,95 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> signOut() async {
     final userId = supabase.auth.currentUser?.id;
     _lastProfile = null;
-    await supabase.auth.signOut();
-    await RetryQueue.instance.clear();
-    if (userId != null) {
-      await LocalStore.instance.clear(_profileDiskKey(userId));
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      // Offline: the phone is already signed out, only the server call failed.
+      if (supabase.auth.currentSession != null) rethrow;
+      AppLogger.warning('auth', 'signed out on this phone only: $e');
+    } finally {
+      if (supabase.auth.currentSession == null) {
+        await RetryQueue.instance.clear();
+        if (userId != null) {
+          await LocalStore.instance.clear(_profileDiskKey(userId));
+        }
+      }
     }
+  }
+
+  @override
+  void forgetLoadedProfile() => _lastProfile = null;
+
+  Future<Map<String, dynamic>> _deviceLogin(Map<String, dynamic> body) async {
+    try {
+      final response =
+          await supabase.functions.invoke('device-login', body: body);
+      return Map<String, dynamic>.from(response.data as Map);
+    } catch (e) {
+      switch (edgeFunctionErrorCode(e)) {
+        case 'invalid_password':
+          throw const AppError(AppErrorKind.invalidLogin);
+        case 'account_disabled':
+          throw const AccountDisabledException();
+        case 'device_unknown':
+        case 'bad_signature':
+          throw const DeviceNotTrustedException();
+        default:
+          rethrow;
+      }
+    }
+  }
+
+  @override
+  Future<String> registerDevice({
+    required String password,
+    required String publicKey,
+    required String deviceName,
+  }) async {
+    final data = await _deviceLogin({
+      'action': 'register',
+      'password': password,
+      'public_key': publicKey,
+      'device_name': deviceName,
+    });
+    return data['device_id'] as String;
+  }
+
+  @override
+  Future<DeviceChallenge> startDeviceLogin(String deviceId) async {
+    final data =
+        await _deviceLogin({'action': 'challenge', 'device_id': deviceId});
+    return DeviceChallenge(
+      id: data['challenge_id'] as String,
+      payload: data['payload'] as String,
+    );
+  }
+
+  @override
+  Future<UserModel> finishDeviceLogin(
+      {required String challengeId, required String signature}) async {
+    final data = await _deviceLogin({
+      'action': 'login',
+      'challenge_id': challengeId,
+      'signature': signature,
+    });
+    final response = await supabase.auth.verifyOTP(
+      type: OtpType.magiclink,
+      tokenHash: data['token_hash'] as String,
+    );
+    final authUser = response.user;
+    if (authUser == null) throw const AppError(AppErrorKind.invalidLogin);
+    final user = await _fetchProfile(authUser.id, authUser.email ?? '');
+    if (!user.isActive) {
+      await signOut();
+      throw const AccountDisabledException();
+    }
+    return user;
+  }
+
+  @override
+  Future<void> forgetDevice(String deviceId) async {
+    await supabase.from('trusted_devices').delete().eq('id', deviceId);
   }
 
   @override
@@ -164,7 +259,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Stream<UserModel?> get authStateChanges {
-    return supabase.auth.onAuthStateChange.asyncMap((event) async {
+    return keepSessionOnError(
+            supabase.auth.onAuthStateChange, () => supabase.auth.currentSession)
+        .asyncMap((event) async {
       final user = event.session?.user;
       if (user == null) {
         _lastProfile = null;
@@ -228,6 +325,19 @@ class AuthRepositoryImpl implements AuthRepository {
     throw const AppError(AppErrorKind.profileMissing);
   }
 }
+
+/// A token refresh that fails for lack of signal reports an error, but the
+/// session is still there. Passing the error on would log the user out.
+Stream<AuthState> keepSessionOnError(
+        Stream<AuthState> events, Session? Function() currentSession) =>
+    events.transform(StreamTransformer<AuthState, AuthState>.fromHandlers(
+      handleError: (error, stack, sink) {
+        final session = currentSession();
+        if (session == null) return sink.addError(error, stack);
+        AppLogger.warning('auth', 'refresh failed, keeping the session');
+        sink.add(AuthState(AuthChangeEvent.tokenRefreshed, session));
+      },
+    ));
 
 AccountDeletionBlock? accountDeletionBlockFor(Object error) =>
     switch (edgeFunctionErrorCode(error)) {

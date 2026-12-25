@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/backend/supabase/secure_session_storage.dart';
 import 'core/l10n/app_language.dart';
@@ -16,8 +17,10 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_logger.dart';
 import 'core/utils/crash_reporter.dart';
+import 'features/auth/presentation/biometric_actions.dart';
 import 'features/auth/presentation/splash_screen.dart';
 import 'features/notifications/application/push_controller.dart';
+import 'features/payments/application/khalti_return_controller.dart';
 import 'firebase_options.dart';
 import 'shared/providers/theme_provider.dart';
 import 'shared/widgets/update_gate.dart';
@@ -51,8 +54,8 @@ Widget _errorScreenBuilder(FlutterErrorDetails details) {
                 Text(
                   details.exceptionAsString(),
                   textAlign: TextAlign.center,
-                  style:
-                      const TextStyle(fontSize: 12, color: AppColors.textHint),
+                  style: const TextStyle(
+                      fontSize: 13, color: AppColors.lightTextHint),
                 ),
               ],
             ],
@@ -79,19 +82,31 @@ void _installGlobalErrorHandlers() {
   };
 }
 
+/// Push and crash reports are extras: ordering must work without them.
+Future<void> _startFirebase() async {
+  try {
+    await Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform)
+        .timeout(const Duration(seconds: 8));
+    await CrashReporter.init();
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  } catch (e, stack) {
+    AppLogger.error('firebase', e, stack);
+  }
+}
+
 Future<void> main() async {
   var appStarted = false;
   await runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     _installGlobalErrorHandlers();
 
-    runApp(const ProviderScope(child: BootSplashApp()));
+    // One container for both runApp calls, so that nothing starts over.
+    final container = ProviderContainer(overrides: await savedChoices());
+    runApp(UncontrolledProviderScope(
+        container: container, child: const BootSplashApp()));
 
-    await Future.wait([
-      dotenv.load(fileName: '.env'),
-      Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
-    ]);
-    await CrashReporter.init();
+    await Future.wait([dotenv.load(fileName: '.env'), _startFirebase()]);
 
     final supabaseUrl = dotenv.env['SUPABASE_URL']!;
     await Supabase.initialize(
@@ -107,8 +122,8 @@ Future<void> main() async {
 
     Supabase.instance.client.auth.onAuthStateChange
         .listen((state) => CrashReporter.setUser(state.session?.user.id));
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    runApp(const ProviderScope(child: KhajaAttariyaApp()));
+    runApp(UncontrolledProviderScope(
+        container: container, child: const KhajaAttariyaApp()));
     appStarted = true;
   }, (error, stack) {
     AppLogger.error('main', error, stack);
@@ -117,17 +132,51 @@ Future<void> main() async {
   });
 }
 
-class BootSplashApp extends StatelessWidget {
+/// The appearance and language chosen on this device. Read before the first
+/// screen, so that it never starts in another one and then changes.
+Future<List<Override>> savedChoices() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return [
+      themeNotifierProvider.overrideWith(() => ThemeNotifier.saved(prefs)),
+      languageNotifierProvider
+          .overrideWith(() => LanguageNotifier.saved(prefs)),
+    ];
+  } catch (e, stack) {
+    AppLogger.error('saved choices', e, stack);
+    return const [];
+  }
+}
+
+const _localizations = [
+  GlobalMaterialLocalizations.delegate,
+  GlobalWidgetsLocalizations.delegate,
+  GlobalCupertinoLocalizations.delegate,
+];
+
+final _locales = [for (final l in AppLanguage.values) l.locale];
+
+class BootSplashApp extends ConsumerWidget {
   const BootSplashApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        onGenerateInitialRoutes: (_) => [_splashRoute()],
-        onGenerateRoute: (_) => _splashRoute(),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(languageNotifierProvider);
+    final nepali = language == AppLanguage.ne;
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(nepali: nepali),
+      darkTheme: AppTheme.dark(nepali: nepali),
+      themeMode: ref.watch(themeNotifierProvider).flutterThemeMode,
+      locale: language.locale,
+      supportedLocales: _locales,
+      localizationsDelegates: _localizations,
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).withClampedTextScale(), child: child!),
+      onGenerateInitialRoutes: (_) => [_splashRoute()],
+      onGenerateRoute: (_) => _splashRoute(),
+    );
+  }
 
   static Route<void> _splashRoute() =>
       MaterialPageRoute(builder: (_) => const SplashScreen());
@@ -164,7 +213,7 @@ class _StartupErrorApp extends StatelessWidget {
                       error.toString(),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                          fontSize: 12, color: AppColors.textHint),
+                          fontSize: 13, color: AppColors.lightTextHint),
                     ),
                   ],
                 ],
@@ -183,24 +232,23 @@ class KhajaAttariyaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    listenForBiometricOffer(ref, router);
     final themeMode = ref.watch(themeNotifierProvider);
     ref.watch(retryQueueFlusherProvider);
     ref.watch(pushControllerProvider);
+    ref.watch(khaltiReturnProvider);
     final language = ref.watch(languageNotifierProvider);
+    final nepali = language == AppLanguage.ne;
 
     return MaterialApp.router(
       title: 'Khaja Attariya',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      theme: AppTheme.light(nepali: nepali),
+      darkTheme: AppTheme.dark(nepali: nepali),
       themeMode: themeMode.flutterThemeMode,
       locale: language.locale,
-      supportedLocales: [for (final l in AppLanguage.values) l.locale],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      supportedLocales: _locales,
+      localizationsDelegates: _localizations,
       routerConfig: router,
       scaffoldMessengerKey: rootMessengerKey,
       builder: (context, child) {

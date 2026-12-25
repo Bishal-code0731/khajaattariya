@@ -61,7 +61,10 @@ class SupabaseRestaurantAnalyticsRepository
     final uniqueCustomers = customerCounts.length;
     final repeatCustomers = customerCounts.values.where((c) => c > 1).length;
 
-    final orderIds = orderRows.map((o) => o['id'] as String).toList();
+    final orderIds = orderRows
+        .where((o) => o['status'] == 'delivered')
+        .map((o) => o['id'] as String)
+        .toList();
     final items = orderIds.isEmpty
         ? const []
         : await supabase

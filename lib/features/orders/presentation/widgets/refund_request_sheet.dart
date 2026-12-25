@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../../payments/application/refund_provider.dart';
 import '../../domain/models/order_model.dart';
 import '../../../../shared/widgets/busy_overlay.dart';
+import '../../../../core/utils/word_limit.dart';
 
 class RefundRequestSheet extends ConsumerStatefulWidget {
   const RefundRequestSheet({super.key, required this.order});
@@ -92,7 +93,6 @@ class _RefundRequestSheetState extends ConsumerState<RefundRequestSheet> {
       BusyOverlay(busy: _submitting, child: _buildBusyContent(context));
 
   Widget _buildBusyContent(BuildContext context) {
-    final p = context.palette;
     final text = context.text;
     final o = context.s.orders;
     return Padding(
@@ -109,17 +109,6 @@ class _RefundRequestSheetState extends ConsumerState<RefundRequestSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: p.border,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
               Text(o.refundTitle, style: text.h2),
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -154,10 +143,11 @@ class _RefundRequestSheetState extends ConsumerState<RefundRequestSheet> {
                 hint: o.refundReasonHint,
                 controller: _reason,
                 maxLines: 4,
-                maxLength: 500,
+                maxLength: shortNoteLetters,
+                maxWords: noteWords,
                 textInputAction: TextInputAction.newline,
                 validator: context.validators
-                    .text(o.refundReasonField, min: 10, max: 500),
+                    .note(o.refundReasonField, min: 10, max: shortNoteLetters),
               ),
               const SizedBox(height: AppSpacing.lg),
               AppButton(

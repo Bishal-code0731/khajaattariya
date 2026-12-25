@@ -38,4 +38,8 @@ class SupabaseOrderOperationsRepository implements OrderOperationsRepository {
   @override
   Future<void> adminReleaseRider(String orderId) =>
       _client.rpc('admin_release_rider', params: {'p_order_id': orderId});
+
+  @override
+  Future<void> tellRiderComing(String orderId) =>
+      _client.rpc('customer_coming', params: {'p_order_id': orderId});
 }

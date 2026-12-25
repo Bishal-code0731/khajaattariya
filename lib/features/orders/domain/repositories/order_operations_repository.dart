@@ -8,6 +8,9 @@ abstract class OrderOperationsRepository {
   Future<void> adminCancel(String orderId, String reason);
 
   Future<void> adminReleaseRider(String orderId);
+
+  /// Lets the rider at the door know the customer is on the way.
+  Future<void> tellRiderComing(String orderId);
 }
 
 class OrderAlreadyMovedOn implements Exception {
