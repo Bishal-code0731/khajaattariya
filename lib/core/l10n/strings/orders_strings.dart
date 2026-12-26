@@ -214,6 +214,9 @@ class OrderStrings extends LocalizedStrings {
       t('Place order (Cash)', 'अर्डर पक्का गर्नुहोस् (नगद)');
   String get cashSuccess => t('Order placed. Pay the rider when it arrives.',
       'अर्डर पक्का भयो। खाना आएपछि राइडरलाई तिर्नुहोस्।');
+  String get cashAlreadyPlaced => t(
+      'Your order was already placed. You can cancel it in My orders.',
+      'तपाईंको अर्डर पक्का भइसकेको थियो। मेरा अर्डरबाट रद्द गर्न सक्नुहुन्छ।');
   String get khaltiWaitingTitle =>
       t('Finish paying in Khalti', 'खल्तीमा भुक्तानी पूरा गर्नुहोस्');
   String get khaltiWaitingBody => t(

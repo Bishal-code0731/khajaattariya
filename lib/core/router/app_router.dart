@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +36,7 @@ import '../../shared/widgets/app_back_guard.dart';
 import '../../shared/widgets/route_error_screen.dart';
 import '../enums/user_role.dart';
 import '../utils/app_logger.dart';
+import 'navigation_extensions.dart';
 import 'route_names.dart';
 
 const _protectedRoutes = [
@@ -90,14 +92,33 @@ class _RouterNotifier extends ChangeNotifier {
   }
 }
 
+/// Closes a sheet, question or sub-page that lies over the page, or lets the
+/// page ask before it is left. False when Back should simply leave the page.
+bool closeTopOf(GoRouter router) {
+  final navigator = router.routerDelegate.navigatorKey.currentState;
+  if (navigator == null) return false;
+  Route<dynamic>? top;
+  navigator.popUntil((route) {
+    top = route;
+    return true;
+  });
+  final liesOver = top?.settings is! Page;
+  final asksFirst =
+      navigator.canPop() && top?.popDisposition == RoutePopDisposition.doNotPop;
+  if (!liesOver && !asksFirst) return false;
+  navigator.maybePop();
+  return true;
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final notifier = _RouterNotifier();
 
-  final splashShownAt = DateTime.now();
-  const minSplash = Duration(milliseconds: 1200);
+  // On a phone the start screen shouldn't just flash by. The website has shown
+  // it for long enough while it was loading.
+  const minSplash = kIsWeb ? Duration.zero : Duration(milliseconds: 1200);
   void apply(UserModel? user) {
     if (notifier.initialized) return notifier.update(user, true);
-    final wait = minSplash - DateTime.now().difference(splashShownAt);
+    final wait = minSplash - SplashScreen.shownFor;
     if (wait <= Duration.zero) return notifier.update(user, true);
     Future.delayed(wait, () => notifier.update(user, true));
   }
@@ -110,6 +131,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       error: (_, __) => apply(next.valueOrNull ?? notifier.user),
     );
   });
+
+  // The address shows the page on top, so that a reload or a shared link opens
+  // that page and not the one below it.
+  GoRouter.optionURLReflectsImperativeAPIs = true;
 
   final router = GoRouter(
     initialLocation: RouteNames.splash,
@@ -149,12 +174,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (isLoggedIn && isAuthRoute) {
         AppLogger.nav(
             'redirect: already logged in, leaving $location → ${user.userRole.homeRoute}');
-        return user.userRole.homeRoute;
+        return afterLogin(user, state.uri) ?? user.userRole.homeRoute;
       }
       if (!isLoggedIn && isProtected) {
         AppLogger.nav(
             'redirect: $location requires login → ${RouteNames.login}');
-        return RouteNames.login;
+        return loginLocation(next: state.uri.toString());
       }
 
       if (isLoggedIn) {
@@ -248,11 +273,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.receipt,
         pageBuilder: (_, state) => MaterialPage(
-          child: OrderReceiptScreen(
-            orderIds: (state.uri.queryParameters['ids'] ?? '')
-                .split(',')
-                .where((id) => id.isNotEmpty)
-                .toList(),
+          child: AppBackGuard(
+            child: OrderReceiptScreen(
+              orderIds: (state.uri.queryParameters['ids'] ?? '')
+                  .split(',')
+                  .where((id) => id.isNotEmpty)
+                  .toList(),
+            ),
           ),
         ),
       ),
@@ -272,17 +299,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           if (rawAmounts is! Map || rawAmounts.isEmpty) {
             AppLogger.warning(
                 'router', 'payment route opened without valid extra data');
-            return MaterialPage(
-              child: AppBackGuard(
-                child: Scaffold(
-                  appBar: AppBar(title: const Text('Payment')),
-                  body: const Center(
-                    child: Text(
-                        'Missing order details. Please go back and try again.'),
-                  ),
-                ),
-              ),
-            );
+            // After a reload. The orders have the button to pay.
+            return const NoTransitionPage(
+                child: AppBackGuard(child: OrdersScreen()));
           }
           final orderAmounts = rawAmounts.map(
             (key, value) => MapEntry(key as String, (value as num).toDouble()),

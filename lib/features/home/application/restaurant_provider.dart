@@ -121,9 +121,16 @@ final menuItemsProvider = StateNotifierProvider.autoDispose.family<
   );
 });
 
-final restaurantByIdProvider =
-    FutureProvider.autoDispose.family<RestaurantModel?, String>((ref, id) {
-  return ref.watch(restaurantRepositoryProvider).getRestaurantById(id);
+final restaurantByIdProvider = StreamProvider.autoDispose
+    .family<RestaurantModel?, String>((ref, id) async* {
+  final repository = ref.watch(restaurantRepositoryProvider);
+  final known = ref
+      .read(restaurantsProvider)
+      .valueOrNull
+      ?.where((r) => r.id == id)
+      .firstOrNull;
+  if (known != null) yield known;
+  yield await repository.getRestaurantById(id);
 });
 
 final bannersProvider = FutureProvider<List<Map<String, dynamic>>>((ref) {

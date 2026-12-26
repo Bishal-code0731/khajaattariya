@@ -212,7 +212,7 @@ Future<ProviderContainer> _open(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
-  final container = ProviderContainer(overrides: [
+  final overrides = [
     languageNotifierProvider.overrideWith(
         () => LanguageNotifier(nepali ? AppLanguage.ne : AppLanguage.en)),
     restaurantRepositoryProvider
@@ -233,11 +233,7 @@ Future<ProviderContainer> _open(
         role: 'customer',
         isActive: true,
         createdAt: DateTime(2026)))),
-  ]);
-  addTearDown(container.dispose);
-  for (final food in cart) {
-    container.read(cartNotifierProvider.notifier).addItem(food);
-  }
+  ];
   final router = GoRouter(routes: [
     GoRoute(path: '/', builder: (_, __) => page),
     GoRoute(path: RouteNames.cart, builder: (_, __) => const Text('cart')),
@@ -245,8 +241,8 @@ Future<ProviderContainer> _open(
         path: '${RouteNames.restaurant}/:id',
         builder: (_, state) => Text('menu ${state.pathParameters['id']}')),
   ]);
-  await tester.pumpWidget(UncontrolledProviderScope(
-    container: container,
+  await tester.pumpWidget(ProviderScope(
+    overrides: overrides,
     child: MaterialApp.router(
       theme: AppTheme.light(nepali: nepali),
       locale: Locale(nepali ? 'ne' : 'en'),
@@ -260,6 +256,11 @@ Future<ProviderContainer> _open(
       routerConfig: router,
     ),
   ));
+  final container =
+      ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+  for (final food in cart) {
+    container.read(cartNotifierProvider.notifier).addItem(food);
+  }
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 300));
   }

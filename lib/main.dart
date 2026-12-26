@@ -13,12 +13,15 @@ import 'core/l10n/app_language.dart';
 import 'core/network/retry_queue_flusher_provider.dart';
 import 'core/responsive/responsive.dart';
 import 'core/router/app_router.dart';
+import 'core/router/browser_back.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_logger.dart';
 import 'core/utils/crash_reporter.dart';
+import 'core/utils/firebase_start.dart';
 import 'features/auth/presentation/biometric_actions.dart';
 import 'features/auth/presentation/splash_screen.dart';
+import 'features/home/application/restaurant_provider.dart';
 import 'features/notifications/application/push_controller.dart';
 import 'features/payments/application/khalti_return_controller.dart';
 import 'firebase_options.dart';
@@ -101,12 +104,24 @@ Future<void> main() async {
     WidgetsFlutterBinding.ensureInitialized();
     _installGlobalErrorHandlers();
 
+    late final ProviderContainer container;
+    setUpBrowserBack(
+        () => appStarted && closeTopOf(container.read(appRouterProvider)));
     // One container for both runApp calls, so that nothing starts over.
-    final container = ProviderContainer(overrides: await savedChoices());
+    final firebase = Completer<void>();
+    Future<void> startFirebase() =>
+        _startFirebase().whenComplete(firebase.complete);
+    container = ProviderContainer(overrides: [
+      ...await savedChoices(),
+      firebaseReadyProvider.overrideWithValue(firebase.future),
+    ]);
     runApp(UncontrolledProviderScope(
         container: container, child: const BootSplashApp()));
 
-    await Future.wait([dotenv.load(fileName: '.env'), _startFirebase()]);
+    // On the website Firebase is one more download, so there the first page
+    // doesn't wait for it.
+    await Future.wait(
+        [dotenv.load(fileName: '.env'), if (!kIsWeb) startFirebase()]);
 
     final supabaseUrl = dotenv.env['SUPABASE_URL']!;
     await Supabase.initialize(
@@ -122,9 +137,15 @@ Future<void> main() async {
 
     Supabase.instance.client.auth.onAuthStateChange
         .listen((state) => CrashReporter.setUser(state.session?.user.id));
+    if (kIsWeb) {
+      // On its way while the first page is still being built.
+      container.read(restaurantsProvider);
+      container.read(categoriesProvider);
+    }
     runApp(UncontrolledProviderScope(
         container: container, child: const KhajaAttariyaApp()));
     appStarted = true;
+    if (kIsWeb) await startFirebase();
   }, (error, stack) {
     AppLogger.error('main', error, stack);
     CrashReporter.record(error, stack, fatal: true);
@@ -171,15 +192,13 @@ class BootSplashApp extends ConsumerWidget {
       locale: language.locale,
       supportedLocales: _locales,
       localizationsDelegates: _localizations,
-      builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).withClampedTextScale(), child: child!),
-      onGenerateInitialRoutes: (_) => [_splashRoute()],
-      onGenerateRoute: (_) => _splashRoute(),
+      // Without routes: a navigator of its own would reset the browser's address,
+      // and a reload would always end on Home.
+      builder: (context, _) => MediaQuery(
+          data: MediaQuery.of(context).withClampedTextScale(),
+          child: const SplashScreen()),
     );
   }
-
-  static Route<void> _splashRoute() =>
-      MaterialPageRoute(builder: (_) => const SplashScreen());
 }
 
 class _StartupErrorApp extends StatelessWidget {

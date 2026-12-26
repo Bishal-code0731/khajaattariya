@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/s.dart';
 import '../../../core/network/payment_deeplink_listener.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/router/navigation_extensions.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../auth/application/auth_provider.dart';
-import '../../notifications/application/push_controller.dart';
 import '../../orders/presentation/order_receipt_screen.dart';
 import 'payment_provider.dart';
 
@@ -28,11 +28,10 @@ final khaltiReturnProvider = Provider<void>((ref) {
 
       final received =
           result == KhaltiCheckResult.received && orderIds.isNotEmpty;
-      ref
-          .read(appRouterProvider)
-          .go(received ? receiptLocation(orderIds) : RouteNames.orders);
+      final router = ref.read(appRouterProvider);
+      router.go(received ? receiptLocation(orderIds) : RouteNames.orders);
 
-      final context = rootMessengerKey.currentContext;
+      final context = router.appContext;
       if (received || context == null || !context.mounted) return;
       final o = context.s.orders;
       switch (result) {
@@ -46,6 +45,8 @@ final khaltiReturnProvider = Provider<void>((ref) {
           AppSnackbar.warning(context, o.khaltiStillPending);
         case KhaltiCheckResult.failed:
           AppSnackbar.error(context, o.khaltiFailed);
+        case KhaltiCheckResult.cancelled:
+          break;
       }
     } catch (e) {
       AppLogger.warning('payment', 'khalti return failed: $e');

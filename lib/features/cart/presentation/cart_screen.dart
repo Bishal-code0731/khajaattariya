@@ -179,10 +179,16 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       cartNotifier.clearCart();
       couponNotifier.clear();
       if (!mounted) return;
+      final router = GoRouter.of(context);
       final orderAmounts = <String, double>{
         for (final o in orders) o.id: o.totalAmount,
       };
-      context.push(RouteNames.payment, extra: {'orderAmounts': orderAmounts});
+      // The order takes the place of the cart, so that Back from the payment
+      // shows the order that waits for it and not an empty cart.
+      context.pushReplacement(orders.length == 1
+          ? '${RouteNames.orderDetail}/${orders.first.id}'
+          : RouteNames.orders);
+      router.push(RouteNames.payment, extra: {'orderAmounts': orderAmounts});
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

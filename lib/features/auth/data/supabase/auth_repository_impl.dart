@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import '../../../../core/errors/user_message.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show
@@ -261,31 +262,51 @@ class AuthRepositoryImpl implements AuthRepository {
   Stream<UserModel?> get authStateChanges {
     return keepSessionOnError(
             supabase.auth.onAuthStateChange, () => supabase.auth.currentSession)
-        .asyncMap((event) async {
+        .asyncExpand((event) async* {
       final user = event.session?.user;
       if (user == null) {
         _lastProfile = null;
-        return null;
+        yield null;
+        return;
       }
+      final email = user.email ?? '';
       final reuse =
           reusableProfile(_lastProfile, _lastProfileAt, user.id, event.event);
-      if (reuse != null) return reuse;
-      final profile = await _fetchProfile(user.id, user.email ?? '');
+      if (reuse != null) {
+        yield reuse;
+        return;
+      }
+      UserModel? saved;
+      if (event.event == AuthChangeEvent.initialSession) {
+        // The app opens with what it knew last time; the server's answer
+        // follows. What the user may do is decided there in any case.
+        saved = await _savedProfile(user.id, email);
+        if (saved != null) yield saved;
+      }
+      final profile = await _fetchProfile(user.id, email);
       if (!profile.isActive) {
         AppLogger.warning('auth', 'disabled account ${user.id} — signing out');
         await signOut();
-        return null;
+        yield null;
+        return;
       }
-      return profile;
+      if (!mapEquals(profile.toMap(), saved?.toMap())) yield profile;
     });
+  }
+
+  Future<UserModel?> _savedProfile(String userId, String email) async {
+    final saved = await LocalStore.instance.loadMap(_profileDiskKey(userId));
+    return saved == null
+        ? null
+        : UserModel.fromMap(saved, saved['email'] as String? ?? email);
   }
 
   Future<UserModel> _fetchProfile(String userId, String email) async {
     if (!await checkIsOnline()) {
-      final cached = await LocalStore.instance.loadMap(_profileDiskKey(userId));
-      if (cached != null) {
+      final saved = await _savedProfile(userId, email);
+      if (saved != null) {
         AppLogger.info('auth', 'offline — serving cached profile for $userId');
-        return UserModel.fromMap(cached, cached['email'] as String? ?? email);
+        return saved;
       }
     }
 
@@ -302,13 +323,11 @@ class AuthRepositoryImpl implements AuthRepository {
       });
       return user;
     } catch (e) {
-      final cached = await LocalStore.instance.loadMap(_profileDiskKey(userId));
-      if (cached != null) {
-        AppLogger.warning(
-            'auth', 'profile fetch failed, serving cached profile: $e');
-        return UserModel.fromMap(cached, cached['email'] as String? ?? email);
-      }
-      rethrow;
+      final saved = await _savedProfile(userId, email);
+      if (saved == null) rethrow;
+      AppLogger.warning(
+          'auth', 'profile fetch failed, serving cached profile: $e');
+      return saved;
     }
   }
 
