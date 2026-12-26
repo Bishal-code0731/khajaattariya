@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../../core/cache/keep_stream.dart';
 import '../../cart/domain/models/cart_state.dart';
 import '../data/supabase/order_repository_impl.dart';
 import '../domain/models/order_model.dart';
@@ -55,21 +56,22 @@ Future<List<OrderModel>> riderOrdersToday(Ref ref, String riderId) async {
 // Customer orders – real‑time stream
 @riverpod
 Stream<List<OrderModel>> customerOrdersStream(Ref ref, String customerId) {
-  return ref.watch(orderRepositoryProvider).watchCustomerOrders(customerId);
+  return ref.keepStream(
+      ref.watch(orderRepositoryProvider).watchCustomerOrders(customerId));
 }
 
 /// The newest few orders, for the "Order again" strip on Home.
 @riverpod
 Stream<List<OrderModel>> recentOrders(Ref ref, String customerId) {
-  return ref
+  return ref.keepStream(ref
       .watch(orderRepositoryProvider)
-      .watchCustomerOrders(customerId, limit: 5);
+      .watchCustomerOrders(customerId, limit: 5));
 }
 
 // Single order – real‑time stream (nullable)
 @riverpod
 Stream<OrderModel?> orderStream(Ref ref, String orderId) {
-  return ref.watch(orderRepositoryProvider).watchOrder(orderId);
+  return ref.keepStream(ref.watch(orderRepositoryProvider).watchOrder(orderId));
 }
 
 // Checks if the current user has already rated a specific order

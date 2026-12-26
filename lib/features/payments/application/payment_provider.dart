@@ -8,8 +8,6 @@ import '../domain/repositories/payment_repository.dart';
 
 part 'payment_provider.g.dart';
 
-const _khaltiReturnUrl = 'khajaattariya://payment/khalti-callback';
-
 final paymentRepositoryProvider =
     Provider<PaymentRepository>((ref) => SupabasePaymentRepository());
 
@@ -38,6 +36,8 @@ class PaymentException implements Exception {
   String toString() => 'PaymentException(${failure.name})';
 }
 
+enum PaymentStep { done, failed, cancelled }
+
 /// Outcome of asking Khalti about a payment.
 enum KhaltiCheckResult {
   received,
@@ -49,6 +49,8 @@ enum KhaltiCheckResult {
   needsReview,
   pending,
   failed,
+
+  cancelled,
 }
 
 class PaymentState {
@@ -94,32 +96,50 @@ class PaymentNotifier extends _$PaymentNotifier {
   @override
   PaymentState build() => const PaymentState();
 
+  /// Changes with every step and with [cancel], so that an answer nobody
+  /// waits for any more is left alone.
+  int _step = 0;
+
+  int _start() {
+    state = state.copyWith(isLoading: true, error: null);
+    return ++_step;
+  }
+
+  /// Stops waiting. A cash order may still go through, see [placeCashOrder].
+  void cancel() {
+    if (!state.isLoading) return;
+    _step++;
+    state = state.copyWith(isLoading: false, error: null);
+  }
+
   // KHALTI
 
-  Future<String?> initiateKhaltiPayment(
+  /// The payment page to open is then in [PaymentState.khaltiPaymentUrl].
+  Future<PaymentStep> initiateKhaltiPayment(
       {required List<String> orderIds}) async {
-    state = state.copyWith(isLoading: true, error: null);
+    final step = _start();
     try {
       final session = await ref.read(paymentRepositoryProvider).initiateKhalti(
             orderIds: orderIds,
             purchaseOrderName: orderIds.length > 1
                 ? 'KhajaAttariya Order (${orderIds.length} restaurants)'
                 : 'KhajaAttariya Order',
-            returnUrl: _khaltiReturnUrl,
           );
       if (session == null) {
         AppLogger.warning('Payment', 'khalti-initiate returned no pidx');
         throw const PaymentException(PaymentFailure.gatewayUnavailable);
       }
+      if (step != _step) return PaymentStep.cancelled;
       state = state.copyWith(
           isLoading: false,
           khaltiPaymentUrl: session.paymentUrl,
           khaltiPidx: session.pidx);
-      return session.paymentUrl;
+      return PaymentStep.done;
     } catch (e) {
       AppLogger.warning('Payment', 'khalti initiate failed: $e');
+      if (step != _step) return PaymentStep.cancelled;
       state = state.copyWith(isLoading: false, error: khaltiInitiateError(e));
-      return null;
+      return PaymentStep.failed;
     }
   }
 
@@ -128,10 +148,11 @@ class PaymentNotifier extends _$PaymentNotifier {
 
   /// Asks Khalti (through the khalti-verify function) how the payment went.
   Future<KhaltiCheckResult> checkKhaltiPayment({required String pidx}) async {
-    state = state.copyWith(isLoading: true, error: null);
+    final step = _start();
     try {
       final check =
           await ref.read(paymentRepositoryProvider).verifyKhalti(pidx);
+      if (step != _step) return KhaltiCheckResult.cancelled;
 
       final KhaltiCheckResult result;
       switch (check.status) {
@@ -157,6 +178,7 @@ class PaymentNotifier extends _$PaymentNotifier {
       return result;
     } catch (e) {
       AppLogger.warning('Payment', 'khalti check failed: $e');
+      if (step != _step) return KhaltiCheckResult.cancelled;
       state = state.copyWith(isLoading: false, error: e);
       return edgeFunctionErrorCode(e) == 'amount_mismatch'
           ? KhaltiCheckResult.needsReview
@@ -166,21 +188,25 @@ class PaymentNotifier extends _$PaymentNotifier {
 
   // CASH
 
-  Future<bool> placeCashOrder({
+  /// [PaymentStep.done] also when it was cancelled too late: the order is placed.
+  Future<PaymentStep> placeCashOrder({
     required List<String> orderIds,
     required String customerId,
   }) async {
-    state = state.copyWith(isLoading: true, error: null);
+    final step = _start();
     try {
       await ref
           .read(paymentRepositoryProvider)
           .createCashPayments(orderIds: orderIds, customerId: customerId);
-      state = state.copyWith(isLoading: false, isSuccess: true);
-      return true;
+      ref.invalidate(customerPaymentsProvider(customerId));
+      _step++;
+      state = const PaymentState();
+      return PaymentStep.done;
     } catch (e) {
       AppLogger.warning('Payment', 'cash order failed: $e');
+      if (step != _step) return PaymentStep.cancelled;
       state = state.copyWith(isLoading: false, error: e);
-      return false;
+      return PaymentStep.failed;
     }
   }
 

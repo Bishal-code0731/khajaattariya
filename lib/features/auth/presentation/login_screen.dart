@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/s.dart';
+import '../../../core/router/navigation_extensions.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/security/biometric_auth.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -55,7 +56,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ref.read(pendingBiometricOfferProvider.notifier).state =
         PendingBiometricOffer(user, password);
     _openShop(shutter, user);
-    context.go(user.userRole.homeRoute);
+    _goOn(user);
+  }
+
+  void _goOn(UserModel user) {
+    final next = afterLogin(user, GoRouterState.of(context).uri);
+    final hasPageBelow = user.userRole == UserRole.customer && context.canPop();
+    if (!hasPageBelow) return context.go(next ?? user.userRole.homeRoute);
+    next == null ? context.pop() : context.pushReplacement(next);
   }
 
   Future<void> _loginWithBiometrics(BiometricKind kind) async {
@@ -90,7 +98,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         await _signIn((auth) => auth.signInWithDevice(proof!), biometric: kind);
     if (user == null || !mounted) return;
     _openShop(shutter, user);
-    context.go(user.userRole.homeRoute);
+    _goOn(user);
   }
 
   void _openShop(ShopShutter? shutter, UserModel user) {
@@ -226,7 +234,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               AuthFooterLink(
                 prompt: s.auth.noAccount,
                 action: s.auth.createAccountLink,
-                onTap: () => context.go(RouteNames.signup),
+                onTap: () => context.push(RouteNames.signup),
               ),
             ],
           ),

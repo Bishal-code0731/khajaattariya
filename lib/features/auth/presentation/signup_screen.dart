@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/enums/user_role.dart';
 import '../../../core/l10n/s.dart';
+import '../../../core/router/navigation_extensions.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -224,7 +225,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             AuthFooterLink(
               prompt: s.auth.haveAccount,
               action: s.auth.loginLink,
-              onTap: () => context.go(RouteNames.login),
+              onTap: () => context.safeBack(RouteNames.login),
             ),
           ],
         ),

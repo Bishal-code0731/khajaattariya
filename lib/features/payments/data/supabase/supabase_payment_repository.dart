@@ -22,7 +22,6 @@ class SupabasePaymentRepository implements PaymentRepository {
   Future<KhaltiSession?> initiateKhalti({
     required List<String> orderIds,
     required String purchaseOrderName,
-    required String returnUrl,
   }) async {
     final response = await supabase.functions.invoke(
       'khalti-initiate',
@@ -30,7 +29,6 @@ class SupabasePaymentRepository implements PaymentRepository {
         'order_id': orderIds.first,
         'order_ids': orderIds,
         'purchase_order_name': purchaseOrderName,
-        'return_url': returnUrl,
       },
     );
     final data = response.data;

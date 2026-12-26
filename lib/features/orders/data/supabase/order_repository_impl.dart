@@ -240,14 +240,13 @@ Future<List<OrderModel>> _hydrateOrders(List<Map<String, dynamic>> rows) async {
   final restaurantIds =
       rows.map((r) => r['restaurant_id'] as String).toSet().toList();
 
-  final itemsRows = await supabase
-      .from('order_items')
-      .select()
-      .inFilter('order_id', orderIds);
-  final restaurantRows = await supabase
-      .from('restaurants')
-      .select(_restaurantColumns)
-      .inFilter('id', restaurantIds);
+  final [itemsRows, restaurantRows] = await Future.wait([
+    supabase.from('order_items').select().inFilter('order_id', orderIds),
+    supabase
+        .from('restaurants')
+        .select(_restaurantColumns)
+        .inFilter('id', restaurantIds),
+  ]);
 
   final itemsByOrder = <String, List<Map<String, dynamic>>>{};
   for (final item in itemsRows) {

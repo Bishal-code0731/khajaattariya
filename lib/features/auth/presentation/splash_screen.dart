@@ -20,20 +20,22 @@ import 'widgets/loading_dots.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
+  static final _since = Stopwatch()..start();
+
+  static Duration get shownFor => _since.elapsed;
+
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  /// The splash is built twice while starting. The time is shared so that the
-  /// flame doesn't jump.
-  static final _since = Stopwatch()..start();
-
   late final Ticker _ticker = createTicker((_) => _t.value = _seconds);
   final _t = ValueNotifier<double>(0);
 
-  static double get _seconds => _since.elapsedMilliseconds / 1000;
+  /// The splash is built twice while starting. The time is shared so that the
+  /// flame doesn't jump.
+  static double get _seconds => SplashScreen.shownFor.inMilliseconds / 1000;
 
   @override
   void didChangeDependencies() {

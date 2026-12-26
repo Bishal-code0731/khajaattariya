@@ -14,12 +14,16 @@ class PaymentMethodCard extends StatelessWidget {
     required this.method,
     required this.selected,
     required this.enabled,
+    this.locked = false,
     required this.onTap,
   });
 
   final PaymentMethod method;
   final bool selected;
   final bool enabled;
+
+  /// Works, but can't be changed right now, e.g. while a payment is starting.
+  final bool locked;
   final VoidCallback onTap;
 
   @override
@@ -56,12 +60,12 @@ class PaymentMethodCard extends StatelessWidget {
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: selected,
-      enabled: enabled,
+      enabled: enabled && !locked,
       button: true,
       label: enabled ? '$title. $subtitle' : '$title. ${o.comingSoon}',
       excludeSemantics: true,
       child: Opacity(
-        opacity: enabled ? 1 : 0.55,
+        opacity: enabled && (selected || !locked) ? 1 : 0.55,
         child: AnimatedContainer(
           duration: AppMotion.fast,
           curve: AppMotion.curve,
@@ -78,7 +82,7 @@ class PaymentMethodCard extends StatelessWidget {
             borderRadius: radius,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: enabled ? onTap : null,
+              onTap: enabled && !locked ? onTap : null,
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Row(

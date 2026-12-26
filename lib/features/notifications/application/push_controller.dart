@@ -13,6 +13,7 @@ import '../../../core/l10n/s.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/app_logger.dart';
+import '../../../core/utils/firebase_start.dart';
 import '../../auth/application/auth_provider.dart';
 import '../data/supabase/supabase_push_token_repository.dart';
 import '../domain/push_token_repository.dart';
@@ -44,13 +45,20 @@ class PushController extends _$PushController {
 
   @override
   void build() {
+    var disposed = false;
     ref.onDispose(() {
+      disposed = true;
       for (final s in _subs) {
         s.cancel();
       }
     });
-    if (!_pushSupported || Firebase.apps.isEmpty) return;
+    if (!_pushSupported) return;
+    ref.watch(firebaseReadyProvider).then((_) {
+      if (!disposed && Firebase.apps.isNotEmpty) _listen();
+    });
+  }
 
+  void _listen() {
     final messaging = FirebaseMessaging.instance;
     _subs
       ..add(FirebaseMessaging.onMessage.listen(_onForeground))

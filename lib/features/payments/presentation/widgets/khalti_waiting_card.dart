@@ -17,6 +17,7 @@ class KhaltiWaitingCard extends StatelessWidget {
     required this.onCheck,
     required this.onReopen,
     required this.onChangeMethod,
+    required this.onCancelCheck,
     required this.onDebugPidx,
   });
 
@@ -25,6 +26,7 @@ class KhaltiWaitingCard extends StatelessWidget {
   final VoidCallback? onCheck;
   final VoidCallback? onReopen;
   final VoidCallback onChangeMethod;
+  final VoidCallback onCancelCheck;
   final VoidCallback onDebugPidx;
 
   @override
@@ -70,10 +72,10 @@ class KhaltiWaitingCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
-            label: o.payAnotherWay,
+            label: isChecking ? context.s.common.cancel : o.payAnotherWay,
             variant: AppButtonVariant.text,
             size: AppButtonSize.medium,
-            onPressed: isChecking ? null : onChangeMethod,
+            onPressed: isChecking ? onCancelCheck : onChangeMethod,
           ),
           if (kDebugMode) ...[
             const SizedBox(height: AppSpacing.sm),

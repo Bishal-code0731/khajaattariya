@@ -22,7 +22,6 @@ class _FakePayments implements PaymentRepository {
   Future<KhaltiSession?> initiateKhalti({
     required List<String> orderIds,
     required String purchaseOrderName,
-    required String returnUrl,
   }) async {
     startedFor = orderIds;
     return const KhaltiSession(pidx: 'p1', paymentUrl: 'https://pay');

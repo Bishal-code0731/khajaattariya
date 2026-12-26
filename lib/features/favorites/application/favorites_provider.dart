@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../../core/cache/keep_stream.dart';
 import '../../../core/network/connectivity_provider.dart';
 import '../../../core/network/retry_queue.dart';
 import '../data/supabase/supabase_favorites_repository.dart';
@@ -25,7 +26,8 @@ Future<void> performFavoriteToggle(
 
 @riverpod
 Stream<List<FavoriteModel>> favorites(Ref ref, String userId) {
-  return ref.watch(favoritesRepositoryProvider).watchFavorites(userId);
+  return ref.keepStream(
+      ref.watch(favoritesRepositoryProvider).watchFavorites(userId));
 }
 
 // Whether a specific restaurant is favorited

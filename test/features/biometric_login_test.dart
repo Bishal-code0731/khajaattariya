@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:khaja_attariya/core/errors/user_message.dart';
 import 'package:khaja_attariya/core/l10n/s.dart';
+import 'package:khaja_attariya/core/router/navigation_extensions.dart';
 import 'package:khaja_attariya/core/router/route_names.dart';
 import 'package:khaja_attariya/core/security/biometric_auth.dart';
 import 'package:khaja_attariya/core/security/device_key.dart';
@@ -364,6 +365,12 @@ void main() {
           GoRoute(path: location, builder: (_, __) => screen),
           GoRoute(
               path: RouteNames.home, builder: (_, __) => const Text('home')),
+          GoRoute(
+              path: RouteNames.cart, builder: (_, __) => const Text('cart')),
+          if (location != RouteNames.login)
+            GoRoute(
+                path: RouteNames.login,
+                builder: (_, __) => const LoginScreen()),
         ],
       );
       await tester.pumpWidget(ProviderScope(
@@ -399,6 +406,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.deviceLogins, ['c1']);
       expect(find.text('home'), findsOneWidget);
+    });
+
+    testWidgets('after the login the customer goes on to the cart',
+        (tester) async {
+      trustThisPhone();
+      await pump(tester, const Text('menu'), location: '/menu');
+      final router = GoRouter.of(tester.element(find.text('menu')))
+        ..push(loginLocation(next: RouteNames.cart));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(loginButton));
+      await tester.pumpAndSettle();
+      expect(find.text('cart'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('menu'), findsOneWidget);
+    });
+
+    testWidgets('a login opened by hand leads back to the page below',
+        (tester) async {
+      trustThisPhone();
+      await pump(tester, const Text('menu'), location: '/menu');
+      GoRouter.of(tester.element(find.text('menu'))).push(RouteNames.login);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(loginButton));
+      await tester.pumpAndSettle();
+      expect(find.text('menu'), findsOneWidget);
     });
 
     testWidgets('a device the server dropped turns it off and says why',

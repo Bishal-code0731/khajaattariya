@@ -24,7 +24,6 @@ abstract class PaymentRepository {
   Future<KhaltiSession?> initiateKhalti({
     required List<String> orderIds,
     required String purchaseOrderName,
-    required String returnUrl,
   });
 
   Future<KhaltiVerification> verifyKhalti(String pidx);

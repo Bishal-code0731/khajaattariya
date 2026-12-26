@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/l10n/s.dart';
 import '../../../core/network/payment_deeplink_listener.dart';
+import '../../../core/router/navigation_extensions.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -30,7 +31,6 @@ import '../application/payment_provider.dart';
 import 'widgets/khalti_waiting_card.dart';
 import 'widgets/payment_method_card.dart';
 import 'widgets/payment_summary_card.dart';
-import '../../../shared/widgets/busy_overlay.dart';
 
 class PaymentScreen extends ConsumerStatefulWidget {
   /// orderId -> amount from checkout.
@@ -47,6 +47,8 @@ class PaymentScreen extends ConsumerStatefulWidget {
 class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   late Future<List<OrderModel>> _ordersFuture;
   late final PaymentDeepLinkListener _deepLinks;
+  late final AppLifecycleListener _lifecycle;
+  late final PaymentNotifier _payments;
   PaymentMethod? _method;
   bool _waitingForKhalti = false;
 
@@ -54,8 +56,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   void initState() {
     super.initState();
     _ordersFuture = _loadOrders();
+    _payments = ref.read(paymentNotifierProvider.notifier);
     _deepLinks = ref.read(paymentDeepLinkListenerProvider);
     _deepLinks.attach(_onKhaltiDeepLink);
+    _lifecycle = AppLifecycleListener(onResume: _onReturned);
     WidgetsBinding.instance.addPostFrameCallback((_) => _resumeKhalti());
   }
 
@@ -76,7 +80,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           .firstOrNull;
       if (open == null || !mounted || _waitingForKhalti) return;
       if (ref.read(paymentNotifierProvider).isLoading) return;
-      ref.read(paymentNotifierProvider.notifier).resumeKhalti(open.gatewayRef!);
+      _payments.resumeKhalti(open.gatewayRef!);
       setState(() => _waitingForKhalti = true);
       await _checkKhalti(open.gatewayRef!, quiet: true);
     } catch (e) {
@@ -87,6 +91,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   @override
   void dispose() {
     _deepLinks.detach(_onKhaltiDeepLink);
+    _lifecycle.dispose();
+    // The browser's Back removes the page without asking it. A provider can't
+    // change while pages are being removed, so do it right after.
+    Future.microtask(_payments.cancel);
     super.dispose();
   }
 
@@ -97,6 +105,14 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     if (!mounted) return;
     AppLogger.info('payment', 'khalti deep link received');
     _checkKhalti(pidx);
+  }
+
+  /// Back from Khalti without its link, e.g. on the website or by switching apps.
+  void _onReturned() {
+    final payment = ref.read(paymentNotifierProvider);
+    final pidx = payment.khaltiPidx;
+    if (!_waitingForKhalti || payment.isLoading || pidx == null) return;
+    _checkKhalti(pidx, quiet: true);
   }
 
   String? _failureText(Object? error) {
@@ -133,23 +149,41 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   }
 
   Future<void> _payCash(String userId) async {
-    final ok = await ref
+    final router = GoRouter.of(context);
+    final step = await ref
         .read(paymentNotifierProvider.notifier)
         .placeCashOrder(orderIds: widget.orderIds, customerId: userId);
-    if (!mounted) return;
-    if (!ok) return _showError();
-    ref.invalidate(customerPaymentsProvider(userId));
-    ref.read(paymentNotifierProvider.notifier).reset();
-    context.go(receiptLocation(widget.orderIds));
+    if (!mounted) {
+      // The customer went back, but the order had reached the server.
+      final app = router.appContext;
+      if (step == PaymentStep.done && app != null && app.mounted) {
+        AppSnackbar.info(app, app.s.orders.cashAlreadyPlaced);
+      }
+      return;
+    }
+    switch (step) {
+      case PaymentStep.done:
+        _showReceipt(widget.orderIds);
+      case PaymentStep.failed:
+        _showError();
+      case PaymentStep.cancelled:
+        break;
+    }
   }
 
+  /// In the browser the receipt replaces this page, so that Back doesn't lead
+  /// to paying again.
+  void _showReceipt(List<String> orderIds) =>
+      Router.neglect(context, () => context.go(receiptLocation(orderIds)));
+
   Future<void> _payKhalti(String userId) async {
-    final url = await ref
+    final step = await ref
         .read(paymentNotifierProvider.notifier)
         .initiateKhaltiPayment(orderIds: widget.orderIds);
-    if (!mounted) return;
+    if (!mounted || step == PaymentStep.cancelled) return;
     ref.invalidate(customerPaymentsProvider(userId));
-    if (url == null) {
+    final url = ref.read(paymentNotifierProvider).khaltiPaymentUrl;
+    if (step == PaymentStep.failed || url == null) {
       // The server may have just found an earlier payment, so reload the orders.
       setState(() {
         _waitingForKhalti = false;
@@ -176,7 +210,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final result = await ref
         .read(paymentNotifierProvider.notifier)
         .checkKhaltiPayment(pidx: pidx);
-    if (!mounted) return;
+    if (!mounted || result == KhaltiCheckResult.cancelled) return;
     final paidIds = ref.read(paymentNotifierProvider).khaltiOrderIds;
     if (paidIds.isNotEmpty && !paidIds.any(widget.orderIds.contains)) {
       return _otherOrderChecked(result, paidIds);
@@ -186,14 +220,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         // Only the server marks the order paid; the order screen shows the confirmed status live once it does.
         final userId = ref.read(authStateProvider).valueOrNull?.id;
         if (userId != null) ref.invalidate(customerPaymentsProvider(userId));
-        ref.read(paymentNotifierProvider.notifier).reset();
-        context
-            .go(receiptLocation(paidIds.isEmpty ? widget.orderIds : paidIds));
+        _payments.reset();
+        _showReceipt(paidIds.isEmpty ? widget.orderIds : paidIds);
       case KhaltiCheckResult.refunding:
       case KhaltiCheckResult.needsReview:
         final userId = ref.read(authStateProvider).valueOrNull?.id;
         if (userId != null) ref.invalidate(customerPaymentsProvider(userId));
-        ref.read(paymentNotifierProvider.notifier).reset();
+        _payments.reset();
         AppSnackbar.warning(
             context,
             result == KhaltiCheckResult.refunding
@@ -205,13 +238,15 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       case KhaltiCheckResult.failed:
         setState(() => _waitingForKhalti = false);
         if (!quiet) AppSnackbar.error(context, o.khaltiFailed);
+      case KhaltiCheckResult.cancelled:
+        break;
     }
   }
 
   /// The link was for an earlier order: this screen's order is still unpaid.
   void _otherOrderChecked(KhaltiCheckResult result, List<String> orderIds) {
     final o = context.s.orders;
-    ref.read(paymentNotifierProvider.notifier).reset();
+    _payments.reset();
     setState(() => _waitingForKhalti = false);
     switch (result) {
       case KhaltiCheckResult.received:
@@ -224,6 +259,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         AppSnackbar.warning(context, o.khaltiStillPending);
       case KhaltiCheckResult.failed:
         AppSnackbar.error(context, o.khaltiFailed);
+      case KhaltiCheckResult.cancelled:
+        break;
     }
   }
 
@@ -276,21 +313,18 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => BusyOverlay(
-      busy: ref.watch(paymentNotifierProvider).isLoading,
-      child: _buildBusyContent(context));
-
-  Widget _buildBusyContent(BuildContext context) {
+  Widget build(BuildContext context) {
     final o = context.s.orders;
     final user = ref.watch(authStateProvider).valueOrNull;
     final paymentState = ref.watch(paymentNotifierProvider);
     final settingsAsync = ref.watch(platformSettingsProvider);
 
     return PopScope(
-      canPop: !_waitingForKhalti,
+      canPop: !_waitingForKhalti && !paymentState.isLoading,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        if (await _confirmLeave() && context.mounted) {
+        _payments.cancel();
+        if (await _confirmLeave() && context.mounted && context.canPop()) {
           setState(() => _waitingForKhalti = false);
           Navigator.of(context).pop();
         }
@@ -388,7 +422,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           PaymentMethodCard(
             method: m,
             selected: _method == m,
-            enabled: enabled[m]! && !busy && !_waitingForKhalti,
+            enabled: enabled[m]!,
+            locked: busy || _waitingForKhalti,
             onTap: () => setState(() => _method = m),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -411,6 +446,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             }
           },
           onChangeMethod: () => setState(() => _waitingForKhalti = false),
+          onCancelCheck: _payments.cancel,
           onDebugPidx: _debugEnterPidx,
         ),
       ],
@@ -469,15 +505,33 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                       const BoxConstraints(maxWidth: AppSpacing.maxFormWidth),
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.screenHorizontal),
-                    child: AppButton(
-                      label: label,
-                      isLoading: busy,
-                      leadingIcon: _method == PaymentMethod.cash
-                          ? Icons.check_rounded
-                          : Icons.lock_outline_rounded,
-                      onPressed: busy || userId == null || _method == null
-                          ? null
-                          : () => _pay(userId),
+                    child: Row(
+                      children: [
+                        if (busy) ...[
+                          Expanded(
+                            flex: 2,
+                            child: AppButton(
+                              label: context.s.common.cancel,
+                              variant: AppButtonVariant.outline,
+                              onPressed: _payments.cancel,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                        ],
+                        Expanded(
+                          flex: 3,
+                          child: AppButton(
+                            label: label,
+                            isLoading: busy,
+                            leadingIcon: _method == PaymentMethod.cash
+                                ? Icons.check_rounded
+                                : Icons.lock_outline_rounded,
+                            onPressed: busy || userId == null || _method == null
+                                ? null
+                                : () => _pay(userId),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
